@@ -1,6 +1,6 @@
 # PROGRESS
 
-**Current phase:** Phase 01 — **01A and 01A corrections complete (user-approved on local evidence); Phase 01B = AWAITING COLAB EXECUTION by developer.** Phase 00 reviewed by user (Phase 01 requested). **Next:** 01C after Colab evidence; Phase 02 not approved.
+**Current phase:** Phase 03 — **dataset generation COMPLETE (2,080 records); awaiting human audit.** Phase 01B still AWAITING COLAB EXECUTION (GPU tasks 01.10–01.15 PENDING, untouched). Phase 00 reviewed by user (Phase 01 requested). **Next:** 01C after Colab evidence; Phase 02 not approved.
 **Today:** 2026-12-10. **Deadline:** 2026-12-12 22:00 IST (whole assignment).
 
 ## Phase 00 log (2026-12-10)
@@ -106,3 +106,62 @@ Limits: the OOM/partial path, Hub revision call and bf16 report on real hardware
 | Note | the assignment .docx is tracked at `section_b/Digital_Darwin_-_Home_Assignment_1.docx` (harmless; remember when building the final ZIP) |
 
 Status: 01.10–01.15 remain **PENDING** (no T4 evidence yet). 01.18 PENDING. Nothing GPU-dependent is marked VERIFIED.
+
+
+## Phase 02 log (2026-12-10) — dataset engineering (parallel to Phase 01B)
+Tracker: IMPLEMENTATION_PLAN.md → "PHASE 02 TASK TRACKER". Nothing was committed or pushed in this phase.
+
+| Command (summary) | Observed |
+|---|---|
+| `.venv` check | pydantic 2.14.4 (+core 2.50.5), PyYAML 6.0.4 already installed on Python 3.11.15 → pinned in requirements.txt |
+| `generate_scenarios.py generate --profile final` x2 into scratch dirs + `cmp` | identical files; train 1600 (960 EN/640 HI, 200/intent, 960/480/160 sentiment), val/test 240 (144/96, 30/intent, 145/73/22); 0 cross-split families |
+| first pilot render | exposed contradictory scenarios (delivery-agent complaint with POSITIVE mood; positive_feedback could get NEGATIVE) → added per-subtype `moods` + rewrote situation; pilot regenerated before any text |
+| pilot text realization | 32 messages written by Claude Code (claude-opus-5-5) in-session from the rendered batch prompts (NOT Claude Web) |
+| `ingest_generated_batch.py` x3 batches | 30 accepted, 2 rejected: "city must be absent but found ['Gaya']" — false positive (Hindi "ho gaya" = city Gaya). Fix: removed Gaya/Sagar/Anand from catalog. Light Hinglish scored "uncertain" (ratio 0.05–0.10) → heuristic ratio 0.08→0.04 |
+| re-ingest of identical batch | "already ingested … nothing to do" (idempotent) |
+| `render --ids-file regen_needed.txt --name regen` + ingest (same texts; checker was wrong, not the text) | both accepted; status 16/16, 8/8, 8/8; 2 rejected attempts kept in the log |
+| `build_splits.py --profile pilot` | 16/8/8 written, 0 problems |
+| `validate_dataset.py --profile pilot` | rc=0; 0 deterministic errors; 1 heuristic warning ("Im not angry" → negation not understood by cue lexicon; expected) |
+| `deduplicate_dataset.py --profile pilot` | 0 exact / 0 near / 0 blocklist |
+| `analyze_dataset.py --profile pilot` | words 45–75 (one record 54 < requested 56–85 bucket: warning only); val/test use 7/6 products unseen in train |
+| `prepare_manual_audit.py sample --n 32` + `summarize` on blank sheet | 32 rows, every split×intent covered; summary: 0 reviewed, 32 blank, `meets_assignment_100_rows: false` (correct; no review done) |
+| `pytest tests -q` | 74 passed (31 schema, 26 dataset, 17 Phase 01) — two failures during development were test bugs ("other" ⊂ "otherwise"; helper misuse), fixed in the tests |
+| `ruff check src scripts tests --select F,E9` | All checks passed |
+| final `render` into scratch | 70 batch prompts (54/8/8), ~23k characters each |
+
+### Phase 02 acceptance checklist
+| Criterion | Status | Evidence |
+|---|---|---|
+| Schema and annotation rules documented | PASS (pending approval) | src/schema.py, docs/ANNOTATION_GUIDELINES.md |
+| Distributions defined and justified | PASS | configs/data.yaml, DATASET_SPEC §2–3, exact counts verified on generated scenarios |
+| Generation prompts and batch workflow ready | PASS | prompts/dataset_generation.md, render/ingest/regen tested |
+| Validation, ingestion, dedup, analysis implemented | PASS | scripts/*, pilot run, tests |
+| Pilot and regression tests executed | PASS | 32-record pilot; 74 tests |
+| Manual audit infrastructure ready | PASS | prepare_manual_audit.py (tested; never fills decisions) |
+| Phase 03 instructions actionable | PASS | IMPLEMENTATION_PLAN "Phase 03 runbook" |
+| Remaining risks/assumptions documented | PASS | RISK RK-29..33, DECISIONS U-10/U-11 |
+
+### Open items / blockers for Phase 03
+- User approval of annotation rules (P-22..P-25), AMB-01 interpretation (P-21), held-out design (P-27), non-blind audit (P-31).
+- Realizer decision: Claude Web copy-paste (≈70 batches, ≈4–5 h operator time, Claude Pro usage caps) vs Claude Code in-session (U-10).
+- Claude Web output quality is untested (pilot texts were written by Claude Code).
+- Developer time for the 120-row manual review.
+- Phase 01B GPU evidence still outstanding (independent).
+
+## Phase 03 log (generation in progress; updated at checkpoints)
+Resume procedure (any interruption/compaction): `python scripts/ingest_generated_batch.py --profile final --status`, then
+`python scripts/generate_scenarios.py show --profile final --batch batch_NNNN --pending-only` for the first batch with
+pending ids (see `data/batches/generation_manifest.json`). Write replies to `data/raw/replies/batch_NNNN.txt`
+(`NNNNN|message` lines), ingest with `ingest_generated_batch.py --batch batch_NNNN --response ... --generator "claude-code/<model> (direct generation)"`.
+Rejected ids are listed in `data/batches/regen_needed.txt`; regenerate only those. Never rewrite accepted records.
+
+**Final status (2026-12-10):** all 42 batches + regenerations ingested: train 1600/1600, validation 240/240, test 240/240; 109 rejected attempts (all regenerated; retained in `data/raw/generated.jsonl`). Messages written directly by Claude Code (claude-sonnet-5-5), no templates/API.
+Results: `build_splits.py` 0 problems; `validate_dataset.py` exit 0 (0 errors, 188 heuristic warnings, 26 language-marker disagreements, 0 near-review pairs); `deduplicate_dataset.py` 0 exact / 0 near / 0 cross-split; `pytest tests -q` 77 passed. Unseen-product records: val 45/158 product records (28.5%; 18.8% of all records), test 45/159 (28.3%; 18.8% of all); unique products val 91 / test 88. Word counts train 30–120 (mean 59.4), val 30–117 (58.0), test 30–114 (55.6).
+Audit sheet: `data/audit/manual_audit_sheet.csv` (120 rows + header; decisions blank). Human review (03.19) and freeze (03.20) NOT done. No LLM-assisted semantic review beyond generation-time checks has been recorded.
+
+### Phase 03 semantic audit (2026-12-10)
+LLM-assisted audit complete (docs/SEMANTIC_AUDIT.md): 184 flagged + 35 random records read; 37 text corrections (26 language-target mismatches, 3 stray-Hindi/self-correction, 8 neutral-with-negative-emotion), 0 label changes. After correction: validate exit 0 (0 errors, 188 advisory warnings), dedup 0, family overlap 0, language-from-text 960/640 · 144/96 · 144/96, log 2,227 = 2,118 accepted + 109 rejected, pytest 78 passed, ruff clean. Audit sheet regenerated (121 rows, same ids, blank). Open: human review (03.19), freeze (03.20), conventions F6/F7. GPU tasks 01.10–01.15 untouched.
+
+### Phase 03 human-audit interface (2026-12-10)
+F7 resolved via guideline A-5 (11 messages rewritten, 0 label changes; total text corrections 48). F6/F8/F9 retained (DECISIONS P-40). After the change: build 0 problems, validate exit 0 (0 errors, 188 advisory warnings, 0 language disagreements), dedup 0 exact/near/cross-split, pytest 80 passed, ruff clean. Audit sheet regenerated before any review (121 rows, 0 with review content, same record ids).
+Interface: `data/audit/review_ui.html` (built by `scripts/build_review_ui.py`; ~164 KB, no dependencies). Verified: builder tests; JS export → `prepare_manual_audit.py summarize` round trip (accept/correct/reject/blank counted correctly, notes with quotes/commas preserved); real Chrome headless run on a copy confirmed: reveal disabled until six answers, expected hidden until reveal, accept blocked on mismatch, progress counter and localStorage update. That browser test set one decision in a throw-away copy only; the real page and sheet have **no decisions**. Human review (03.19) and freeze (03.20) remain PENDING; GPU tasks 01.10–01.15 untouched.

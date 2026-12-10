@@ -1,0 +1,248 @@
+{
+ "family_ids": 1655,
+ "family_ids_in_multiple_splits": 0,
+ "intent_subtype_product_keys": 1204,
+ "keys_in_multiple_splits": 40,
+ "records_without_meta": 0,
+ "products_only_in_valtest": 27,
+ "val_test_shared_unseen_products": 14,
+ "cities_only_in_valtest": 16,
+ "language_target_vs_text_heuristic": {
+  "train": {
+   "target=english|text=english": 960,
+   "target=hinglish|text=hinglish": 640
+  },
+  "validation": {
+   "target=english|text=english": 144,
+   "target=hinglish|text=hinglish": 96
+  },
+  "test": {
+   "target=english|text=english": 144,
+   "target=hinglish|text=hinglish": 96
+  }
+ },
+ "english_records_by_hindi_marker_count": {
+  "0": 1239,
+  "1": 9
+ },
+ "hinglish_records_by_hindi_marker_count(capped12)": {
+  "8": 1,
+  "9": 5,
+  "10": 10,
+  "11": 16,
+  "12": 800
+ },
+ "devanagari_records": 0,
+ "train_top_openings": [
+  [
+   "hello i am",
+   34
+  ],
+  [
+   "namaste order ord",
+   25
+  ],
+  [
+   "hello i would",
+   21
+  ],
+  [
+   "hello i returned",
+   18
+  ],
+  [
+   "hello my order",
+   17
+  ],
+  [
+   "namaste aapki service",
+   17
+  ]
+ ],
+ "train_top_sentence_starts": [
+  [
+   "hi",
+   58
+  ],
+  [
+   "hello",
+   54
+  ],
+  [
+   "dhanyavaad",
+   38
+  ],
+  [
+   "namaste",
+   27
+  ],
+  [
+   "thanks",
+   24
+  ],
+  [
+   "mujhe bahut bura laga kyunki",
+   24
+  ],
+  [
+   "i am fed up with",
+   21
+  ],
+  [
+   "mujhe bahut gussa aa raha",
+   21
+  ]
+ ],
+ "validation_top_openings": [
+  [
+   "namaste order ord",
+   10
+  ],
+  [
+   "namaste order od",
+   8
+  ],
+  [
+   "hello order ord",
+   5
+  ],
+  [
+   "hi i would",
+   4
+  ],
+  [
+   "hello i returned",
+   4
+  ],
+  [
+   "hello order o",
+   4
+  ]
+ ],
+ "validation_top_sentence_starts": [
+  [
+   "hi",
+   9
+  ],
+  [
+   "mujhe bahut bura laga kyunki",
+   7
+  ],
+  [
+   "namaste",
+   7
+  ],
+  [
+   "hello",
+   7
+  ],
+  [
+   "i am fed up with",
+   6
+  ],
+  [
+   "thanks",
+   6
+  ],
+  [
+   "dhanyavaad aapki madad ke liye",
+   6
+  ],
+  [
+   "mujhe thoda bura laga kyunki",
+   5
+  ]
+ ],
+ "test_top_openings": [
+  [
+   "namaste order od",
+   9
+  ],
+  [
+   "namaste order ord",
+   6
+  ],
+  [
+   "namaste order ka",
+   5
+  ],
+  [
+   "hello order ord",
+   5
+  ],
+  [
+   "hi thank you",
+   4
+  ],
+  [
+   "hello i want",
+   4
+  ]
+ ],
+ "test_top_sentence_starts": [
+  [
+   "hello",
+   9
+  ],
+  [
+   "mujhe bahut bura laga kripya",
+   7
+  ],
+  [
+   "i received it on december",
+   7
+  ],
+  [
+   "hi",
+   6
+  ],
+  [
+   "mujhe pata hai ki ye",
+   5
+  ],
+  [
+   "dhanyavaad aapki madad ke liye",
+   5
+  ],
+  [
+   "mujhe bahut bura laga kyunki",
+   4
+  ],
+  [
+   "hello i would like to",
+   4
+  ]
+ ],
+ "log_entries": 2227,
+ "log_status": {
+  "accepted": 2118,
+  "rejected": 109
+ },
+ "scenarios_with_accepted": 2080,
+ "accepted_scenarios_not_in_dataset": [],
+ "dataset_records_without_accepted_log": [],
+ "superseded_accepted_entries": 38,
+ "text_matches_log": 2080,
+ "generators": {
+  "claude-code/claude-sonnet-5-5 (direct generation)": 2080,
+  "claude-code/claude-sonnet-5-5 (direct generation; regeneration of low-quality record)": 1,
+  "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 3 rejected": 30,
+  "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 1 rejected": 7,
+  "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 2 rejected": 20,
+  "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 4 rejected": 20,
+  "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 6 rejected": 12,
+  "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 5 rejected": 10,
+  "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 10 rejected": 10,
+  "claude-code/claude-sonnet-5-5 (direct generation; semantic-audit correction)": 37
+ },
+ "batches_in_log": 47,
+ "by_split_accepted": {
+  "train": 1600,
+  "validation": 240,
+  "test": 240
+ },
+ "scenarios_rejected_at_least_once": 109,
+ "scenarios_rejected_more_than_once": 0,
+ "entities_missing_from_text": 0,
+ "entities_missing_from_text_detail": "order_id/product/city checked case-insensitively; amount checked by schema validator"
+}

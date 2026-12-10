@@ -12,3 +12,6 @@ datasets==5.2.0
 huggingface-hub==2.6.0
 safetensors==0.8.0
 tokenizers==0.23.3
+# Phase 02 data tooling (installed + imported in the local Python 3.11.15 venv; pydantic pins pydantic-core==2.50.5 itself).
+pydantic==2.14.4
+PyYAML==6.0.4

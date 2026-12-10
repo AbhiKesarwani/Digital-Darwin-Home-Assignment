@@ -1,0 +1,138 @@
+# `moods` (optional) restricts a subtype to compatible sentiments (prevents contradictory scenarios).
+# Scenario catalog: intent subtypes (with plain-language situations shown to the generator) and entity pools.
+# Product names carry no quantity/size (annotation rule P-2). Cities are written exactly as stored.
+
+subtypes:
+  late_delivery:
+    past_promised_date: {w: 0.25, situation: "The order has not arrived and the promised delivery date has already passed."}
+    stuck_in_transit: {w: 0.20, situation: "Tracking has been stuck or not updated for several days; the order has not arrived."}
+    repeatedly_rescheduled: {w: 0.15, situation: "The delivery date keeps getting pushed back again and again."}
+    express_slot_missed: {w: 0.15, situation: "A paid fast/express or chosen time-slot delivery was missed; the order is still not delivered."}
+    out_for_delivery_never_came: {w: 0.15, situation: "The order was shown 'out for delivery' but never came that day."}
+    marked_delivered_not_received: {w: 0.10, hard: true, situation: "The app shows the WHOLE order as delivered but the customer never received any package."}
+  missing_item:
+    item_missing_from_package: {w: 0.30, situation: "The package arrived but one ordered product was not inside."}
+    fewer_units: {w: 0.20, situation: "Fewer units of the product arrived than were ordered (e.g. ordered 3, got 2)."}
+    accessory_missing: {w: 0.15, categories: [electronics, mobile_accessories, appliances, toys_baby], situation: "The product arrived but an included part or accessory (charger, cable, remote, manual parts) is missing from the box."}
+    empty_box: {w: 0.10, hard: true, situation: "The package arrived but the box was empty or the product was not in it."}
+    multi_item_one_missing: {w: 0.25, situation: "A multi-item order arrived with everything except one product."}
+  damaged_item:
+    broken_crushed: {w: 0.25, situation: "The product arrived broken, cracked, dented or crushed."}
+    leaking_spilled: {w: 0.15, categories: [grocery, beauty_personal_care, home_kitchen, health_pharmacy], situation: "The product arrived leaking or spilled inside the package."}
+    spoiled_or_expired: {w: 0.15, categories: [grocery, health_pharmacy, beauty_personal_care], situation: "The product arrived spoiled, rotten or already expired (unusable on arrival)."}
+    defective_on_arrival: {w: 0.20, categories: [electronics, mobile_accessories, appliances, toys_baby, sports_fitness], situation: "The product is defective on arrival: it does not switch on or does not work at all."}
+    torn_or_stained: {w: 0.15, categories: [fashion, home_kitchen, books_stationery, toys_baby], situation: "The product arrived torn, stained or with visible defects in the material."}
+    tampered_packaging: {w: 0.10, situation: "The package was tampered or badly damaged and the product inside is damaged too."}
+  wrong_item:
+    different_product: {w: 0.35, situation: "A completely different product was delivered instead of the one ordered."}
+    wrong_size_or_colour: {w: 0.25, categories: [fashion, sports_fitness, home_kitchen], situation: "The right product type arrived but in the wrong size or colour."}
+    wrong_variant_or_brand: {w: 0.25, situation: "A different brand, model, flavour or variant arrived instead of the one ordered."}
+    someone_elses_order: {w: 0.15, hard: true, situation: "The package contained someone else's items / was meant for another customer."}
+  refund_status:
+    refund_not_received_after_return: {w: 0.30, situation: "The product was returned/picked up but the refund has not been credited yet."}
+    refund_delayed_past_timeline: {w: 0.25, situation: "The refund was promised within a timeline that has passed; the customer asks where it is."}
+    partial_refund: {w: 0.15, situation: "Only part of the expected refund amount was credited."}
+    refund_status_query: {w: 0.15, situation: "The customer politely asks for the current status of an already initiated refund."}
+    refund_after_cancellation: {w: 0.15, situation: "The order was cancelled earlier and the refund for it has not reached the account yet."}
+  payment_issue:
+    debited_order_failed: {w: 0.30, hard: true, situation: "Money was debited during payment but the order was not placed / payment shows failed."}
+    double_charged: {w: 0.25, situation: "The customer was charged twice for the same order."}
+    charged_more_than_price: {w: 0.15, situation: "The amount charged is higher than the price shown at checkout (e.g. coupon not applied or extra charge)."}
+    payment_declined: {w: 0.15, situation: "UPI/card/net-banking payment keeps getting declined or stuck while placing the order."}
+    cod_or_wallet_problem: {w: 0.15, situation: "A cash-on-delivery, wallet or EMI payment problem (wrong deduction, COD not accepted, wallet amount not used)."}
+  cancel_order:
+    request_cancellation: {w: 0.30, situation: "The customer wants to cancel the order (no strong reason needed)."}
+    unable_to_cancel_in_app: {w: 0.20, situation: "The cancel option in the app/website is not working or not available; the customer wants the order cancelled."}
+    cancellation_not_processed: {w: 0.15, situation: "The customer already requested cancellation but the order is still active / being shipped."}
+    cancel_due_to_delay: {w: 0.15, hard: true, situation: "The order is delayed, so the customer now explicitly asks to CANCEL it."}
+    ordered_by_mistake: {w: 0.20, situation: "The order was placed by mistake or twice; the customer asks to cancel it."}
+  other:
+    address_change: {w: 0.15, situation: "The customer wants to change the delivery address or phone number for an order."}
+    invoice_request: {w: 0.15, situation: "The customer needs a GST invoice / bill copy for an order."}
+    product_inquiry: {w: 0.15, situation: "A question about a product: warranty, availability, usage or specifications (no problem with an order)."}
+    delivery_agent_behaviour: {w: 0.10, situation: "Feedback about the delivery person's behaviour: praise if the mood is POSITIVE (very helpful, polite), otherwise a complaint (rude, asked for extra money, called late at night); the order itself was fine."}
+    positive_feedback: {w: 0.20, moods: [positive], situation: "The customer is writing to praise the service/product and thank the team; no problem to fix."}
+    account_or_offer_query: {w: 0.15, situation: "A question about the account, login, membership, coupon or offer terms, unrelated to a faulty order."}
+    return_pickup_query: {w: 0.10, situation: "A question about scheduling or rescheduling a return pickup (no refund question)."}
+
+category_weights:
+  grocery: 0.22
+  electronics: 0.14
+  fashion: 0.14
+  home_kitchen: 0.12
+  mobile_accessories: 0.08
+  beauty_personal_care: 0.08
+  health_pharmacy: 0.05
+  books_stationery: 0.05
+  toys_baby: 0.05
+  sports_fitness: 0.04
+  appliances: 0.03
+
+products:   # category: {price: [min, max] INR, items: [...]}
+  grocery:
+    price: [40, 1500]
+    items: [basmati rice, toor dal, Aashirvaad atta, Amul butter, Fortune sunflower oil, Tata salt, almonds, cashew nuts,
+            green tea, Nescafe coffee, Maggi noodles, Haldiram namkeen, paneer, organic jaggery, ghee, Kissan jam,
+            Bournvita, peanut butter, oats, honey, dark chocolate, chana masala, poha, mustard oil]
+  electronics:
+    price: [499, 65000]
+    items: [boAt Airdopes 141, Noise smartwatch, JBL Bluetooth speaker, Sony headphones, Mi power bank, HP wireless mouse,
+            Logitech keyboard, Samsung Galaxy M14, Redmi Note 13, OnePlus Nord CE, Lenovo laptop, Canon printer,
+            Fire TV Stick, SanDisk pen drive, smart LED bulb, gaming mouse, webcam, wireless earbuds]
+  fashion:
+    price: [199, 6000]
+    items: [cotton kurta, denim jeans, Nike running shoes, Puma t-shirt, silk saree, leather wallet, sports socks,
+            winter jacket, formal shirt, ladies handbag, sneakers, Fastrack watch, sunglasses, track pants, dupatta,
+            leather belt, school shoes, hoodie]
+  home_kitchen:
+    price: [149, 9000]
+    items: [Prestige pressure cooker, non-stick tawa, steel water bottle, bedsheet set, Milton lunch box, glass jar set,
+            dinner set, curtains, wall clock, mixer grinder jar, cushion covers, kitchen knife set, ceramic mugs,
+            storage containers, doormat, table lamp]
+  mobile_accessories:
+    price: [99, 3500]
+    items: [phone cover, tempered glass, fast charger, USB-C cable, car phone holder, selfie stick, wireless charger,
+            phone stand, earphones, OTG adapter, ring light, screen guard]
+  beauty_personal_care:
+    price: [99, 3500]
+    items: [face wash, sunscreen, Lakme lipstick, shampoo, hair oil, body lotion, perfume, beard trimmer, face serum,
+            kajal, hair dryer, nail polish set, Nivea cream, aloe vera gel]
+  health_pharmacy:
+    price: [49, 4000]
+    items: [protein powder, multivitamin tablets, digital thermometer, BP monitor, hand sanitizer, face masks,
+            glucometer strips, cough syrup, chyawanprash, ORS sachets, pulse oximeter, first aid kit]
+  books_stationery:
+    price: [49, 2500]
+    items: [NCERT textbook set, novel, notebook pack, gel pens, geometry box, school bag, drawing colours, diary,
+            Oxford dictionary, sketchbook, calculator, story book]
+  toys_baby:
+    price: [99, 5000]
+    items: [remote control car, building blocks, soft toy, baby diapers, feeding bottle, baby wipes, kids cycle,
+            puzzle set, doll house, board game, baby lotion, water gun]
+  sports_fitness:
+    price: [199, 8000]
+    items: [yoga mat, cricket bat, football, badminton racket, dumbbells, skipping rope, gym gloves, cycling helmet,
+            resistance bands, sports shoes]
+  appliances:
+    price: [999, 45000]
+    items: [ceiling fan, air cooler, electric kettle, room heater, induction cooktop, water purifier, iron,
+            microwave oven, washing machine, refrigerator, ceiling light, vacuum cleaner]
+
+# Excluded on purpose: city names that are also common Hindi words or first names (Gaya = 'went', Sagar,
+# Anand) - they create false grounding/absence matches (found in the Phase 02 pilot).
+cities:
+  tier1: [Mumbai, Delhi, New Delhi, Bengaluru, Bangalore, Hyderabad, Chennai, Kolkata, Pune, Ahmedabad]
+  tier2: [Jaipur, Lucknow, Kanpur, Nagpur, Indore, Bhopal, Patna, Vadodara, Ludhiana, Agra, Nashik, Surat, Rajkot,
+          Varanasi, Coimbatore, Kochi, Thiruvananthapuram, Visakhapatnam, Vijayawada, Madurai, Mysuru, Mangaluru,
+          Chandigarh, Dehradun, Bhubaneswar, Raipur, Ranchi, Guwahati, Amritsar, Jodhpur, Gwalior, Jabalpur,
+          Noida, Gurugram, Gurgaon, Ghaziabad, Faridabad, Navi Mumbai, Thane, Aurangabad, Prayagraj, Meerut]
+  tier3: [Bareilly, Aligarh, Moradabad, Gorakhpur, Jhansi, Ujjain, Bilaspur, Bhilai, Durg, Hubli, Belagavi,
+          Davanagere, Tirunelveli, Thrissur, Kozhikode, Kollam, Nellore, Guntur, Warangal, Karimnagar, Kurnool,
+          Siliguri, Asansol, Durgapur, Cuttack, Rourkela, Bhagalpur, Muzaffarpur, Dhanbad, Jamshedpur,
+          Bikaner, Udaipur, Ajmer, Kota, Haridwar, Rishikesh, Shimla, Jammu, Panipat, Rohtak, Hisar, Karnal,
+          Bathinda, Patiala, Solapur, Kolhapur, Sangli, Akola, Amravati, Nanded, Bhavnagar, Jamnagar]
+city_tier_weights: {tier1: 0.35, tier2: 0.40, tier3: 0.25}
+
+distractor_amount_roles: [delivery fee, coupon discount, price of another item in the same order, cashback promised, wallet balance]
+distractor_city_roles: ["the city the parcel was shipped from", "where a relative lives", "a transit hub shown in tracking", "a city the customer recently travelled to"]
+second_order_id_roles: ["an older order that had no problem", "a previous complaint/order mentioned for context"]

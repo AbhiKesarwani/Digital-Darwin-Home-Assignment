@@ -1,0 +1,109 @@
+# Phase 02 dataset design configuration (single source of truth for scenario generation + validation targets).
+# Changing any value changes the generated scenarios: record the change in docs/DECISIONS.md.
+seed: 20261210
+
+profiles:
+  final:                       # the assignment dataset (Phase 03)
+    data_root: data
+    sizes: {train: 1600, validation: 240, test: 240}
+  pilot:                       # temporary pipeline test only; never counted toward the assignment dataset
+    data_root: data/pilot
+    sizes: {train: 16, validation: 8, test: 8}
+    seed_offset: 9001
+
+assignment_minimums: {train: 1500, validation: 200, test: 200}
+
+intents: [late_delivery, missing_item, damaged_item, wrong_item, refund_status, payment_issue, cancel_order, other]
+sentiments: [negative, neutral, positive]
+
+# Operational interpretation of "about 40% Hinglish": 40% of RECORDS in every split (and per intent) are
+# Roman-script Hindi-English code-mixed; the rest are English. See docs/DATASET_SPEC.md (AMB-01).
+language:
+  hinglish_fraction: 0.40
+  codemix_levels: {light: 0.30, medium: 0.45, heavy: 0.25}
+
+# [negative, neutral, positive] per intent. Overall mean = 0.60 / 0.30 / 0.10 (equal intent sizes).
+sentiment_by_intent:
+  late_delivery: [0.70, 0.25, 0.05]
+  missing_item:  [0.70, 0.25, 0.05]
+  damaged_item:  [0.75, 0.20, 0.05]
+  wrong_item:    [0.70, 0.25, 0.05]
+  refund_status: [0.625, 0.325, 0.05]
+  payment_issue: [0.70, 0.25, 0.05]
+  cancel_order:  [0.425, 0.50, 0.075]
+  other:         [0.20, 0.375, 0.425]
+
+length_buckets:                # whitespace word count of the final message (assignment range 30-120)
+  short:  {min: 30, max: 55, weight: 0.30}
+  medium: {min: 56, max: 85, weight: 0.45}
+  long:   {min: 86, max: 120, weight: 0.25}
+
+# Probability that each entity is PRESENT in the message (else the gold value is null and the text must not contain it).
+# Differences between intents are deliberate and natural (refund/payment complaints usually quote money).
+entity_presence:
+  default:       {order_id: 0.70, product_name: 0.75, city: 0.50, amount_inr: 0.45}
+  late_delivery: {amount_inr: 0.35}
+  missing_item:  {amount_inr: 0.45}
+  damaged_item:  {amount_inr: 0.50}
+  wrong_item:    {amount_inr: 0.45}
+  refund_status: {product_name: 0.55, amount_inr: 0.85}
+  payment_issue: {product_name: 0.45, amount_inr: 0.90}
+  cancel_order:  {product_name: 0.65, amount_inr: 0.40}
+  other:         {order_id: 0.55, product_name: 0.55, amount_inr: 0.25}
+
+edge_cases:                    # probabilities are conditional on the stated requirement
+  distractor_amount: 0.25      # requires amount present: a second, non-target money amount (fee, discount, other item)
+  second_order_id: 0.06        # requires order_id present: an older/other order number mentioned as context
+  distractor_city: 0.10        # requires city present: a non-delivery city (warehouse, relative, transit hub)
+  extra_product: 0.15          # requires product present: another product from the same order with no problem
+  secondary_issue: 0.10        # a brief second, minor issue of a different intent
+  mixed_tone: 0.08             # praise + complaint in one message (label follows the overall stance)
+  sarcasm: 0.06                # only for negative sentiment
+  only_other_city: 0.04        # city ABSENT as delivery city but another city is mentioned in a non-delivery role (gold city = null, rule C-2)
+  number_noise: 0.35           # dates, quantities, times, ratings that are NOT amounts
+  received_instead: 0.70       # wrong_item only, requires product present: names the wrong product received
+
+style:
+  register: {formal: 0.25, neutral: 0.35, informal: 0.40}
+  channel: {chat message: 0.40, email: 0.25, support form: 0.25, social media post: 0.10}
+  typos: {none: 0.55, light: 0.35, heavy: 0.10}
+  punctuation: {standard: 0.60, minimal: 0.20, excessive: 0.10, all lowercase: 0.10}
+  greeting: 0.50
+
+order_id_formats:              # value is what the annotation stores; surface is how it is written
+  O_digits: 0.12               # O7821
+  OD_long: 0.13                # OD412983457712
+  ORD_dash: 0.12               # ORD-482913
+  hash_digits: 0.10            # surface "#4471920", value "4471920"
+  three_part: 0.10             # 404-7721934-5520187
+  plain_digits: 0.12           # 7731904562
+  letters_digits: 0.14         # SM3920471
+  lower_ord: 0.05              # ord58213
+  alnum_dashed: 0.12           # QX7-4821-KP
+
+amount_format:
+  decimal_fraction: 0.15
+  indian_comma_fraction: 0.55  # >= 1000 written with Indian grouping (1,299 / 1,25,000)
+  k_notation_fraction: 0.03    # round amounts >= 1000 written as 2k / 2.5k
+  surfaces: {"Rs. {n}": 0.20, "Rs {n}": 0.12, "rs {n}": 0.08, "₹{n}": 0.18, "₹ {n}": 0.06, "INR {n}": 0.08,
+             "{n} rupees": 0.10, "Rs.{n}/-": 0.08, "{n} rs": 0.05, "{n}/-": 0.05}
+
+splits_assignment:             # scenario-family -> split, decided BEFORE any text exists
+  train_share_of_shared_families: 0.80
+  heldout_entity_fraction: 0.15   # share of products/cities reserved for validation/test only (never in train)
+  # Phase 03 (approved): share of validation/test RECORDS that use a held-out (train-unseen) product / city.
+  unseen_product_record_fraction: 0.25
+  unseen_city_record_fraction: 0.25
+
+batching:
+  batch_size: 50               # Phase 03: 50 (42 batches); the first production batch is a 30-scenario probe
+
+dedup:
+  shingle_n: 3
+  review_threshold: 0.50       # Jaccard on word 3-shingles: flag for human review
+  high_threshold: 0.70         # cross-split pairs at/above this are blocking until resolved
+
+hinglish_heuristic:            # HEURISTIC language check (flags for review, never auto-labels)
+  hinglish_min_markers: 3
+  hinglish_min_ratio: 0.04       # pilot: light code-mixing had ratio 0.05-0.10; English had 0 markers
+  english_max_markers: 1

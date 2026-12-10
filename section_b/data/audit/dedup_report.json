@@ -1,0 +1,13 @@
+{
+ "method": {
+  "normalization": "NFKC+lower+strip punctuation",
+  "near": "Jaccard word 3-shingles",
+  "review_threshold": 0.5,
+  "high_threshold": 0.7
+ },
+ "n_records": 2080,
+ "exact": [],
+ "near_high": [],
+ "near_review": [],
+ "blocklist_hits": []
+}

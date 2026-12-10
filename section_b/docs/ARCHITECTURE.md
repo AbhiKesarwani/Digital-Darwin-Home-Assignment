@@ -70,3 +70,26 @@ Policy (PRM §7): raw generation is evaluated separately from any documented rec
 
 ## 5. Module boundaries (target, created only when needed)
 `src/schema.py` (labels, validation, pydantic model) · `src/prompts.py` (single prompt shared by train/eval/predict) · `src/parsing.py` (JSON extraction; strict vs recovery) · `src/model_loader.py` (base/adapter/HF loading, dtype) · `src/generation.py` (batched greedy generation) · `evaluation/metrics.py` · `scripts/*`. Shared prompt/parsing code guarantees identical conditions for baseline, fine-tuned, and predict.py.
+
+## 6. Dataset pipeline (Phase 02 implementation)
+```mermaid
+flowchart TD
+  C[configs/data.yaml + scenario_catalog.yaml] --> G[generate_scenarios.py generate\nseeded labels, families->splits, held-out entities]
+  G --> SC[(data/scenarios/*.scenarios.jsonl\ninternal)]
+  SC --> R[generate_scenarios.py render\n30 per batch, single split, no examples]
+  R --> B[(data/batches/batch_NNNN.md)]
+  B -->|copy-paste, new chat per batch| CW[Claude Web]
+  CW -->|reply text file| I[ingest_generated_batch.py\nraw saved verbatim + deterministic checks]
+  I --> L[(data/raw/generated.jsonl append-only\n+ raw/responses/)]
+  I -->|rejected/missing ids| RG[regen_needed.txt -> render --ids-file]
+  RG --> B
+  L --> BS[build_splits.py]
+  SC --> BS
+  BS --> D[(data/train|validation|test.jsonl\nid,input,output only)]
+  BS --> M[(data/metadata/*.meta.jsonl provenance)]
+  D --> V[validate_dataset.py / deduplicate_dataset.py / analyze_dataset.py]
+  D --> A[prepare_manual_audit.py sample -> developer review -> summarize]
+  A -->|overrides.jsonl, rejected_ids.txt| BS
+```
+Modules: `src/schema.py` (strict contract, JSONL I/O), `src/text_utils.py` (grounding, amount parsing, shingles,
+heuristic language markers), `src/dataset_io.py` (config + paths). `scripts/` hold CLIs only.

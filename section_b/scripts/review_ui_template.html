@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Human audit — Section B dataset</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,Segoe UI,Arial,sans-serif;color:#1d2433;background:#f4f5f8}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #d9dce5;padding:8px 14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header h1{font-size:16px;margin:0}.bar{flex:1;min-width:220px}.bar .track{height:10px;background:#e3e6ee;border-radius:5px;overflow:hidden}
+.bar .fill{height:100%;background:#2f7d4f;width:0}.bar small{color:#566}
+button,select,input,textarea{font:inherit}button{padding:5px 10px;border:1px solid #9aa3b5;background:#fff;border-radius:5px;cursor:pointer}
+button:hover:not(:disabled){background:#eef1f8}button:disabled{opacity:.45;cursor:not-allowed}
+button.accept{border-color:#2f7d4f;color:#1f6a3e}button.correct{border-color:#b7791f;color:#8a5a10}button.reject{border-color:#b83232;color:#9a2424}
+button.sel{color:#fff}button.accept.sel{background:#2f7d4f}button.correct.sel{background:#b7791f}button.reject.sel{background:#b83232}
+main{display:flex;gap:14px;padding:14px;align-items:flex-start}
+aside{width:210px;flex:none;background:#fff;border:1px solid #d9dce5;border-radius:8px;padding:8px;max-height:calc(100vh - 90px);overflow:auto;position:sticky;top:64px}
+aside .f{display:flex;gap:4px;margin-bottom:6px;flex-wrap:wrap}aside .f button{padding:2px 6px;font-size:12px}
+.li{display:flex;justify-content:space-between;padding:3px 6px;border-radius:4px;cursor:pointer;font-size:13px}.li:hover{background:#eef1f8}.li.cur{background:#dde6fb;font-weight:600}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#cfd4df;margin-top:4px}.dot.a{background:#2f7d4f}.dot.c{background:#b7791f}.dot.r{background:#b83232}.dot.p{background:#6c8ad8}
+section{flex:1;min-width:0}.card{background:#fff;border:1px solid #d9dce5;border-radius:8px;padding:14px;margin-bottom:12px}
+.msg{font-size:17px;white-space:pre-wrap;word-wrap:break-word;background:#fbfbfd;border-left:4px solid #6c8ad8;padding:10px 12px}
+.meta{color:#566;font-size:13px;margin-bottom:8px}.grid{display:grid;grid-template-columns:130px 1fr 1fr;gap:6px 10px;align-items:center}
+.grid .h{font-weight:600;color:#566;font-size:13px}.grid input,.grid select{width:100%;padding:5px 7px;border:1px solid #b6bccb;border-radius:5px}
+.cell{display:flex;gap:4px}.cell button{padding:3px 7px;font-size:12px}.exp{padding:5px 7px;border-radius:5px;background:#eef1f8;min-height:32px}
+.ok{background:#e1f3e8}.bad{background:#fbe0e0}.hid{color:#889;font-style:italic;background:#f0f1f5}
+textarea{width:100%;min-height:60px;padding:6px;border:1px solid #b6bccb;border-radius:5px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
+details{margin-bottom:12px;background:#fff;border:1px solid #d9dce5;border-radius:8px;padding:8px 12px}details li{margin:2px 0}
+.warn{color:#9a2424;font-size:13px}.saved{color:#2f7d4f;font-size:12px}
+</style></head><body>
+<header><h1>Human audit — 121 records</h1>
+<div class="bar"><div class="track"><div class="fill" id="fill"></div></div><small id="prog"></small></div>
+<label>Reviewer <input id="reviewer" placeholder="your name" size="16"></label>
+<button id="bExport">Export CSV</button><button id="bBackup">Backup JSON</button><button id="bImport">Import…</button>
+<input type="file" id="file" accept=".csv,.json" style="display:none"><span class="saved" id="saved"></span></header>
+<main><aside><div class="f"><button data-f="all">All</button><button data-f="todo">To do</button><button data-f="done">Decided</button></div><div id="list"></div></aside>
+<section><details><summary>Annotation rules (docs/ANNOTATION_GUIDELINES.md) — read before starting</summary><ul>
+<li><b>Problem over remedy</b>; an explicit cancel request wins; money debited but order not placed → payment_issue; wrong_item product = the product <i>ordered</i>.</li>
+<li><b>order_id</b>: the target order only, copied as written, leading “#” dropped; <b>product_name</b>: as written; <b>city</b>: delivery city only (other cities mentioned for context → null); entities not written → <b>null</b>.</li>
+<li><b>amount_inr</b>: the amount the complaint is about (paid price / pending refund / debited amount / order value); not fees, coupons, cashback, wallet balance, other items; normalise (₹, Rs, INR, /-, commas removed; 2.5k→2500). Missing accessory: price of the main product/order, not the accessory.</li>
+<li>Sentiment is the customer's overall tone (negative / neutral / positive); intent and sentiment are never null.</li>
+<li>Type the six answers yourself <b>before</b> revealing. Write <b>null</b> (or press the null button) for an absent entity.</li></ul></details>
+<div id="view"></div></section></main>
+<script id="payload" type="application/json">__PAYLOAD_B64__</script>
+<script>
+/*LOGIC*/
+var FIELDS=['intent','sentiment','order_id','product_name','city','amount_inr'];
+var INTENTS=['cancel_order','damaged_item','late_delivery','missing_item','other','payment_issue','refund_status','wrong_item'];
+var SENTS=['negative','neutral','positive'];
+function normField(f,s){s=(s==null?'':String(s)).trim();if(s===''||/^(null|none)$/i.test(s))return null;
+ if(f==='amount_inr'){var n=parseFloat(s.replace(/,/g,''));return isNaN(n)?s:n;}return s;}
+function fmtField(f,s){var v=normField(f,s);return v===null?'null':String(v);}
+function answered(it){return FIELDS.every(function(f){return it&&it[f]!=null&&String(it[f]).trim()!=='';});}
+function matches(it,row){return FIELDS.every(function(f){return normField(f,it[f])===normField(f,row['expected_'+f]);});}
+function csvEscape(v){v=v==null?'':String(v);return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function parseCSV(t){if(t.charCodeAt(0)===0xFEFF)t=t.slice(1);var rows=[],r=[],f='',q=false,i=0,c;
+ for(;i<t.length;i++){c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++;}else q=false;}else f+=c;}
+ else if(c==='"')q=true;else if(c===','){r.push(f);f='';}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;r.push(f);f='';if(r.length>1||r[0]!=='')rows.push(r);r=[];}else f+=c;}
+ if(f!==''||r.length){r.push(f);rows.push(r);}
+ var h=rows.shift();return rows.map(function(x){var o={};h.forEach(function(k,j){o[k]=x[j]==null?'':x[j];});return o;});}
+function buildRows(cols,rows,state,reviewer){return rows.map(function(row){var it=state.items[row.audit_id]||{},o={};
+ cols.forEach(function(c){o[c]=row[c];});
+ if(it.decision){FIELDS.forEach(function(f){o['reviewed_'+f]=fmtField(f,it[f]);});o.decision=it.decision;
+  o.error_category=it.error_category||'';o.reviewer=reviewer;o.review_date=it.date||'';o.notes=it.notes||'';}
+ else{FIELDS.forEach(function(f){o['reviewed_'+f]='';});o.decision='';o.error_category='';o.reviewer='';o.review_date='';o.notes='';}
+ return o;});}
+function toCSV(cols,objs){return '\uFEFF'+[cols.join(',')].concat(objs.map(function(o){return cols.map(function(c){return csvEscape(o[c]);}).join(',');})).join('\r\n')+'\r\n';}
+function canDecide(it,row,dec){if(!it||!answered(it))return 'answer all six fields first';
+ if(!it.revealed)return 'reveal expected labels first';
+ if(dec==='accept'&&!matches(it,row))return 'fields differ from expected: choose correct or reject';
+ if(dec==='correct'&&matches(it,row))return 'fields equal expected: choose accept';
+ if(dec!=='accept'&&!it.error_category)return 'choose an error category';return '';}
+function counts(rows,state){var c={accept:0,correct:0,reject:0,answered:0};rows.forEach(function(r){var it=state.items[r.audit_id]||{};
+ if(it.decision)c[it.decision]++;else if(answered(it))c.answered++;});c.decided=c.accept+c.correct+c.reject;return c;}
+/*END*/
+var P=JSON.parse(decodeURIComponent(escape(atob(document.getElementById('payload').textContent.trim()))));
+var ROWS=P.rows,KEY='ddb_section_b_audit_v1_'+ROWS.length+'_'+ROWS[0].record_id+'_'+ROWS[ROWS.length-1].record_id;
+var state={items:{},cur:0,filter:'all'},reviewer='';
+try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){state=s.state;reviewer=s.reviewer||'';}}catch(e){}
+var $=function(i){return document.getElementById(i);};
+function save(){try{localStorage.setItem(KEY,JSON.stringify({state:state,reviewer:reviewer}));$('saved').textContent='saved '+new Date().toLocaleTimeString();}catch(e){$('saved').textContent='NOT SAVED (storage blocked) — use Backup JSON';}}
+function item(id){return state.items[id]||(state.items[id]={});}
+function stat(r){var it=state.items[r.audit_id]||{};return it.decision?it.decision[0]:(answered(it)?'p':'');}
+function renderList(){var h='';ROWS.forEach(function(r,i){var s=stat(r);if(state.filter==='todo'&&(s==='a'||s==='c'||s==='r'))return;if(state.filter==='done'&&!(s==='a'||s==='c'||s==='r'))return;
+ h+='<div class="li'+(i===state.cur?' cur':'')+'" data-i="'+i+'"><span>'+r.audit_id+'</span><span class="dot '+s+'"></span></div>';});$('list').innerHTML=h;
+ Array.prototype.forEach.call($('list').children,function(e){e.onclick=function(){go(+e.dataset.i);};});}
+function renderProg(){var c=counts(ROWS,state);$('fill').style.width=(100*c.decided/ROWS.length)+'%';
+ $('prog').textContent=c.decided+' / '+ROWS.length+' decided  (accept '+c.accept+', correct '+c.correct+', reject '+c.reject+')  ·  '+c.answered+' answered, not decided';}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function go(i){state.cur=Math.max(0,Math.min(ROWS.length-1,i));save();render();window.scrollTo(0,0);}
+function render(){var row=ROWS[state.cur],it=item(row.audit_id),rev=!!it.revealed,dec=it.decision;renderProg();renderList();
+ var h='<div class="card"><div class="meta">'+row.audit_id+' · '+row.split+' · language target: '+esc(row.language)+(rev?' · edge cases: '+esc(row.edge_cases||'none'):'')+' · '+(state.cur+1)+'/'+ROWS.length+'</div><div class="msg">'+esc(row.message)+'</div></div>';
+ h+='<div class="card"><div class="grid"><div class="h">Field</div><div class="h">Your answer</div><div class="h">Expected'+(rev?'':' (hidden)')+'</div>';
+ FIELDS.forEach(function(f){var v=it[f]==null?'':it[f],inp;
+  if(f==='intent')inp='<select data-f="'+f+'"><option value="">— choose —</option>'+INTENTS.map(function(x){return '<option'+(x===v?' selected':'')+'>'+x+'</option>';}).join('')+'</select>';
+  else if(f==='sentiment')inp='<select data-f="'+f+'"><option value="">— choose —</option>'+SENTS.map(function(x){return '<option'+(x===v?' selected':'')+'>'+x+'</option>';}).join('')+'</select>';
+  else inp='<div class="cell"><input data-f="'+f+'" value="'+esc(v)+'" placeholder="'+(f==='amount_inr'?'number or null':'as written, or null')+'"><button data-null="'+f+'">null</button></div>';
+  var ex='<div class="exp hid">hidden until you reveal</div>';
+  if(rev){var ok=normField(f,v)===normField(f,row['expected_'+f]);ex='<div class="exp '+(ok?'ok':'bad')+'">'+esc(row['expected_'+f])+(ok?' ✓':' ✗')+'</div>';}
+  h+='<div>'+f+'</div><div>'+inp+'</div>'+ex;});
+ h+='</div><div class="row"><button id="bReveal"'+(answered(it)&&!rev?'':' disabled')+'>Reveal expected labels</button>'+(rev?'':'<span class="warn">'+(answered(it)?'':'answer all six fields to enable')+'</span>')+'</div></div>';
+ h+='<div class="card"><div class="row"><b>Decision</b>'+['accept','correct','reject'].map(function(d){return '<button class="'+d+(dec===d?' sel':'')+'" data-d="'+d+'">'+d+'</button>';}).join('')+
+  '<select id="cat"><option value="">error category…</option>'+P.categories.map(function(c){return '<option'+(it.error_category===c?' selected':'')+'>'+c+'</option>';}).join('')+'</select>'+(dec?'<button id="bClear">clear decision</button>':'')+'</div>'+
+  '<div class="warn" id="why"></div><textarea id="notes" placeholder="Reviewer notes (optional)">'+esc(it.notes||'')+'</textarea>'+
+  '<div class="row"><button id="prev">← Prev</button><button id="next">Next →</button><button id="nextTodo">Next undecided →</button></div></div>';
+ $('view').innerHTML=h;
+ Array.prototype.forEach.call($('view').querySelectorAll('[data-f]'),function(e){e.addEventListener('input',function(){var was=answered(it);it[e.dataset.f]=e.value;save();if(it.revealed&&!it.decision){}renderProg();renderList();if(answered(it)!==was)render();});});
+ Array.prototype.forEach.call($('view').querySelectorAll('[data-null]'),function(b){b.onclick=function(){it[b.dataset.null]='null';save();render();};});
+ var br=$('bReveal');if(br)br.onclick=function(){it.revealed=true;it.first={};FIELDS.forEach(function(f){it.first[f]=fmtField(f,it[f]);});save();render();};
+ Array.prototype.forEach.call($('view').querySelectorAll('[data-d]'),function(b){b.onclick=function(){
+  if(!reviewer.trim()){$('why').textContent='enter your name (top right) first';return;}
+  var why=canDecide(it,row,b.dataset.d);if(why){$('why').textContent=why;return;}
+  it.decision=b.dataset.d;it.date=new Date().toISOString().slice(0,10);if(b.dataset.d==='accept'&&!it.error_category)it.error_category='none';
+  var changed=FIELDS.some(function(f){return it.first&&it.first[f]!==fmtField(f,it[f]);});
+  it.notes=(it.notes||'').replace(/\s*\[first pass: [^\]]*\]/,'');
+  if(changed)it.notes=(it.notes+' [first pass: '+FIELDS.map(function(f){return f+'='+it.first[f];}).join('; ')+']').trim();
+  save();render();};});
+ var cl=$('bClear');if(cl)cl.onclick=function(){delete it.decision;delete it.date;save();render();};
+ $('cat').onchange=function(){it.error_category=this.value;save();};
+ $('notes').oninput=function(){it.notes=this.value;save();};
+ $('prev').onclick=function(){go(state.cur-1);};$('next').onclick=function(){go(state.cur+1);};
+ $('nextTodo').onclick=function(){for(var k=1;k<=ROWS.length;k++){var j=(state.cur+k)%ROWS.length;var s=stat(ROWS[j]);if(!(s==='a'||s==='c'||s==='r')){go(j);return;}}};}
+function download(name,text,type){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);}
+$('reviewer').value=reviewer;$('reviewer').oninput=function(){reviewer=this.value;save();};
+$('bExport').onclick=function(){var c=counts(ROWS,state);if(c.decided<ROWS.length&&!confirm(c.decided+' of '+ROWS.length+' decided. Export anyway? (undecided rows stay blank and are not counted as reviewed)'))return;
+ download('manual_audit_sheet_reviewed.csv',toCSV(P.columns,buildRows(P.columns,ROWS,state,reviewer)),'text/csv;charset=utf-8');};
+$('bBackup').onclick=function(){download('audit_progress_backup.json',JSON.stringify({key:KEY,state:state,reviewer:reviewer},null,1),'application/json');};
+$('bImport').onclick=function(){$('file').click();};
+$('file').onchange=function(){var f=this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{
+ if(/\.json$/i.test(f.name)){var o=JSON.parse(rd.result);state=o.state;reviewer=o.reviewer||'';}
+ else{var rows=parseCSV(rd.result);rows.forEach(function(x){if(!x.decision)return;var it=item(x.audit_id);FIELDS.forEach(function(k){it[k]=x['reviewed_'+k];});
+  it.decision=x.decision;it.error_category=x.error_category;it.notes=x.notes;it.date=x.review_date;it.revealed=true;it.first=null;if(x.reviewer)reviewer=x.reviewer;});}
+ $('reviewer').value=reviewer;save();render();}catch(e){alert('Import failed: '+e.message);}};rd.readAsText(f,'utf-8');this.value='';};
+document.querySelectorAll('aside [data-f]').forEach(function(b){b.onclick=function(){state.filter=b.dataset.f;save();renderList();};});
+document.addEventListener('keydown',function(e){if(e.altKey&&e.key==='ArrowRight')go(state.cur+1);if(e.altKey&&e.key==='ArrowLeft')go(state.cur-1);});
+window.addEventListener('beforeunload',save);
+render();
+</script></body></html>

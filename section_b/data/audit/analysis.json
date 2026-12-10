@@ -1,0 +1,912 @@
+{
+ "profile": "final",
+ "splits": {
+  "train": {
+   "n": 1600,
+   "intent": {
+    "cancel_order": "200 (12.5%)",
+    "damaged_item": "200 (12.5%)",
+    "late_delivery": "200 (12.5%)",
+    "missing_item": "200 (12.5%)",
+    "other": "200 (12.5%)",
+    "payment_issue": "200 (12.5%)",
+    "refund_status": "200 (12.5%)",
+    "wrong_item": "200 (12.5%)"
+   },
+   "sentiment": {
+    "negative": "960 (60.0%)",
+    "neutral": "480 (30.0%)",
+    "positive": "160 (10.0%)"
+   },
+   "intent_x_sentiment": {
+    "late_delivery": {
+     "neutral": 50,
+     "negative": 140,
+     "positive": 10
+    },
+    "missing_item": {
+     "neutral": 50,
+     "negative": 140,
+     "positive": 10
+    },
+    "damaged_item": {
+     "negative": 150,
+     "neutral": 40,
+     "positive": 10
+    },
+    "wrong_item": {
+     "negative": 140,
+     "neutral": 50,
+     "positive": 10
+    },
+    "refund_status": {
+     "negative": 125,
+     "neutral": 65,
+     "positive": 10
+    },
+    "payment_issue": {
+     "negative": 140,
+     "neutral": 50,
+     "positive": 10
+    },
+    "cancel_order": {
+     "negative": 85,
+     "positive": 15,
+     "neutral": 100
+    },
+    "other": {
+     "positive": 85,
+     "negative": 40,
+     "neutral": 75
+    }
+   },
+   "entity_presence": {
+    "order_id": "1090 (68.1%)",
+    "product_name": "1040 (65.0%)",
+    "city": "800 (50.0%)",
+    "amount_inr": "830 (51.9%)"
+   },
+   "entity_presence_by_intent": {
+    "late_delivery": {
+     "order_id": 140,
+     "product_name": 150,
+     "city": 100,
+     "amount_inr": 70
+    },
+    "missing_item": {
+     "order_id": 140,
+     "product_name": 150,
+     "city": 100,
+     "amount_inr": 90
+    },
+    "damaged_item": {
+     "order_id": 140,
+     "product_name": 150,
+     "city": 100,
+     "amount_inr": 100
+    },
+    "wrong_item": {
+     "order_id": 140,
+     "product_name": 150,
+     "city": 100,
+     "amount_inr": 90
+    },
+    "refund_status": {
+     "order_id": 140,
+     "product_name": 110,
+     "city": 100,
+     "amount_inr": 170
+    },
+    "payment_issue": {
+     "order_id": 140,
+     "product_name": 90,
+     "city": 100,
+     "amount_inr": 180
+    },
+    "cancel_order": {
+     "order_id": 140,
+     "product_name": 130,
+     "city": 100,
+     "amount_inr": 80
+    },
+    "other": {
+     "order_id": 110,
+     "product_name": 110,
+     "city": 100,
+     "amount_inr": 50
+    }
+   },
+   "all_entities_null": 38,
+   "amount_decimal_vs_integer": {
+    "integer": 716,
+    "decimal": 114
+   },
+   "amount_stats": {
+    "min": 40,
+    "median": 794.5,
+    "max": 64399
+   },
+   "order_id_formats": {
+    "hash_digits": 155,
+    "O_digits": 131,
+    "three_part": 107,
+    "alnum_dashed": 131,
+    "letters_digits": 155,
+    "lower_ord": 62,
+    "plain_digits": 97,
+    "ORD_dash": 119,
+    "OD_long": 133
+   },
+   "unique_products": 134,
+   "unique_cities": 88,
+   "words": {
+    "min": 30,
+    "mean": 59.4,
+    "median": 53.0,
+    "max": 120,
+    "buckets": {
+     "long(86-120)": 259,
+     "medium(56-85)": 460,
+     "short(30-55)": 881
+    }
+   },
+   "heuristic_language_guess": {
+    "english": 960,
+    "hinglish": 640
+   },
+   "top_openings_first3": [
+    [
+     "hello i am",
+     34
+    ],
+    [
+     "hello i would",
+     21
+    ],
+    [
+     "hello i returned",
+     18
+    ],
+    [
+     "hello my order",
+     17
+    ],
+    [
+     "namaste aapki service",
+     17
+    ],
+    [
+     "namaste mera order",
+     16
+    ],
+    [
+     "hello i want",
+     14
+    ],
+    [
+     "hi i need",
+     13
+    ],
+    [
+     "namaste order ord",
+     13
+    ],
+    [
+     "hi i am",
+     12
+    ]
+   ],
+   "distinct_bigram_ratio": 0.3454,
+   "type_token_ratio": 0.0568,
+   "language_meta": {
+    "english": "960 (60.0%)",
+    "hinglish": "640 (40.0%)"
+   },
+   "language_x_intent": {
+    "late_delivery": {
+     "english": 120,
+     "hinglish": 80
+    },
+    "missing_item": {
+     "english": 120,
+     "hinglish": 80
+    },
+    "damaged_item": {
+     "english": 120,
+     "hinglish": 80
+    },
+    "wrong_item": {
+     "hinglish": 80,
+     "english": 120
+    },
+    "refund_status": {
+     "english": 120,
+     "hinglish": 80
+    },
+    "payment_issue": {
+     "hinglish": 80,
+     "english": 120
+    },
+    "cancel_order": {
+     "hinglish": 80,
+     "english": 120
+    },
+    "other": {
+     "english": 120,
+     "hinglish": 80
+    }
+   },
+   "language_x_sentiment": {
+    "positive": {
+     "english": 92,
+     "hinglish": 68
+    },
+    "neutral": {
+     "english": 283,
+     "hinglish": 197
+    },
+    "negative": {
+     "english": 585,
+     "hinglish": 375
+    }
+   },
+   "codemix": {
+    "medium": 279,
+    "light": 202,
+    "heavy": 159
+   },
+   "category": {
+    "beauty_personal_care": 125,
+    "grocery": 326,
+    "electronics": 232,
+    "fashion": 228,
+    "books_stationery": 59,
+    "home_kitchen": 210,
+    "mobile_accessories": 131,
+    "sports_fitness": 71,
+    "appliances": 51,
+    "health_pharmacy": 82,
+    "toys_baby": 85
+   },
+   "city_tier": {
+    "tier3": 205,
+    "tier1": 265,
+    "tier2": 330
+   },
+   "edge_cases": {
+    "sarcasm": 60,
+    "secondary_issue": 164,
+    "received_instead": 66,
+    "extra_product": 147,
+    "distractor_city": 71,
+    "number_noise": 545,
+    "second_order_id": 83,
+    "distractor_amount": 200,
+    "only_other_city": 26,
+    "mixed_tone": 88
+   },
+   "hard_boundary_subtypes": 169,
+   "style_register": {
+    "informal": 623,
+    "neutral": 564,
+    "formal": 413
+   },
+   "style_channel": {
+    "social media post": 191,
+    "support form": 389,
+    "chat message": 607,
+    "email": 413
+   },
+   "families": 1266,
+   "records_with_generation_warnings": 693
+  },
+  "validation": {
+   "n": 240,
+   "intent": {
+    "cancel_order": "30 (12.5%)",
+    "damaged_item": "30 (12.5%)",
+    "late_delivery": "30 (12.5%)",
+    "missing_item": "30 (12.5%)",
+    "other": "30 (12.5%)",
+    "payment_issue": "30 (12.5%)",
+    "refund_status": "30 (12.5%)",
+    "wrong_item": "30 (12.5%)"
+   },
+   "sentiment": {
+    "negative": "144 (60.0%)",
+    "neutral": "71 (29.6%)",
+    "positive": "25 (10.4%)"
+   },
+   "intent_x_sentiment": {
+    "late_delivery": {
+     "negative": 21,
+     "neutral": 7,
+     "positive": 2
+    },
+    "missing_item": {
+     "negative": 21,
+     "neutral": 8,
+     "positive": 1
+    },
+    "damaged_item": {
+     "negative": 22,
+     "neutral": 6,
+     "positive": 2
+    },
+    "wrong_item": {
+     "negative": 21,
+     "neutral": 7,
+     "positive": 2
+    },
+    "refund_status": {
+     "neutral": 10,
+     "negative": 19,
+     "positive": 1
+    },
+    "payment_issue": {
+     "negative": 21,
+     "positive": 2,
+     "neutral": 7
+    },
+    "cancel_order": {
+     "neutral": 15,
+     "negative": 13,
+     "positive": 2
+    },
+    "other": {
+     "negative": 6,
+     "neutral": 11,
+     "positive": 13
+    }
+   },
+   "entity_presence": {
+    "order_id": "164 (68.3%)",
+    "product_name": "158 (65.8%)",
+    "city": "120 (50.0%)",
+    "amount_inr": "124 (51.7%)"
+   },
+   "entity_presence_by_intent": {
+    "late_delivery": {
+     "order_id": 21,
+     "product_name": 23,
+     "city": 15,
+     "amount_inr": 10
+    },
+    "missing_item": {
+     "order_id": 21,
+     "product_name": 23,
+     "city": 15,
+     "amount_inr": 14
+    },
+    "damaged_item": {
+     "order_id": 21,
+     "product_name": 22,
+     "city": 15,
+     "amount_inr": 15
+    },
+    "wrong_item": {
+     "order_id": 21,
+     "product_name": 23,
+     "city": 15,
+     "amount_inr": 14
+    },
+    "refund_status": {
+     "order_id": 21,
+     "product_name": 17,
+     "city": 15,
+     "amount_inr": 25
+    },
+    "payment_issue": {
+     "order_id": 21,
+     "product_name": 14,
+     "city": 15,
+     "amount_inr": 27
+    },
+    "cancel_order": {
+     "order_id": 21,
+     "product_name": 19,
+     "city": 15,
+     "amount_inr": 12
+    },
+    "other": {
+     "order_id": 17,
+     "product_name": 17,
+     "city": 15,
+     "amount_inr": 7
+    }
+   },
+   "all_entities_null": 4,
+   "amount_decimal_vs_integer": {
+    "integer": 104,
+    "decimal": 20
+   },
+   "amount_stats": {
+    "min": 40,
+    "median": 739.5,
+    "max": 60099
+   },
+   "order_id_formats": {
+    "plain_digits": 7,
+    "letters_digits": 13,
+    "hash_digits": 33,
+    "O_digits": 26,
+    "three_part": 17,
+    "ORD_dash": 23,
+    "lower_ord": 11,
+    "OD_long": 18,
+    "alnum_dashed": 16
+   },
+   "unique_products": 91,
+   "unique_cities": 61,
+   "words": {
+    "min": 30,
+    "mean": 58.0,
+    "median": 48.0,
+    "max": 117,
+    "buckets": {
+     "medium(56-85)": 51,
+     "short(30-55)": 143,
+     "long(86-120)": 46
+    }
+   },
+   "heuristic_language_guess": {
+    "hinglish": 96,
+    "english": 144
+   },
+   "top_openings_first3": [
+    [
+     "namaste order ord",
+     7
+    ],
+    [
+     "hi i would",
+     4
+    ],
+    [
+     "hello i returned",
+     4
+    ],
+    [
+     "hi i need",
+     4
+    ],
+    [
+     "hi i returned",
+     4
+    ],
+    [
+     "hello order ord",
+     4
+    ],
+    [
+     "hello i want",
+     3
+    ],
+    [
+     "hello i ordered",
+     2
+    ],
+    [
+     "hi my order",
+     2
+    ],
+    [
+     "hi the product",
+     2
+    ]
+   ],
+   "distinct_bigram_ratio": 0.5488,
+   "type_token_ratio": 0.1455,
+   "language_meta": {
+    "english": "144 (60.0%)",
+    "hinglish": "96 (40.0%)"
+   },
+   "language_x_intent": {
+    "late_delivery": {
+     "hinglish": 12,
+     "english": 18
+    },
+    "missing_item": {
+     "hinglish": 12,
+     "english": 18
+    },
+    "damaged_item": {
+     "english": 18,
+     "hinglish": 12
+    },
+    "wrong_item": {
+     "hinglish": 12,
+     "english": 18
+    },
+    "refund_status": {
+     "hinglish": 12,
+     "english": 18
+    },
+    "payment_issue": {
+     "hinglish": 12,
+     "english": 18
+    },
+    "cancel_order": {
+     "english": 18,
+     "hinglish": 12
+    },
+    "other": {
+     "english": 18,
+     "hinglish": 12
+    }
+   },
+   "language_x_sentiment": {
+    "positive": {
+     "english": 15,
+     "hinglish": 10
+    },
+    "neutral": {
+     "hinglish": 25,
+     "english": 46
+    },
+    "negative": {
+     "hinglish": 61,
+     "english": 83
+    }
+   },
+   "codemix": {
+    "heavy": 30,
+    "light": 29,
+    "medium": 37
+   },
+   "category": {
+    "grocery": 56,
+    "fashion": 29,
+    "electronics": 38,
+    "beauty_personal_care": 24,
+    "mobile_accessories": 8,
+    "home_kitchen": 39,
+    "books_stationery": 12,
+    "health_pharmacy": 5,
+    "toys_baby": 15,
+    "sports_fitness": 8,
+    "appliances": 6
+   },
+   "city_tier": {
+    "tier1": 43,
+    "tier2": 54,
+    "tier3": 23
+   },
+   "edge_cases": {
+    "mixed_tone": 17,
+    "sarcasm": 7,
+    "number_noise": 80,
+    "secondary_issue": 20,
+    "extra_product": 35,
+    "distractor_amount": 33,
+    "only_other_city": 4,
+    "distractor_city": 19,
+    "second_order_id": 11,
+    "received_instead": 5
+   },
+   "hard_boundary_subtypes": 28,
+   "style_register": {
+    "formal": 71,
+    "informal": 87,
+    "neutral": 82
+   },
+   "style_channel": {
+    "chat message": 102,
+    "email": 57,
+    "support form": 50,
+    "social media post": 31
+   },
+   "families": 191,
+   "records_with_generation_warnings": 93,
+   "products_unseen_in_train": 22,
+   "unique_products_in_split": 91,
+   "records_with_product_unseen_in_train": "45/158 records with a product (28.5%); 45/240 of all records",
+   "records_with_product_unseen_pct_of_product_records": 28.5,
+   "cities_unseen_in_train": 14
+  },
+  "test": {
+   "n": 240,
+   "intent": {
+    "cancel_order": "30 (12.5%)",
+    "damaged_item": "30 (12.5%)",
+    "late_delivery": "30 (12.5%)",
+    "missing_item": "30 (12.5%)",
+    "other": "30 (12.5%)",
+    "payment_issue": "30 (12.5%)",
+    "refund_status": "30 (12.5%)",
+    "wrong_item": "30 (12.5%)"
+   },
+   "sentiment": {
+    "negative": "144 (60.0%)",
+    "neutral": "72 (30.0%)",
+    "positive": "24 (10.0%)"
+   },
+   "intent_x_sentiment": {
+    "late_delivery": {
+     "negative": 21,
+     "neutral": 8,
+     "positive": 1
+    },
+    "missing_item": {
+     "neutral": 7,
+     "negative": 21,
+     "positive": 2
+    },
+    "damaged_item": {
+     "negative": 22,
+     "neutral": 6,
+     "positive": 2
+    },
+    "wrong_item": {
+     "neutral": 8,
+     "negative": 21,
+     "positive": 1
+    },
+    "refund_status": {
+     "negative": 19,
+     "neutral": 10,
+     "positive": 1
+    },
+    "payment_issue": {
+     "negative": 21,
+     "neutral": 7,
+     "positive": 2
+    },
+    "cancel_order": {
+     "negative": 13,
+     "neutral": 15,
+     "positive": 2
+    },
+    "other": {
+     "positive": 13,
+     "neutral": 11,
+     "negative": 6
+    }
+   },
+   "entity_presence": {
+    "order_id": "164 (68.3%)",
+    "product_name": "159 (66.2%)",
+    "city": "120 (50.0%)",
+    "amount_inr": "124 (51.7%)"
+   },
+   "entity_presence_by_intent": {
+    "late_delivery": {
+     "order_id": 21,
+     "product_name": 23,
+     "city": 15,
+     "amount_inr": 11
+    },
+    "missing_item": {
+     "order_id": 21,
+     "product_name": 23,
+     "city": 15,
+     "amount_inr": 13
+    },
+    "damaged_item": {
+     "order_id": 21,
+     "product_name": 23,
+     "city": 15,
+     "amount_inr": 15
+    },
+    "wrong_item": {
+     "order_id": 21,
+     "product_name": 23,
+     "city": 15,
+     "amount_inr": 14
+    },
+    "refund_status": {
+     "order_id": 21,
+     "product_name": 17,
+     "city": 15,
+     "amount_inr": 25
+    },
+    "payment_issue": {
+     "order_id": 21,
+     "product_name": 13,
+     "city": 15,
+     "amount_inr": 27
+    },
+    "cancel_order": {
+     "order_id": 21,
+     "product_name": 20,
+     "city": 15,
+     "amount_inr": 12
+    },
+    "other": {
+     "order_id": 17,
+     "product_name": 17,
+     "city": 15,
+     "amount_inr": 7
+    }
+   },
+   "all_entities_null": 5,
+   "amount_decimal_vs_integer": {
+    "integer": 106,
+    "decimal": 18
+   },
+   "amount_stats": {
+    "min": 49,
+    "median": 409.5,
+    "max": 48500
+   },
+   "order_id_formats": {
+    "OD_long": 29,
+    "hash_digits": 23,
+    "letters_digits": 26,
+    "three_part": 15,
+    "alnum_dashed": 19,
+    "O_digits": 17,
+    "ORD_dash": 16,
+    "plain_digits": 13,
+    "lower_ord": 6
+   },
+   "unique_products": 88,
+   "unique_cities": 67,
+   "words": {
+    "min": 30,
+    "mean": 55.6,
+    "median": 47.0,
+    "max": 114,
+    "buckets": {
+     "medium(56-85)": 42,
+     "long(86-120)": 37,
+     "short(30-55)": 161
+    }
+   },
+   "heuristic_language_guess": {
+    "hinglish": 96,
+    "english": 144
+   },
+   "top_openings_first3": [
+    [
+     "hi thank you",
+     4
+    ],
+    [
+     "hello i want",
+     4
+    ],
+    [
+     "hi i am",
+     4
+    ],
+    [
+     "hello i wanted",
+     4
+    ],
+    [
+     "namaste aapki service",
+     4
+    ],
+    [
+     "hello i would",
+     4
+    ],
+    [
+     "namaste order ord",
+     4
+    ],
+    [
+     "hello i am",
+     4
+    ],
+    [
+     "hello order ord",
+     3
+    ],
+    [
+     "hello i returned",
+     3
+    ]
+   ],
+   "distinct_bigram_ratio": 0.5386,
+   "type_token_ratio": 0.1447,
+   "language_meta": {
+    "english": "144 (60.0%)",
+    "hinglish": "96 (40.0%)"
+   },
+   "language_x_intent": {
+    "late_delivery": {
+     "hinglish": 12,
+     "english": 18
+    },
+    "missing_item": {
+     "english": 18,
+     "hinglish": 12
+    },
+    "damaged_item": {
+     "english": 18,
+     "hinglish": 12
+    },
+    "wrong_item": {
+     "hinglish": 12,
+     "english": 18
+    },
+    "refund_status": {
+     "english": 18,
+     "hinglish": 12
+    },
+    "payment_issue": {
+     "hinglish": 12,
+     "english": 18
+    },
+    "cancel_order": {
+     "english": 18,
+     "hinglish": 12
+    },
+    "other": {
+     "hinglish": 12,
+     "english": 18
+    }
+   },
+   "language_x_sentiment": {
+    "positive": {
+     "hinglish": 10,
+     "english": 14
+    },
+    "neutral": {
+     "english": 42,
+     "hinglish": 30
+    },
+    "negative": {
+     "english": 88,
+     "hinglish": 56
+    }
+   },
+   "codemix": {
+    "heavy": 16,
+    "medium": 55,
+    "light": 25
+   },
+   "category": {
+    "toys_baby": 17,
+    "home_kitchen": 26,
+    "grocery": 61,
+    "fashion": 39,
+    "mobile_accessories": 11,
+    "electronics": 26,
+    "health_pharmacy": 9,
+    "beauty_personal_care": 23,
+    "sports_fitness": 10,
+    "books_stationery": 14,
+    "appliances": 4
+   },
+   "city_tier": {
+    "tier3": 37,
+    "tier2": 47,
+    "tier1": 36
+   },
+   "edge_cases": {
+    "number_noise": 84,
+    "distractor_amount": 35,
+    "distractor_city": 12,
+    "secondary_issue": 20,
+    "extra_product": 32,
+    "second_order_id": 8,
+    "mixed_tone": 12,
+    "sarcasm": 10,
+    "received_instead": 8,
+    "only_other_city": 2
+   },
+   "hard_boundary_subtypes": 24,
+   "style_register": {
+    "informal": 96,
+    "neutral": 88,
+    "formal": 56
+   },
+   "style_channel": {
+    "email": 60,
+    "chat message": 93,
+    "support form": 58,
+    "social media post": 29
+   },
+   "families": 198,
+   "records_with_generation_warnings": 113,
+   "products_unseen_in_train": 17,
+   "unique_products_in_split": 88,
+   "records_with_product_unseen_in_train": "45/159 records with a product (28.3%); 45/240 of all records",
+   "records_with_product_unseen_pct_of_product_records": 28.3,
+   "cities_unseen_in_train": 15
+  }
+ }
+}

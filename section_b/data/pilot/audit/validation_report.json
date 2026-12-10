@@ -1,0 +1,26 @@
+{
+ "profile": "pilot",
+ "data_root": "D:\\DD B\\section_b\\data\\pilot",
+ "counts": {
+  "train": 16,
+  "validation": 8,
+  "test": 8
+ },
+ "deterministic_errors": [],
+ "heuristic_warnings": [
+  "HEURISTIC ddb-pilot-train-00001: neutral label but negative cue words present"
+ ],
+ "human_judgment_required": [
+  "intent/sentiment correctness and the primary-intent choice for multi-issue messages",
+  "entity role correctness (delivery city vs other city, target amount vs fee/discount, ordered vs received product)",
+  "naturalness, Hinglish authenticity, and absence of semantic paraphrases across splits",
+  ">= 100 records must be inspected by the developer (assignment); see scripts/prepare_manual_audit.py"
+ ],
+ "summary": {
+  "errors": 0,
+  "warnings": 1,
+  "near_review_pairs": 0,
+  "language_disagreements": 0,
+  "cue_flags": 1
+ }
+}

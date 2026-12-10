@@ -64,6 +64,32 @@ Subphase: **01A + 01A corrections done (local, approved); 01B (Colab T4 run) AWA
 | 01A.C12 | Regression tests; rerun CPU smoke, pytest, notebook syntax checks | VERIFIED (local) | `pytest tests -q` → 17 passed; CPU smoke (`--debug-cpu-tiny`) rc=0 OVERALL PASS; notebook nbformat-valid, 10 code cells parse; `ruff --select F,E9` clean | Colab run (01B) |
 
 ---
+## PHASE 02 TASK TRACKER (live)
+Phase 02 authorized by user 2026-12-10 to run in parallel with Phase 01B (Colab). GPU tasks 01.10–01.15 untouched (PENDING).
+Statuses: PENDING / IN_PROGRESS / IMPLEMENTED / VERIFIED / BLOCKED / DEFERRED.
+
+| ID | Task | Status | Evidence / files | Next |
+|---|---|---|---|---|
+| 02.01 | Review assignment and existing implementation | VERIFIED | Read assignment §B, CLAUDE.md, REQUIREMENTS, PLAN, DATASET_SPEC, DECISIONS, PROGRESS; existing code inspected (Phase 01 only) | — |
+| 02.02 | Finalize dataset schema | VERIFIED | src/schema.py strict pydantic (extra=forbid, strict types, finite ≥0 amount, required nullable entities); tests/test_schema.py | — |
+| 02.03 | Define annotation guidelines | IMPLEMENTED | docs/ANNOTATION_GUIDELINES.md (rules G/I/S/O/P/C/A with examples, counterexamples, edge cases) | user approval |
+| 02.04 | Design dataset distribution | VERIFIED | configs/data.yaml; generated final scenarios have exact targets (1600/240/240; 640/96/96 Hinglish; 200/30/30 per intent; train 960/480/160 sentiment) | — |
+| 02.05 | Design linguistic and Hinglish diversity | IMPLEMENTED | code-mix levels, register/channel/typos/punctuation/greeting distributions; prompt instructions | Claude Web realization quality unverified |
+| 02.06 | Design entity diversity and missing-value distribution | IMPLEMENTED | 160 products/11 categories, 104 cities/3 tiers, 9 order-id formats, 10 amount surfaces, presence per intent | — |
+| 02.07 | Design edge cases and ambiguous complaints | IMPLEMENTED | 9 edge-case types + 5 hard-boundary subtypes; too-ambiguous constructions excluded (P-34) | — |
+| 02.08 | Establish split isolation and leakage prevention | VERIFIED | families hashed to splits pre-generation; 1,644 families, 0 cross-split; held-out entities; single-split batches; blocklist; tests | — |
+| 02.09 | Implement reproducible scenario generation | VERIFIED | scripts/generate_scenarios.py; two runs byte-identical (cmp); seed change => different; tests | — |
+| 02.10 | Design Claude Web generation prompts | IMPLEMENTED | prompts/dataset_generation.md; 70 final batch prompts render (scratch only, not committed) | exercised by Claude Code in pilot, not by Claude Web |
+| 02.11 | Implement Pydantic schema validation | VERIFIED | tests/test_schema.py 31 cases incl. malformed JSON, BOM, blank lines, wrong types, extra/missing keys | — |
+| 02.12 | Implement dataset quality validation | VERIFIED | ingest + validate_dataset.py; pilot 0 errors; tests inject ungrounded/typed/extra/dup-id/malformed/family-leak errors and all are caught | — |
+| 02.13 | Implement duplicate and near-duplicate detection | VERIFIED | deduplicate_dataset.py exact+Jaccard+blocklist; tests; pilot 0 pairs | lexical only (documented) |
+| 02.14 | Implement dataset distribution analysis | VERIFIED | analyze_dataset.py -> data/pilot/audit/analysis.{json,md} | — |
+| 02.15 | Design manual annotation audit workflow | IMPLEMENTED | prepare_manual_audit.py sample/summarize; blank rows never counted; overrides/rejections flow into build (tested) | real review by developer in Phase 03 |
+| 02.16 | Execute small-scale pilot and unit tests | VERIFIED | pilot 32 records end-to-end (2 false-positive rejections found+fixed, regenerated via regen batches); pytest 74 passed | — |
+| 02.17 | Update documentation and requirement traceability | IMPLEMENTED | DATASET_SPEC, ANNOTATION_GUIDELINES, DECISIONS P-20..34, REQUIREMENTS, RISK RK-29..33, ARCHITECTURE §6, README, PROGRESS | — |
+| 02.18 | Phase 02 acceptance review | IMPLEMENTED | acceptance checklist in PROGRESS.md | user approval |
+
+---
 ### Phase 00 — Requirement Engineering & Initialization
 - **Tasks:** inspect workspace; read assignment; write docs (CLAUDE, REQUIREMENTS, PLAN, ARCHITECTURE, DECISIONS, DATASET_SPEC, EVALUATION_SPEC, RISK_REGISTER, PROGRESS); .gitignore, .env.example, README stub.
 - **Deliverables:** the above files under `section_b/`.
@@ -87,6 +113,17 @@ Subphase: **01A + 01A corrections done (local, approved); 01B (Colab T4 run) AWA
 - **Deliverables:** `data/{train,validation,test}.jsonl`, `data/scenarios/`, `data/audit/` (reports, hashes, inspection log).
 - **Acceptance:** ≥1,500/200/200 (target 1600/240/240); zero validator errors; zero cross-split dup/leakage; 8 intents balanced; word counts 30–120; ≥100 human-inspected rows logged by the developer; hashes recorded.
 - **Gate:** user approves dataset freeze. Test set frozen thereafter.
+
+### Phase 03 runbook (prepared in Phase 02; execute only after approval)
+1. `python scripts/generate_scenarios.py generate --profile final` then `render --profile final` → `data/batches/batch_0001..0070.md` (54 train, 8 validation, 8 test). Commit scenarios + batches.
+2. For each batch: open a NEW Claude Web chat, paste the whole `batch_NNNN.md`, copy the complete reply into `replies/batch_NNNN.txt` (if cut off: "continue from the next scenario, same format", append), then
+   `python scripts/ingest_generated_batch.py --profile final --batch batch_NNNN --response replies/batch_NNNN.txt --generator "claude-web/<model shown>"`.
+   Do not edit replies by hand. Check progress: `--status`.
+3. Regenerate rejects: `python scripts/generate_scenarios.py render --profile final --ids-file data/batches/regen_needed.txt --name regen_01` → same procedure; repeat until `regen_needed.txt` is empty.
+4. `python scripts/build_splits.py --profile final` → `validate_dataset.py` (must exit 0) → `deduplicate_dataset.py` (review `data/audit/dedup_pairs_for_review.csv`; distinct cross-split pairs ≥0.70 go to an accepted-pairs file) → `analyze_dataset.py`.
+5. `python scripts/prepare_manual_audit.py sample --profile final --n 120`; the DEVELOPER reviews `data/audit/manual_audit_sheet.csv` (fill reviewed_* first, then decision/error_category/reviewer/date); `summarize` → rebuild with `--overrides data/audit/overrides.jsonl --exclude data/audit/rejected_ids.txt`; regenerate replacements for rejected ids if sizes fall below target.
+6. Freeze (Phase 03 task): SHA-256 of the three split files recorded in `data/audit/`; test set frozen from then on.
+Fallback if time runs short (needs approval): minimum sizes (1500/200/200) or Claude Code realization (U-10).
 
 ### Phase 04 — Base-Model Benchmarking
 - **Tasks:** implement `src/{schema,prompts,parsing,model_loader,generation}.py`, `evaluation/metrics.py`, `scripts/evaluate.py` (with tests); run original model on frozen test (and validation) with fixed prompt/decoding; save raw predictions and metrics.
@@ -145,3 +182,45 @@ Subphase: **01A + 01A corrections done (local, approved); 01B (Colab T4 run) AWA
 3. Generate data in fewer, larger Claude Web batches; minimum dataset counts (1500/200/200) instead of 1600/240/240.
 4. Single training run (no hyperparameter sweeps).
 Never compress by skipping baseline-first, manual inspection, or frozen-test discipline.
+
+
+### Phase 03 tracker (status as of 2026-12-10)
+| ID | Task | Status |
+|---|---|---|
+| 03.01–03.12 | Final scenarios, batch rendering, direct LLM generation of 2,080 messages, incremental ingest/checkpoint/regeneration | VERIFIED (1600/240/240 accepted) |
+| 03.13–03.16 | Build splits, validate, dedup/leakage, analyze | VERIFIED (0 errors; 0 exact/near/cross-split dups) |
+| 03.17 | Docs/provenance (generation_manifest.json) | IMPLEMENTED |
+| 03.18 | 120-record audit sheet prepared | IMPLEMENTED |
+| 03.19 | Human-review corrections | PENDING (no human review evidence yet) |
+| 03.20 | Freeze splits + SHA-256 | PENDING (blocked on 03.19) |
+| 03.21–03.22 | Regression tests / final report | IMPLEMENTED (77 tests pass) |
+
+### Phase 03 semantic-audit subtasks (added 2026-12-10; LLM-assisted review ≠ human review)
+| ID | Subtask | Status |
+|---|---|---|
+| 03.A1 | Investigate 184 flagged records (188 warnings) — real error vs heuristic false positive | VERIFIED (all 184 flagged records read; only F4 label/text conflicts genuine) |
+| 03.A2 | Investigate the 26 language-marker disagreement records | VERIFIED (26 genuine language mismatches, fixed) |
+| 03.A3 | Representative-sample read across intent × sentiment × split × language | IMPLEMENTED (35-record random read + 184 flagged; ~1,800 records not read) |
+| 03.A4 | Naturalness / Hinglish authenticity / repetition / null-handling / amount checks | IMPLEMENTED (targeted scans; limitations F6–F10 documented) |
+| 03.A5 | Independent family-isolation re-run on assembled data | VERIFIED (1,655 families, 0 multi-split) |
+| 03.A6 | Provenance and count reconciliation (generated / rejected / accepted) | VERIFIED (2,227 log = 2,118 accepted + 109 rejected; 2,080 latest) |
+| 03.A7 | Language distribution supported by message text, not only metadata | VERIFIED (text-based marker check: 960/640, 144/96, 144/96) |
+| 03.A8 | Semantic audit report (`docs/SEMANTIC_AUDIT.md`) | IMPLEMENTED (docs/SEMANTIC_AUDIT.md) |
+| 03.A9 | Apply and log justified corrections (if any) | IMPLEMENTED (37 text corrections, 0 label changes) |
+| 03.A10 | Re-run validate / dedup / pytest / ruff after corrections | VERIFIED (validate exit 0; dedup 0; pytest 78 passed; ruff clean) |
+| 03.A11 | Complete pending docs (REQUIREMENTS, DECISIONS, DATASET_SPEC, RISK_REGISTER, README, PLAN, PROGRESS) | IMPLEMENTED |
+| 03.A12 | Regenerate/confirm 121-record human audit sheet + instructions | IMPLEMENTED (121 rows, all decisions blank, ids unchanged) |
+
+03.19 (human-review corrections) and 03.20 (freeze) remain PENDING. GPU tasks 01.10–01.15 unchanged (PENDING).
+
+### Phase 03 human-audit interface tasks (2026-12-10)
+| ID | Task | Status |
+|---|---|---|
+| 03.H1 | Resolve F7 amount-convention inconsistencies via guideline A-5 (11 rewrites, labels unchanged) | VERIFIED (validate 0 errors, dedup 0) |
+| 03.H2 | Record retention of F6/F8/F9 (DECISIONS P-40) | IMPLEMENTED |
+| 03.H3 | Standalone offline review page `scripts/build_review_ui.py` + `scripts/review_ui_template.html` (expected labels hidden until reveal; progress; accept/correct/reject; notes; localStorage; CSV/JSON export/import) | IMPLEMENTED |
+| 03.H4 | Export CSV compatible with `prepare_manual_audit.py summarize` | VERIFIED (pytest round trip through node + summarize) |
+| 03.H5 | Interface tests (builder, JS logic, real headless-Chrome interaction run on a copy) | VERIFIED (pytest 80 tests; browser run manual, results in PROGRESS) |
+| 03.H6 | Launch instructions (README, final report) | IMPLEMENTED |
+| 03.19 | Human-review corrections | PENDING — requires the user's real decisions |
+| 03.20 | Freeze splits + SHA-256 | PENDING — blocked on 03.19 |

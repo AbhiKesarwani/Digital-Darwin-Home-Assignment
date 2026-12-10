@@ -1,0 +1,58 @@
+{
+  "seed": 20261210,
+  "profile": "final",
+  "entity_partition": {
+    "heldout_products": [
+      "BP monitor",
+      "Lenovo laptop",
+      "Nescafe coffee",
+      "Redmi Note 13",
+      "almonds",
+      "baby lotion",
+      "boAt Airdopes 141",
+      "car phone holder",
+      "ceiling fan",
+      "cotton kurta",
+      "curtains",
+      "dumbbells",
+      "green tea",
+      "hair dryer",
+      "hair oil",
+      "iron",
+      "leather belt",
+      "mixer grinder jar",
+      "multivitamin tablets",
+      "mustard oil",
+      "novel",
+      "school shoes",
+      "skipping rope",
+      "soft toy",
+      "story book",
+      "tempered glass"
+    ],
+    "heldout_cities": [
+      "Agra",
+      "Aligarh",
+      "Durgapur",
+      "Haridwar",
+      "Hubli",
+      "Jamnagar",
+      "Jamshedpur",
+      "Jhansi",
+      "Kolkata",
+      "Lucknow",
+      "Meerut",
+      "Mumbai",
+      "Nanded",
+      "Nashik",
+      "Thane",
+      "Vijayawada"
+    ]
+  },
+  "families_used": 1655,
+  "family_split_counts": {
+    "train": 1266,
+    "validation": 191,
+    "test": 198
+  }
+}

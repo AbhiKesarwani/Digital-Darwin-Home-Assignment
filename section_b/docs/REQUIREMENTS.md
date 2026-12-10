@@ -8,15 +8,15 @@ Status values: NOT STARTED / IN PROGRESS / DONE / VERIFIED. All are NOT STARTED 
 
 | ID | Requirement | Source | Class | Deliverable | Acceptance criteria | Verification | Status |
 |----|-------------|--------|-------|-------------|---------------------|--------------|--------|
-| R01 | Output JSON has exactly six fields: intent, sentiment, order_id, product_name, city, amount_inr | ASG §B | M | schema in `src/schema.py`, data, predict | No extra/missing keys in every data row and prediction | Schema validator + tests | NOT STARTED |
+| R01 | Output JSON has exactly six fields: intent, sentiment, order_id, product_name, city, amount_inr | ASG §B | M | schema in `src/schema.py`, data, predict | No extra/missing keys in every data row and prediction | Schema validator + tests | IMPLEMENTED (src/schema.py strict pydantic; tests/test_schema.py) — data not yet generated |
 | R02 | intent ∈ {late_delivery, missing_item, damaged_item, wrong_item, refund_status, payment_issue, cancel_order, other} | ASG §B | M | schema, data | Every label in set; all 8 present in all splits | Dataset validator | NOT STARTED |
 | R03 | sentiment ∈ {positive, neutral, negative} | ASG §B | M | schema, data | Every label in set | Dataset validator | NOT STARTED |
 | R04 | Absent information is `null` | ASG §B | M | data, annotation rules | Null used (never "", "N/A", "none") | Validator + manual review | NOT STARTED |
-| R05 | `amount_inr` is a JSON number (not string) or null | ASG §B | M | schema, parser | `isinstance(int/float)`, not bool | Unit tests | NOT STARTED |
-| R06 | Input message 30–120 words, ~40% Hinglish | ASG §B | M | data | Word-count range enforced; Hinglish interpretation fixed in Phase 02 (AMB-01) | Dataset analysis report | NOT STARTED |
-| R07 | Own dataset JSONL: ≥1,500 train, ≥200 val, ≥200 test (PRM target 1600/240/240) | ASG §B | M | `data/{train,validation,test}.jsonl` | Counts ≥ minimums; originality | `analyze_dataset.py` counts | NOT STARTED |
+| R05 | `amount_inr` is a JSON number (not string) or null | ASG §B | M | schema, parser | `isinstance(int/float)`, not bool | Unit tests | IMPLEMENTED (strict number/null; tests) |
+| R06 | Input message 30–120 words, ~40% Hinglish | ASG §B | M | data | Word-count range enforced; Hinglish interpretation fixed in Phase 02 (AMB-01) | Dataset analysis report | IN PROGRESS (rule fixed: 40% records per split+intent; word-count enforced by ingest/validate; pilot verified) |
+| R07 | Own dataset JSONL: ≥1,500 train, ≥200 val, ≥200 test (PRM target 1600/240/240) | ASG §B | M | `data/{train,validation,test}.jsonl` | Counts ≥ minimums; originality | `analyze_dataset.py` counts | IN PROGRESS (pipeline + targets implemented and pilot-tested; full data = Phase 03) |
 | R08 | Row format `{"id","input","output"}`, unique ids | ASG §B | M | data | Parses; ids unique across splits | Validator | NOT STARTED |
-| R09 | ≥100 rows checked by hand by the developer (LLM/automated checks don't count) | ASG §B | M | `data/audit/` inspection log | ≥100 genuinely human-reviewed ids logged by the developer | Developer attestation + log | NOT STARTED |
+| R09 | ≥100 rows checked by hand by the developer (LLM/automated checks don't count) | ASG §B | M | `data/audit/` inspection log | ≥100 genuinely human-reviewed ids logged by the developer | Developer attestation + log | IN PROGRESS (audit sheet/summarize tooling implemented; review itself = developer, Phase 03) |
 | R10 | README explains how data was made | ASG §B | M | README section | Methodology, generator, validation, review, limits stated | Review | NOT STARTED |
 | R11 | All datasets uploaded to GitHub (also in ZIP unless >25 MB) | ASG Submission | M | GitHub repo | Files visible in public/accessible repo | Clean clone check | NOT STARTED |
 | R12 | Works on Digital Darwin's own unseen data in same format | ASG §B | M | predict.py robustness | Handles missing `output`, extra whitespace, edge text; never crashes whole run | Tests incl. hidden-case simulation | NOT STARTED |
@@ -68,3 +68,5 @@ Status values: NOT STARTED / IN PROGRESS / DONE / VERIFIED. All are NOT STARTED 
 - **AMB-06** Submission needs the developer's real name for file names (`YourName_code.zip`).
 - **AMB-07** Whether `answers.md` expects counts including/excluding the LoRA-A/B detail for GQA k/v dims (resolved by arithmetic in Phase 10: k,v out-dim = 8×128 = 1024).
 - **AMB-08** Whether Qwen3.5-* variants actually exist/are loadable with a stable transformers release — verify in Phase 01 (do not assume).
+
+- **DS-01 (Phase 03)** Final dataset: 2,080 records (1600/240/240), balanced intents, 60/40 English/Hinglish *in the actual text*, 30–120 words, strict schema, 0 blocking validation errors, 0 exact/cross-split near duplicates, 0 scenario-family overlap, complete batch provenance. Status: met by automated checks; human review (03.19) and freeze (03.20) pending.

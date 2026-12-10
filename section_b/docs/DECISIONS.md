@@ -79,3 +79,32 @@ As of Phase 00 the user has approved nothing beyond the PRM workflow; "C" items 
 | V-02 | finding | Qwen3-1.7B config equals the hypothetical model in assignment Q1–Q4; keep deliverables separate, use as an independent cross-check only |
 | U-08 | open | Greedy decoding deviates from the card's sampling advice for non-thinking mode; valid-JSON rate in Phase 04 will show if it matters |
 | U-09 | open | Real-model fp16 stability/memory/throughput and Colab Python/torch versions — Phase 01B |
+
+## Phase 02 additions (2026-12-10) — all PROVISIONAL until the user approves Phase 02
+| ID | Type | Decision | Justification |
+|---|---|---|---|
+| P-20 | P | Hybrid pipeline: seeded scenarios fix ALL labels before text; the LLM only writes the message; gold entity strings = spans located in the text | labels never depend on LLM compliance; grounding is checkable |
+| P-21 | P | AMB-01: "about 40% Hinglish" = 40% of records per split and per intent (light/medium/heavy code-mixing 30/45/25) | operational, measurable; documented as interpretation |
+| P-22 | P | Annotation rules in docs/ANNOTATION_GUIDELINES.md (problem over remedy; explicit cancel wins; failed payment wins; ordered product for wrong_item; delivery city; target amount, not fees) | deterministic, consistent; evaluator conventions unknown (U-11) |
+| P-23 | P | Sentiment proportions per intent (overall 60/30/10); subtypes may restrict moods | natural combinations, no contradictions |
+| P-24 | P | intent/sentiment never null (fallback other/neutral) | assignment "null for missing" read as applying to entity fields |
+| P-25 | P | Entities copied as written; leading `#` dropped from order ids; amounts normalized to numbers (integer when whole) | matches assignment example (450, "O7821") |
+| P-26 | P | Scenario family = (intent, subtype, product), hashed to one split before generation; batches single-split; no example messages in prompts | prevents paraphrase/demo leakage |
+| P-27 | P | 15% of products and cities held out for validation/test only (→ ~53–62% of val/test scenarios use unseen products) | measures unseen-entity generalization (hidden evaluator data will contain unseen entities); cost: val/test harder than train distribution |
+| P-28 | P | Batch size 30 (70 batches for 2,080) | one Claude Web reply without truncation; manageable chat count |
+| P-29 | P | Dedup: normalized exact = error; Jaccard word-3-shingles ≥0.70 cross-split = blocking until reviewed, ≥0.50 = review | lexical only; limitation documented |
+| P-30 | P | New deps: pydantic 2.14.4 (+pydantic-core 2.50.5), PyYAML 6.0.4 — already present in the local 3.11 venv, verified by import/tests | strict validation + YAML config; no RapidFuzz (stdlib Jaccard suffices) |
+| P-31 | P | Manual audit 120 rows, stratified; expected labels shown next to reviewer columns (not blind) | speed under deadline; risk of confirmation bias noted (RK-31) |
+| P-32 | P | Hinglish heuristic thresholds: ≥3 markers and ratio ≥0.04 (tuned on pilot: light code-mix 0.05–0.10, English 0) | warning-only signal |
+| P-33 | P | Removed cities Gaya, Sagar, Anand (common Hindi word / first names) | pilot exposed false city matches |
+| P-34 | P | Not generated (too ambiguous to label): only-non-delivery-city, two equal problems, several equal products | avoid unreliable gold |
+| X-08 | X | RapidFuzz / embedding-based dedup | extra dependency; semantic dedup would still need human confirmation |
+| U-10 | open | Realize Phase 03 texts with Claude Code in-session (same subscription, no API key, same ingest checks, provenance "claude-code") instead of / in addition to Claude Web copy-paste | could cut ~4–5 h of manual work; deviates from the documented Claude Web plan → needs explicit approval |
+| U-11 | open | Digital Darwin's own annotation conventions for edge cases are unknown | mitigated by keeping ambiguous constructions rare |
+
+| P-35 | P | Phase 03 texts written directly by Claude Code (claude-sonnet-5-5), no API, no templates; batch size 50 (42 batches + probe) with checkpoint/resume manifest | resolves U-10; approved 2026-12-10 |
+| P-36 | P | Unseen-product target 25% of records with a product at generation time; realised 28.5% (val) / 28.3% (test) of product records = 18.8% of all records; approved as-is, no regeneration | user approval 2026-12-10 |
+| P-37 | P | Semantic audit corrections are applied by re-ingesting a new attempt (append-only log, latest accepted wins), never by editing JSONL; labels unchanged | keeps provenance reconcilable |
+| P-38 | P | Language-target mismatches fixed by rewriting the message (not by relabelling metadata) | the 60/40 design must be true of the text |
+| P-39 | P | F7 resolved (2026-12-10): missing accessory → amount = price of the main product/order/bundle (ANNOTATION_GUIDELINES A-5); 11 messages rewritten, labels unchanged | follows A-1 (amount at issue = product named in product_name) |
+| P-40 | P | F6/F8/F9 retained: positive-tone-with-complaint (primary intent unchanged), implicit negative sentiment, and mild phrase repetition are kept; the human audit may still challenge them | user decision 2026-12-10 |

@@ -1,0 +1,1381 @@
+{
+ "generation_method": "direct LLM generation by Claude Code (messages written by the model into batch reply files; no sentence templates, no external API); labels come from seeded scenarios",
+ "batches": {
+  "probe_01": {
+   "split": "train",
+   "n_scenarios": 30,
+   "scenario_ids_first_last": [
+    "ddb-train-00001",
+    "ddb-train-00030"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/probe_01__20261210T143732Z__6e5ccd6420.txt",
+     "ingested_utc": "20261210T143732Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 30,
+     "rejected": 0
+    },
+    {
+     "raw_file": "raw/responses/probe_01__20261210T143749Z__21826f599a.txt",
+     "ingested_utc": "20261210T143749Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation; regeneration of low-quality record)",
+     "accepted": 1,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 30,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T143749Z"
+  },
+  "batch_0001": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-00001",
+    "ddb-train-00050"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0001__20261210T143909Z__83fe320993.txt",
+     "ingested_utc": "20261210T143909Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 20,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 1,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T143909Z"
+  },
+  "batch_0002": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-00051",
+    "ddb-train-00100"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0002__20261210T144138Z__fd31df7bc1.txt",
+     "ingested_utc": "20261210T144138Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 50,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 1,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T144138Z"
+  },
+  "batch_0003": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-00101",
+    "ddb-train-00150"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0003__20261210T144305Z__1f1552dfba.txt",
+     "ingested_utc": "20261210T144305Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 47,
+     "rejected": 3
+    },
+    {
+     "raw_file": "raw/responses/batch_0003__20261210T144520Z__c7925526bd.txt",
+     "ingested_utc": "20261210T144520Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 3 rejected",
+     "accepted": 3,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T144520Z"
+  },
+  "batch_0004": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-00151",
+    "ddb-train-00200"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0004__20261210T144521Z__927d9800ec.txt",
+     "ingested_utc": "20261210T144521Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 50,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 1,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T144521Z"
+  },
+  "batch_0005": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-00201",
+    "ddb-train-00250"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0005__20261210T144635Z__b91d6d8658.txt",
+     "ingested_utc": "20261210T144635Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 47,
+     "rejected": 3
+    },
+    {
+     "raw_file": "raw/responses/batch_0005__20261210T144859Z__2027147960.txt",
+     "ingested_utc": "20261210T144859Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 3 rejected",
+     "accepted": 3,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T144859Z"
+  },
+  "batch_0006": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-00251",
+    "ddb-train-00300"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0006__20261210T144900Z__50ae886f13.txt",
+     "ingested_utc": "20261210T144900Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 50,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 1,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T144900Z"
+  },
+  "batch_0007": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-00301",
+    "ddb-train-00350"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0007__20261210T145016Z__237bde8fb6.txt",
+     "ingested_utc": "20261210T145016Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 49,
+     "rejected": 1
+    },
+    {
+     "raw_file": "raw/responses/batch_0007__20261210T145133Z__5921ac9990.txt",
+     "ingested_utc": "20261210T145133Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 1 rejected",
+     "accepted": 1,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T145133Z"
+  },
+  "batch_0008": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-00351",
+    "ddb-train-00400"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0008__20261210T145135Z__4a9d7e3cca.txt",
+     "ingested_utc": "20261210T145135Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 47,
+     "rejected": 3
+    },
+    {
+     "raw_file": "raw/responses/batch_0008__20261210T145253Z__cac55c99c2.txt",
+     "ingested_utc": "20261210T145253Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 3 rejected",
+     "accepted": 3,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T145253Z"
+  },
+  "batch_0009": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-00401",
+    "ddb-train-00450"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0009__20261210T145254Z__fd96564b0f.txt",
+     "ingested_utc": "20261210T145254Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 48,
+     "rejected": 2
+    },
+    {
+     "raw_file": "raw/responses/batch_0009__20261210T145406Z__7d43dff6ec.txt",
+     "ingested_utc": "20261210T145406Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 2 rejected",
+     "accepted": 2,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T145406Z"
+  },
+  "batch_0010": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-00451",
+    "ddb-train-00500"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0010__20261210T145407Z__db49bf7b30.txt",
+     "ingested_utc": "20261210T145407Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 48,
+     "rejected": 2
+    },
+    {
+     "raw_file": "raw/responses/batch_0010__20261210T145518Z__0ea556662d.txt",
+     "ingested_utc": "20261210T145518Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 2 rejected",
+     "accepted": 2,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T145518Z"
+  },
+  "batch_0011": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-00501",
+    "ddb-train-00550"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0011__20261210T145519Z__95a4c9b4d1.txt",
+     "ingested_utc": "20261210T145519Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 47,
+     "rejected": 3
+    },
+    {
+     "raw_file": "raw/responses/batch_0011__20261210T145630Z__bfdd55ad68.txt",
+     "ingested_utc": "20261210T145630Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 3 rejected",
+     "accepted": 3,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T145630Z"
+  },
+  "batch_0012": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-00551",
+    "ddb-train-00600"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0012__20261210T145631Z__713bc518ac.txt",
+     "ingested_utc": "20261210T145631Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 48,
+     "rejected": 2
+    },
+    {
+     "raw_file": "raw/responses/batch_0012__20261210T145734Z__819122bb31.txt",
+     "ingested_utc": "20261210T145734Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 2 rejected",
+     "accepted": 2,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T145734Z"
+  },
+  "batch_0013": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-00601",
+    "ddb-train-00650"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0013__20261210T145736Z__a4241033bf.txt",
+     "ingested_utc": "20261210T145736Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 47,
+     "rejected": 3
+    },
+    {
+     "raw_file": "raw/responses/batch_0013__20261210T145848Z__93327e209f.txt",
+     "ingested_utc": "20261210T145848Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 3 rejected",
+     "accepted": 3,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T145848Z"
+  },
+  "batch_0014": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-00651",
+    "ddb-train-00700"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0014__20261210T145849Z__2ff76e0e3b.txt",
+     "ingested_utc": "20261210T145849Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 47,
+     "rejected": 3
+    },
+    {
+     "raw_file": "raw/responses/batch_0014__20261210T150000Z__6f34ae442e.txt",
+     "ingested_utc": "20261210T150000Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 3 rejected",
+     "accepted": 3,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T150000Z"
+  },
+  "batch_0015": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-00701",
+    "ddb-train-00750"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0015__20261210T150001Z__e555eedb89.txt",
+     "ingested_utc": "20261210T150001Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 48,
+     "rejected": 2
+    },
+    {
+     "raw_file": "raw/responses/batch_0015__20261210T150111Z__ee2e9fa1fa.txt",
+     "ingested_utc": "20261210T150111Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 2 rejected",
+     "accepted": 2,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T150111Z"
+  },
+  "batch_0016": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-00751",
+    "ddb-train-00800"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0016__20261210T150112Z__4170c91726.txt",
+     "ingested_utc": "20261210T150112Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 48,
+     "rejected": 2
+    },
+    {
+     "raw_file": "raw/responses/batch_0016__20261210T150213Z__72c2df12ea.txt",
+     "ingested_utc": "20261210T150213Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 2 rejected",
+     "accepted": 2,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T150213Z"
+  },
+  "batch_0017": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-00801",
+    "ddb-train-00850"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0017__20261210T150214Z__c50c00a522.txt",
+     "ingested_utc": "20261210T150214Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 50,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 1,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T150214Z"
+  },
+  "batch_0018": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-00851",
+    "ddb-train-00900"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0018__20261210T150321Z__9ceefff660.txt",
+     "ingested_utc": "20261210T150321Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 48,
+     "rejected": 2
+    },
+    {
+     "raw_file": "raw/responses/batch_0018__20261210T150422Z__b7855f5d7c.txt",
+     "ingested_utc": "20261210T150422Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 2 rejected",
+     "accepted": 2,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T150422Z"
+  },
+  "batch_0019": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-00901",
+    "ddb-train-00950"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0019__20261210T150423Z__15833c59cf.txt",
+     "ingested_utc": "20261210T150423Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 49,
+     "rejected": 1
+    },
+    {
+     "raw_file": "raw/responses/batch_0019__20261210T150522Z__fbffd65793.txt",
+     "ingested_utc": "20261210T150522Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 1 rejected",
+     "accepted": 1,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T150522Z"
+  },
+  "batch_0020": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-00951",
+    "ddb-train-01000"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0020__20261210T150523Z__4ef46e42d2.txt",
+     "ingested_utc": "20261210T150523Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 46,
+     "rejected": 4
+    },
+    {
+     "raw_file": "raw/responses/batch_0020__20261210T150631Z__1bdbe3bb5e.txt",
+     "ingested_utc": "20261210T150631Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 4 rejected",
+     "accepted": 4,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T150631Z"
+  },
+  "batch_0021": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-01001",
+    "ddb-train-01050"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0021__20261210T150632Z__1ae7b153e8.txt",
+     "ingested_utc": "20261210T150632Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 49,
+     "rejected": 1
+    },
+    {
+     "raw_file": "raw/responses/batch_0021__20261210T150747Z__1711747804.txt",
+     "ingested_utc": "20261210T150747Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 1 rejected",
+     "accepted": 1,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T150747Z"
+  },
+  "batch_0022": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-01051",
+    "ddb-train-01100"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0022__20261210T150749Z__9f90186aba.txt",
+     "ingested_utc": "20261210T150749Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 48,
+     "rejected": 2
+    },
+    {
+     "raw_file": "raw/responses/batch_0022__20261210T150853Z__3abe183231.txt",
+     "ingested_utc": "20261210T150853Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 2 rejected",
+     "accepted": 2,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T150853Z"
+  },
+  "batch_0023": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-01101",
+    "ddb-train-01150"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0023__20261210T150855Z__3e0049f646.txt",
+     "ingested_utc": "20261210T150855Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 49,
+     "rejected": 1
+    },
+    {
+     "raw_file": "raw/responses/batch_0023__20261210T150947Z__b49cee8520.txt",
+     "ingested_utc": "20261210T150947Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 1 rejected",
+     "accepted": 1,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T150947Z"
+  },
+  "batch_0024": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-01151",
+    "ddb-train-01200"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0024__20261210T150949Z__3ead8fbc62.txt",
+     "ingested_utc": "20261210T150949Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 46,
+     "rejected": 4
+    },
+    {
+     "raw_file": "raw/responses/batch_0024__20261210T151052Z__d858708b30.txt",
+     "ingested_utc": "20261210T151052Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 4 rejected",
+     "accepted": 4,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T151052Z"
+  },
+  "batch_0025": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-01201",
+    "ddb-train-01250"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0025__20261210T151053Z__9261f5977c.txt",
+     "ingested_utc": "20261210T151053Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 48,
+     "rejected": 2
+    },
+    {
+     "raw_file": "raw/responses/batch_0025__20261210T151151Z__683ea69a64.txt",
+     "ingested_utc": "20261210T151151Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 2 rejected",
+     "accepted": 2,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T151151Z"
+  },
+  "batch_0026": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-01251",
+    "ddb-train-01300"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0026__20261210T151152Z__aba4ef209a.txt",
+     "ingested_utc": "20261210T151152Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 46,
+     "rejected": 4
+    },
+    {
+     "raw_file": "raw/responses/batch_0026__20261210T151256Z__8c6d51d2a7.txt",
+     "ingested_utc": "20261210T151256Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 4 rejected",
+     "accepted": 4,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T151256Z"
+  },
+  "batch_0027": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-01301",
+    "ddb-train-01350"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0027__20261210T151257Z__00b0b17252.txt",
+     "ingested_utc": "20261210T151257Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 46,
+     "rejected": 4
+    },
+    {
+     "raw_file": "raw/responses/batch_0027__20261210T151400Z__8e676d9bc5.txt",
+     "ingested_utc": "20261210T151400Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 4 rejected",
+     "accepted": 4,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T151400Z"
+  },
+  "batch_0028": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-01351",
+    "ddb-train-01400"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0028__20261210T151401Z__7e87a61197.txt",
+     "ingested_utc": "20261210T151401Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 47,
+     "rejected": 3
+    },
+    {
+     "raw_file": "raw/responses/batch_0028__20261210T151457Z__3b4e2c2ca3.txt",
+     "ingested_utc": "20261210T151457Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 3 rejected",
+     "accepted": 3,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T151457Z"
+  },
+  "batch_0029": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-01401",
+    "ddb-train-01450"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0029__20261210T151458Z__7f147c472e.txt",
+     "ingested_utc": "20261210T151458Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 48,
+     "rejected": 2
+    },
+    {
+     "raw_file": "raw/responses/batch_0029__20261210T151551Z__b2e033e5eb.txt",
+     "ingested_utc": "20261210T151551Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 2 rejected",
+     "accepted": 2,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T151551Z"
+  },
+  "batch_0030": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-01451",
+    "ddb-train-01500"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0030__20261210T151552Z__eb7ca53842.txt",
+     "ingested_utc": "20261210T151552Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 49,
+     "rejected": 1
+    },
+    {
+     "raw_file": "raw/responses/batch_0030__20261210T151650Z__0259615e20.txt",
+     "ingested_utc": "20261210T151650Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 1 rejected",
+     "accepted": 1,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T151650Z"
+  },
+  "batch_0031": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-01501",
+    "ddb-train-01550"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0031__20261210T151651Z__281467ebee.txt",
+     "ingested_utc": "20261210T151651Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 46,
+     "rejected": 4
+    },
+    {
+     "raw_file": "raw/responses/batch_0031__20261210T151756Z__4c55c31bba.txt",
+     "ingested_utc": "20261210T151756Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 4 rejected",
+     "accepted": 4,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T151756Z"
+  },
+  "batch_0032": {
+   "split": "train",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-train-01551",
+    "ddb-train-01600"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0032__20261210T151757Z__13e5c7ffca.txt",
+     "ingested_utc": "20261210T151757Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 49,
+     "rejected": 1
+    },
+    {
+     "raw_file": "raw/responses/batch_0032__20261210T151807Z__697a43cd6b.txt",
+     "ingested_utc": "20261210T151807Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 1 rejected",
+     "accepted": 1,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T151807Z"
+  },
+  "batch_0033": {
+   "split": "validation",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-validation-00001",
+    "ddb-validation-00050"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0033__20261210T151926Z__e97ba6ecca.txt",
+     "ingested_utc": "20261210T151926Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 47,
+     "rejected": 3
+    },
+    {
+     "raw_file": "raw/responses/batch_0033__20261210T152029Z__2cecd37a53.txt",
+     "ingested_utc": "20261210T152029Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 3 rejected",
+     "accepted": 3,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T152029Z"
+  },
+  "batch_0034": {
+   "split": "validation",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-validation-00051",
+    "ddb-validation-00100"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0034__20261210T152030Z__105b9cbea3.txt",
+     "ingested_utc": "20261210T152030Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 48,
+     "rejected": 2
+    },
+    {
+     "raw_file": "raw/responses/batch_0034__20261210T152138Z__c32ee7233a.txt",
+     "ingested_utc": "20261210T152138Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 2 rejected",
+     "accepted": 2,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T152138Z"
+  },
+  "batch_0035": {
+   "split": "validation",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-validation-00101",
+    "ddb-validation-00150"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0035__20261210T152139Z__2c8d284eec.txt",
+     "ingested_utc": "20261210T152139Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 44,
+     "rejected": 6
+    },
+    {
+     "raw_file": "raw/responses/batch_0035__20261210T152244Z__4ff154fc2c.txt",
+     "ingested_utc": "20261210T152244Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 6 rejected",
+     "accepted": 6,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T152244Z"
+  },
+  "batch_0036": {
+   "split": "validation",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-validation-00151",
+    "ddb-validation-00200"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0036__20261210T152245Z__8564f2198d.txt",
+     "ingested_utc": "20261210T152245Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 47,
+     "rejected": 3
+    },
+    {
+     "raw_file": "raw/responses/batch_0036__20261210T152335Z__94bec4f14d.txt",
+     "ingested_utc": "20261210T152335Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 3 rejected",
+     "accepted": 3,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T152335Z"
+  },
+  "batch_0037": {
+   "split": "validation",
+   "n_scenarios": 40,
+   "scenario_ids_first_last": [
+    "ddb-validation-00201",
+    "ddb-validation-00240"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0037__20261210T152336Z__0e83452619.txt",
+     "ingested_utc": "20261210T152336Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 35,
+     "rejected": 5
+    },
+    {
+     "raw_file": "raw/responses/batch_0037__20261210T152438Z__b898e4b3ec.txt",
+     "ingested_utc": "20261210T152438Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 5 rejected",
+     "accepted": 5,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 40,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T152438Z"
+  },
+  "batch_0038": {
+   "split": "test",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-test-00001",
+    "ddb-test-00050"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0038__20261210T152439Z__58120736e9.txt",
+     "ingested_utc": "20261210T152439Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 47,
+     "rejected": 3
+    },
+    {
+     "raw_file": "raw/responses/batch_0038__20261210T152546Z__b1588f117e.txt",
+     "ingested_utc": "20261210T152546Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 3 rejected",
+     "accepted": 3,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T152546Z"
+  },
+  "batch_0039": {
+   "split": "test",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-test-00051",
+    "ddb-test-00100"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0039__20261210T152547Z__8d6d64fa27.txt",
+     "ingested_utc": "20261210T152547Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 44,
+     "rejected": 6
+    },
+    {
+     "raw_file": "raw/responses/batch_0039__20261210T152646Z__cdadba9660.txt",
+     "ingested_utc": "20261210T152646Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 6 rejected",
+     "accepted": 6,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T152646Z"
+  },
+  "batch_0040": {
+   "split": "test",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-test-00101",
+    "ddb-test-00150"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0040__20261210T152647Z__1f65a639bb.txt",
+     "ingested_utc": "20261210T152647Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 40,
+     "rejected": 10
+    },
+    {
+     "raw_file": "raw/responses/batch_0040__20261210T152749Z__933cf946f3.txt",
+     "ingested_utc": "20261210T152749Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 10 rejected",
+     "accepted": 10,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T152749Z"
+  },
+  "batch_0041": {
+   "split": "test",
+   "n_scenarios": 50,
+   "scenario_ids_first_last": [
+    "ddb-test-00151",
+    "ddb-test-00200"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0041__20261210T152751Z__fd183b6281.txt",
+     "ingested_utc": "20261210T152751Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 45,
+     "rejected": 5
+    },
+    {
+     "raw_file": "raw/responses/batch_0041__20261210T153001Z__f64a7cec96.txt",
+     "ingested_utc": "20261210T153001Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 5 rejected",
+     "accepted": 5,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 50,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T153001Z"
+  },
+  "batch_0042": {
+   "split": "test",
+   "n_scenarios": 40,
+   "scenario_ids_first_last": [
+    "ddb-test-00201",
+    "ddb-test-00240"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/batch_0042__20261210T153002Z__30357e06e9.txt",
+     "ingested_utc": "20261210T153002Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation)",
+     "accepted": 39,
+     "rejected": 1
+    },
+    {
+     "raw_file": "raw/responses/batch_0042__20261210T153008Z__2fb1500f03.txt",
+     "ingested_utc": "20261210T153008Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 1 rejected",
+     "accepted": 1,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 2,
+   "accepted_in_batch": 40,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T153008Z"
+  },
+  "semfix_train_01": {
+   "split": "train",
+   "n_scenarios": 28,
+   "scenario_ids_first_last": [
+    "ddb-train-00342",
+    "ddb-train-01557"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/semfix_train_01__20261210T160022Z__e726d8adb4.txt",
+     "ingested_utc": "20261210T160022Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation; semantic-audit correction)",
+     "accepted": 28,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 1,
+   "accepted_in_batch": 28,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T160022Z"
+  },
+  "semfix_validation_01": {
+   "split": "validation",
+   "n_scenarios": 3,
+   "scenario_ids_first_last": [
+    "ddb-validation-00049",
+    "ddb-validation-00093"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/semfix_validation_01__20261210T160023Z__a5bffbd1bd.txt",
+     "ingested_utc": "20261210T160023Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation; semantic-audit correction)",
+     "accepted": 3,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 1,
+   "accepted_in_batch": 3,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T160023Z"
+  },
+  "semfix_test_01": {
+   "split": "test",
+   "n_scenarios": 3,
+   "scenario_ids_first_last": [
+    "ddb-test-00011",
+    "ddb-test-00240"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/semfix_test_01__20261210T160023Z__8810b78f7b.txt",
+     "ingested_utc": "20261210T160023Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation; semantic-audit correction)",
+     "accepted": 3,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 1,
+   "accepted_in_batch": 3,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T160023Z"
+  },
+  "semfix_train2_01": {
+   "split": "train",
+   "n_scenarios": 3,
+   "scenario_ids_first_last": [
+    "ddb-train-01178",
+    "ddb-train-01473"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/semfix_train2_01__20261210T160205Z__7d6e4946d3.txt",
+     "ingested_utc": "20261210T160205Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation; semantic-audit correction)",
+     "accepted": 3,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 1,
+   "accepted_in_batch": 3,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T160205Z"
+  },
+  "semfix_f7_train_01": {
+   "split": "train",
+   "n_scenarios": 9,
+   "scenario_ids_first_last": [
+    "ddb-train-00037",
+    "ddb-train-01273"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/semfix_f7_train_01__20261210T162024Z__9af3b3f7cc.txt",
+     "ingested_utc": "20261210T162024Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation; semantic-audit correction F7 amount convention)",
+     "accepted": 9,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 1,
+   "accepted_in_batch": 9,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T162024Z"
+  },
+  "semfix_f7_validation_01": {
+   "split": "validation",
+   "n_scenarios": 1,
+   "scenario_ids_first_last": [
+    "ddb-validation-00110",
+    "ddb-validation-00110"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/semfix_f7_validation_01__20261210T162027Z__6d4c50c6df.txt",
+     "ingested_utc": "20261210T162027Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation; semantic-audit correction F7 amount convention)",
+     "accepted": 1,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 1,
+   "accepted_in_batch": 1,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T162027Z"
+  },
+  "semfix_f7_test_01": {
+   "split": "test",
+   "n_scenarios": 1,
+   "scenario_ids_first_last": [
+    "ddb-test-00106",
+    "ddb-test-00106"
+   ],
+   "attempts": [
+    {
+     "raw_file": "raw/responses/semfix_f7_test_01__20261210T162027Z__fab8d921d0.txt",
+     "ingested_utc": "20261210T162027Z",
+     "generator": "claude-code/claude-sonnet-5-5 (direct generation; semantic-audit correction F7 amount convention)",
+     "accepted": 1,
+     "rejected": 0
+    }
+   ],
+   "n_attempts": 1,
+   "accepted_in_batch": 1,
+   "remaining": 0,
+   "status": "complete",
+   "last_ingested_utc": "20261210T162027Z"
+  }
+ },
+ "totals": {
+  "accepted_by_split": {
+   "train": "1600/1600",
+   "validation": "240/240",
+   "test": "240/240"
+  },
+  "log_entries": 2238,
+  "rejected_attempts": 109,
+  "pending": 0
+ }
+}
