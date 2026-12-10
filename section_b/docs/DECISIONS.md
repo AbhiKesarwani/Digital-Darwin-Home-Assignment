@@ -65,3 +65,17 @@ As of Phase 00 the user has approved nothing beyond the PRM workflow; "C" items 
 - 1.7B FP16 LoRA memory on 16 GB T4 (weights ≈3.4 GB in fp16 + activations) — **not claimed to fit** until smoke-tested.
 - Token-length distribution → whether max_len 512 suffices (JSON target not truncated).
 - Local Python 3.11 provisioning on Windows; Colab's actual Python (not assumed 3.11).
+
+## Phase 01A additions (2026-12-10)
+| ID | Type | Decision / finding |
+|---|---|---|
+| P-15 | P | Pin base models by commit: Qwen3-1.7B `70d244cc86ccca08cf5af4e1e306ecf908b1ad5e`, Qwen3-0.6B `c1899de289a04d12100db370d81485cdf75e47ca` (verified via HF API; Apache-2.0, ungated) |
+| P-16 | P | Use `enable_thinking=False` generation prompt in train, eval and predict (official Qwen3 switch). Target = compact JSON + `<|im_end|>`, tokenized separately from the prompt (verified-local boundary-consistent) |
+| P-17 | P | Precision recipe under test: base weights fp16, LoRA weights fp32 (PEFT default), `torch.autocast(fp16)` + `GradScaler`, bf16 off. Smoke test uses a manual loop; Phase 05 may use HF Trainer with the same recipe |
+| P-18 | P | Do not adopt TRL or bitsandbytes unless a measured need appears (fewer dependencies) |
+| P-19 | P | `requirements.txt` holds candidate pins (local-resolved); torch pinned only after Colab verification; full Colab freeze kept separately |
+| C-11 | C(env) | Local project interpreter = uv-managed Python 3.11.15 in `section_b/.venv` (verified) |
+| V-01 | finding | AMB-08 resolved: Qwen3.5-0.8B/2B repos exist (Apache-2.0) but use `Qwen3_5ForConditionalGeneration`; not pursued |
+| V-02 | finding | Qwen3-1.7B config equals the hypothetical model in assignment Q1–Q4; keep deliverables separate, use as an independent cross-check only |
+| U-08 | open | Greedy decoding deviates from the card's sampling advice for non-thinking mode; valid-JSON rate in Phase 04 will show if it matters |
+| U-09 | open | Real-model fp16 stability/memory/throughput and Colab Python/torch versions — Phase 01B |

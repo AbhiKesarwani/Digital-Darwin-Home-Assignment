@@ -10,6 +10,11 @@ Never touch `section_a/` or Section C. Source of truth: `../Digital_Darwin_-_Hom
 3. **Stop at the phase completion gate.** Do not start the next phase without explicit user approval.
 4. Before finishing: update `docs/PROGRESS.md` (commands run, observed results, blockers, next phase) and any changed decision/risk/requirement status.
 
+## Continuous progress tracking (mandatory, every phase)
+- Keep a task tracker for the active phase in `docs/IMPLEMENTATION_PLAN.md`; update it **immediately after each milestone**, not at the end. Per task record: status, work done, files, verification command + observed result, artifact paths, blockers, next action.
+- Statuses: PENDING / IN_PROGRESS / IMPLEMENTED / VERIFIED / BLOCKED / DEFERRED / NOT_REQUIRED. *Implemented* (code exists) ≠ *verified* (evidence observed) ≠ *user-approved*. GPU-dependent tasks stay PENDING until real Colab evidence is received.
+- Also update when relevant: PROGRESS.md, DECISIONS.md, REQUIREMENTS.md, RISK_REGISTER.md, ARCHITECTURE.md.
+
 ## Rules
 - Keep **verified facts**, **confirmed decisions**, and **provisional/proposed** items separate (labels in DECISIONS.md). Do not promote a proposal to a decision without user approval; do not change architecture without documenting why and asking.
 - Never fabricate metrics, predictions, manual-inspection records, or "tested" claims. Report real output, including failures. Do not mark incomplete work done.

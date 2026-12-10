@@ -1,0 +1,14 @@
+# CANDIDATE PINS -- PROPOSED, NOT YET RUNTIME-VERIFIED ON COLAB/T4 (Phase 01A, 2026-12-10).
+# These are the versions that resolved and imported on local Windows, Python 3.11.15.
+# They are replaced by tested versions after the Phase 01B T4 run. Do not treat as final.
+#
+# torch is intentionally NOT listed yet: on Colab the preinstalled torch is used (not replaced);
+# the verified torch version (from the T4 run) will be pinned here in Phase 01C.
+# Locally: `uv pip install torch` (CPU wheel on Windows) is enough for tests.
+transformers==5.27.0
+peft==0.22.0
+accelerate==1.16.0
+datasets==5.2.0
+huggingface-hub==2.6.0
+safetensors==0.8.0
+tokenizers==0.23.3

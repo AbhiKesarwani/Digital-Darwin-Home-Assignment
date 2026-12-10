@@ -21,8 +21,8 @@ Status values: NOT STARTED / IN PROGRESS / DONE / VERIFIED. All are NOT STARTED 
 | R11 | All datasets uploaded to GitHub (also in ZIP unless >25 MB) | ASG Submission | M | GitHub repo | Files visible in public/accessible repo | Clean clone check | NOT STARTED |
 | R12 | Works on Digital Darwin's own unseen data in same format | ASG §B | M | predict.py robustness | Handles missing `output`, extra whitespace, edge text; never crashes whole run | Tests incl. hidden-case simulation | NOT STARTED |
 | R13 | Base model (no fine-tuning) evaluated on test set **first** | ASG §B | M | `artifacts/baseline/` | Raw predictions + metrics saved, timestamped before training | Artifacts + git/Drive timestamps | NOT STARTED |
-| R14 | Model ∈ allowed list; ≤4B only with 4-bit QLoRA | ASG §B | M | model decision (Phase 01) | Selected model on list; quantization rule respected | Config review | NOT STARTED |
-| R15 | Fine-tune with LoRA/QLoRA on free Colab/Kaggle T4 | ASG §B | M | train script, notebook, logs | Training actually ran on T4; evidence of GPU in logs | Logged `nvidia-smi` + trainer log | NOT STARTED |
+| R14 | Model ∈ allowed list; ≤4B only with 4-bit QLoRA | ASG §B | M | model decision (Phase 01) | Selected model on list; quantization rule respected | Config review | IN PROGRESS (candidate Qwen3-1.7B/0.6B both allowed; licences verified; not user-approved) |
+| R15 | Fine-tune with LoRA/QLoRA on free Colab/Kaggle T4 | ASG §B | M | train script, notebook, logs | Training actually ran on T4; evidence of GPU in logs | Logged `nvidia-smi` + trainer log | IN PROGRESS (Phase 01 smoke script + notebook IMPLEMENTED; T4 run PENDING) |
 | R16 | fp16 on T4, not bf16 | ASG §B | M | training config | `fp16=True`, `bf16=False`; logged | Config + log | NOT STARTED |
 | R17 | Loss curve saved | ASG §B | M | `artifacts/.../loss_curve.png` + raw log | Plot from actual trainer_state log | File inspection | NOT STARTED |
 | R18 | Fine-tuned model or LoRA adapter on Hugging Face; link sent | ASG §B/Submission | M | HF repo | Repo public/accessible; loadable | Load via predict.py from HF id | NOT STARTED |
@@ -44,7 +44,7 @@ Status values: NOT STARTED / IN PROGRESS / DONE / VERIFIED. All are NOT STARTED 
 | R34 | 5 genuine wrong-prediction examples with explanations | ASG §B | M | README, `artifacts/reports` | Real failures from test preds, unaltered | Trace to raw preds | NOT STARTED |
 | R35 | README explains how models were tested on Hugging Face | ASG Submission | M | README | Section present, matches real procedure | Review | NOT STARTED |
 | R36 | `section_b/README.md` with install, run, test | ASG Submission | M | README | Fresh-user instructions work | Clean-env run | NOT STARTED |
-| R37 | `requirements.txt` with exact versions, Python 3.11 | ASG Submission | M | requirements.txt | All `==`; installs on 3.11 | Clean venv install | NOT STARTED |
+| R37 | `requirements.txt` with exact versions, Python 3.11 | ASG Submission | M | requirements.txt | All `==`; installs on 3.11 | Clean venv install | IN PROGRESS (candidate `requirements.txt`; local 3.11.15 venv verified; Colab verification + torch pin pending) |
 | R38 | `.env.example` with names only | ASG Submission | M | `.env.example` | No values | Inspection | DONE (Phase 00; re-verify in Phase 12) |
 | R39 | `answers.md` in `section_b/` | ASG Submission | M | file | Present | ls | NOT STARTED |
 | R40 | No venv, `.git`, keys, passwords, weights, caches in ZIP | ASG Submission | M | ZIP | Content audit clean | Scripted ZIP listing | NOT STARTED |

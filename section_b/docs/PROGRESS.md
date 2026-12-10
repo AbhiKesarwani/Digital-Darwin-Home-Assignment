@@ -1,6 +1,6 @@
 # PROGRESS
 
-**Current phase:** Phase 00 — complete, awaiting user review. **Next approved phase:** none (Phase 01 requires explicit approval).
+**Current phase:** Phase 01 — **01A (local) complete; awaiting 01B (developer runs Colab notebook).** Phase 00 reviewed by user (Phase 01 requested). **Next:** 01C after Colab evidence; Phase 02 not approved.
 **Today:** 2026-12-10. **Deadline:** 2026-12-12 22:00 IST (whole assignment).
 
 ## Phase 00 log (2026-12-10)
@@ -47,3 +47,33 @@ Discrepancies / notes (PRM vs ASG):
 
 ### Next
 Await user approval to start **Phase 01 — Model Selection & Environment Verification**.
+
+
+## Phase 01A log (2026-12-10) — local implementation
+Tracker: see `docs/IMPLEMENTATION_PLAN.md` ("PHASE 01 TASK TRACKER").
+
+| Command (summary) | Observed |
+|---|---|
+| HF API `api/models/Qwen/Qwen3-1.7B`, `-0.6B`, `Qwen3.5-0.8B`, `Qwen3.5-2B` (curl) | shas, apache-2.0, ungated; 1.7B: 2,031,739,904 params (bf16), Qwen3ForCausalLM; Qwen3.5 → Qwen3_5ForConditionalGeneration |
+| curl `config.json` for 1.7B / 0.6B | 1.7B: hidden 2048, 28 L, 16/8 heads, head 128, MLP 6144 (= assignment Q config). 0.6B: hidden 1024, MLP 3072 |
+| curl `resolve/...` for tokenizer files | connection resets (network); switched to `huggingface_hub.snapshot_download` → OK (small files only, in scratchpad; no weights downloaded) |
+| `uv python install 3.11`; `uv venv --python 3.11 .venv` | Python 3.11.15; venv works |
+| `uv pip install torch transformers peft accelerate datasets huggingface_hub safetensors pyyaml pytest ruff nbformat` | torch 2.15.0 (CPU), transformers 5.27.0, peft 0.22.0, accelerate 1.16.0, datasets 5.2.0, huggingface-hub 2.6.0 … (docs/ENVIRONMENT.md) |
+| tokenizer check script on pinned 1.7B tokenizer | EOS `<|im_end|>`=151645, pad `<|endoftext|>`=151643; non-thinking prompt ends `<think>\n\n</think>\n\n`; 1.64 tokens/word on diagnostic text |
+| `gpu_smoke_test.py --debug-cpu-tiny` (tiny random 2-layer Qwen3, real tokenizer, CPU fp32) | OVERALL PASS: 5/5 stages; masking checks pass; PEFT count == module-derived == config-derived (32,768); LoRA-B zero at init; 28/28 adapter tensors changed; base unchanged; save/reload logits diff 0.0, identical greedy ids. **Logic validation only — says nothing about GPU/fp16/memory** |
+| `pytest tests -q` | 6 passed |
+| notebook JSON validate (nbformat) + `ast.parse` of 9 code cells | valid; 19 cells |
+| `ruff check` | style-only findings (implicit string concat, subprocess check=); no functional errors; not cleaned |
+| `git status` at `D:\DD B` | repo exists (branch main, remote origin, 1 commit by developer). New untracked: section_b/{notebooks,scripts,tests,requirements*.txt}; docs modified. **I did not commit or push** |
+
+### Deviations / notes
+- Native task tool unavailable → tracker lives in IMPLEMENTATION_PLAN.md (as the spec allows).
+- 0.6B and Qwen3.5 full model cards not read in detail; Qwen3.5 not pursued.
+- No weights downloaded (tokenizer/config only), per "do not download every candidate".
+- Not done (by design, needs T4): items 01.10–01.15.
+
+### Handover to developer (01B)
+1. In VS Code: review, then commit & push `section_b/` to `origin main` (I have not done so).
+2. Open `section_b/notebooks/phase01_gpu_verification.ipynb` in Colab (Upload or "Open from GitHub"), Runtime → T4 GPU, run all cells in order. If the repo is private, use `DRIVE_SRC` instead.
+3. Send back: `artifacts/phase01/` zip (or the Drive folder `dd_sectionb/phase01`) incl. `smoke_test.log`, and any red errors.
+4. If OOM: rerun cell 6 with `EXTRA='--micro-batch 1'`, then `EXTRA='--grad-ckpt'`. Do not edit code in Colab.

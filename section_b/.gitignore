@@ -45,3 +45,6 @@ Thumbs.db
 
 # Submission packaging output
 *.zip
+
+# Keep small evidence logs (Phase 01+ artifacts)
+!artifacts/**/*.log

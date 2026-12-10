@@ -22,6 +22,32 @@ Dependency graph: 00 → 01 → 02 → 03 → 04 → 05 → 06 → 07 → 11 →
 | 12 | Final independent audit | 11 |
 
 ---
+## PHASE 01 TASK TRACKER (live; native task tool unavailable, so tracked here)
+Statuses: PENDING / IN_PROGRESS / IMPLEMENTED / VERIFIED / BLOCKED / DEFERRED / NOT_REQUIRED. "VERIFIED" = observed with evidence; GPU items stay PENDING until Colab evidence is received. Nothing here is user-approved yet.
+Subphase: **01A done (local); 01B (Colab T4 run) awaiting developer.**
+
+| ID | Task | Status | Work / evidence | Files | Next / blocker |
+|---|---|---|---|---|---|
+| 01.01 | Review Phase 00 + context | VERIFIED | Phase 00 docs re-checked. Change since Phase 00: developer created git repo at `D:\DD B` (branch main, remote GitHub, commit "Phase 0…"). `git status` showed only new Phase 01 files untracked | — | — |
+| 01.02 | Verify repos, licences, revisions | VERIFIED | HF API: 1.7B `70d244cc…`, 0.6B `c1899de2…`, both Apache-2.0, ungated; Qwen3.5-0.8B/2B exist (Apache-2.0, multimodal wrapper arch) | docs/MODEL_SELECTION.md | 0.6B model card not read in detail (same family) |
+| 01.03 | Compare candidates, selection criteria | IMPLEMENTED | Provisional recommendation Qwen3-1.7B FP16 LoRA; fallback 0.6B | docs/MODEL_SELECTION.md | Needs GPU evidence + user approval |
+| 01.04 | Local Python 3.11 + venv | VERIFIED | `uv python install 3.11` → 3.11.15; `.venv/Scripts/python.exe --version` = 3.11.15 | docs/ENVIRONMENT.md | — |
+| 01.05 | Research dependency versions | IMPLEMENTED | Candidate pins resolved & imported locally on 3.11; metadata constraints recorded | requirements.txt, requirements-dev.txt, docs/ENVIRONMENT.md | Runtime verification on Colab (01B) |
+| 01.06 | Tokenizer / chat template / non-thinking | IMPLEMENTED | Local: tokenizer files at pinned commit; `enable_thinking=False` prompt ends with empty think block; EOS/pad ids; boundary-consistency + masking checks (script, also on CPU-tiny). Model *generation* in non-thinking mode not yet observed | MODEL_SELECTION §3, scripts/gpu_smoke_test.py | Real-model generation check in 01B |
+| 01.07 | Architecture + LoRA target modules | IMPLEMENTED | Config dims from pinned `config.json`; script asserts module presence/dims and compares PEFT count vs module-derived vs config-derived (17,432,576 expected for r=16). Verified only on tiny random Qwen3 locally | scripts/gpu_smoke_test.py | Real-model confirmation in 01B |
+| 01.08 | GPU smoke-test script | IMPLEMENTED | `scripts/gpu_smoke_test.py`; CPU-tiny debug run: all 5 stages pass (env, tokenizer, model_lora, train, persistence); pytest 6 passed | scripts/gpu_smoke_test.py, tests/test_smoke_helpers.py | Not GPU-validated |
+| 01.09 | Colab notebook | IMPLEMENTED | 19 cells, valid nbformat 4, code cells parse; default REPO_URL = developer repo | notebooks/phase01_gpu_verification.ipynb | Requires push of this work to GitHub first |
+| 01.10 | T4 environment verification | PENDING | awaiting Colab run | artifacts/phase01/{gpu_info,environment}.json | Developer |
+| 01.11 | FP16 LoRA training smoke test | PENDING | awaiting Colab run | artifacts/phase01/smoke_test.json | Developer |
+| 01.12 | Memory/throughput/duration | PENDING | awaiting Colab run | same | Developer |
+| 01.13 | Adapter save/reload/inference | PENDING | awaiting Colab run | same | Developer |
+| 01.14 | QLoRA / fallback if needed | PENDING | decided only after 01.11–01.12 | — | — |
+| 01.15 | Finalize verified pins | PENDING | needs Colab freeze | requirements.txt | 01C |
+| 01.16 | Model + method recommendation | IMPLEMENTED (provisional) | MODEL_SELECTION §6 | docs/MODEL_SELECTION.md | Finalize in 01C |
+| 01.17 | Update plan/progress/traceability | IMPLEMENTED | this file, PROGRESS, DECISIONS, REQUIREMENTS, RISK_REGISTER, CLAUDE.md | docs/* | Update again after 01B |
+| 01.18 | Acceptance review + approval | PENDING | after 01B/01C | — | User |
+
+---
 ### Phase 00 — Requirement Engineering & Initialization
 - **Tasks:** inspect workspace; read assignment; write docs (CLAUDE, REQUIREMENTS, PLAN, ARCHITECTURE, DECISIONS, DATASET_SPEC, EVALUATION_SPEC, RISK_REGISTER, PROGRESS); .gitignore, .env.example, README stub.
 - **Deliverables:** the above files under `section_b/`.

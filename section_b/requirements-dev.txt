@@ -1,0 +1,4 @@
+# Local development / test tooling only (not needed on the GPU runner). Candidate pins, local-resolved.
+pytest==9.2.0
+ruff==0.17.6
+nbformat==5.11.1
