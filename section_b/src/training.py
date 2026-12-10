@@ -237,6 +237,11 @@ class TrainerState:
     eval_history: list = field(default_factory=list)
 
 
+def _hms(seconds: float) -> str:
+    s = int(max(0, seconds))
+    return f"{s // 3600}:{s % 3600 // 60:02d}:{s % 60:02d}"
+
+
 def epoch_order(n: int, seed: int, epoch: int) -> list[int]:
     import torch
     g = torch.Generator().manual_seed(seed * 1000 + epoch)
@@ -675,9 +680,22 @@ def train(cfg: dict, model, tok, train_ex: Sequence[TrainExample], val_ex: Seque
             state.history.append(rec)
             with open(out_dir / "train_log.jsonl", "a", encoding="utf-8") as f:
                 f.write(json.dumps(rec) + "\n")
-            if state.global_step % max(1, cfg.get("logging_steps", 10)) == 0 or state.global_step == 1:
+            if state.global_step % max(1, cfg.get("logging_steps", 10)) == 0 or state.global_step in (1, 2, 5):
+                recent = [h["seconds"] for h in state.history[-10:]]
+                mean_s = sum(recent) / len(recent)
+                eta = (n_total - state.global_step) * mean_s
+                peak = round(torch.cuda.max_memory_allocated() / 2**30, 2) if device.startswith("cuda") else None
                 log(f"step {state.global_step}/{n_total} ep {state.epoch} loss {rec['loss']} lr {lr:.3e} gn {gnorm:.3f}"
-                    f"{' SKIPPED' if skipped else ''}")
+                    f"{' SKIPPED' if skipped else ''} | {mean_s:.2f} s/step (last {len(recent)}) | ETA {_hms(eta)} "
+                    f"(optimizer steps only; excludes evals/checkpoints) | peak GPU {peak if peak is not None else 'n/a'} GiB")
+                (out_dir / "progress.json").write_text(json.dumps({
+                    "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "step": state.global_step, "total_steps": n_total,
+                    "epoch": state.epoch, "loss": rec["loss"], "lr": lr, "mean_step_seconds_recent": round(mean_s, 3),
+                    "eta_seconds_steps_only": round(eta, 1), "peak_gpu_memory_gib": peak, "skipped_steps": state.skipped_steps,
+                    "best_val_loss": state.best_val_loss, "best_step": state.best_step}), encoding="utf-8")
+                if state.global_step == 5:
+                    log(f"[projection] ~{_hms(n_total * mean_s)} for all {n_total} optimizer steps at the measured speed "
+                        f"(early estimate; add time for {len(state.eval_history) + 1}+ validation passes and checkpoint saves)")
             if state.nonfinite_losses > sf["max_nonfinite_losses"]:
                 raise TrainingAbort(f"too many non-finite losses ({state.nonfinite_losses})")
             if state.consecutive_skipped > sf["max_consecutive_skipped_steps"]:

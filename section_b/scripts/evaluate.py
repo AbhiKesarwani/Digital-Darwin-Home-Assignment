@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import platform
+import time
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -28,6 +29,23 @@ from src.prompts import PROMPT_VERSION, prompt_sha256  # noqa: E402
 from src.schema import load_jsonl_strict  # noqa: E402
 
 GenerateFn = Callable[[Sequence[InferenceItem], Callable[[list[GenerationResult]], None]], list[GenerationResult]]
+
+
+APPROVAL_KEYS = ("model_name", "model_revision", "dtype", "prompt_version", "prompt_sha256", "generation")
+
+
+def check_approval(path: Path, cfg: dict, root: Path) -> list[str]:
+    """The test split may only be generated with inference settings the user approved on VALIDATION results."""
+    p = Path(path)
+    if not p.exists():
+        return [f"approval file not found: {p}"]
+    ap = json.loads(p.read_text(encoding="utf-8"))
+    if ap.get("kind") != "inference_settings_approval" or ap.get("approved_split") != "validation":
+        return ["not an inference-settings approval made on the validation split"]
+    now = build_fingerprint(cfg, "validation", root)
+    old = ap.get("fingerprint", {})
+    # batch_size is part of the fingerprint (fp16 numerics) so it is approved too; adapter_dir may differ (fine-tuned model, same base)
+    return [f"approved {k}={old.get(k)!r} but current config has {now.get(k)!r}" for k in APPROVAL_KEYS if old.get(k) != now.get(k)]
 
 
 def git_commit() -> str | None:
@@ -115,6 +133,8 @@ def evaluate_split(split: str, records: list[dict], languages: list[str | None],
     check_fingerprint(out_dir, fingerprint, raw_path.exists() and raw_path.stat().st_size > 0)
     done = {r["id"]: r for r in _read_jsonl(raw_path)}
     ids = [r["id"] for r in records]
+    todo: list = []
+    gen_seconds, gen_new = None, 0
     if rescore:
         missing = [i for i in ids if i not in done]
         if missing:
@@ -124,6 +144,7 @@ def evaluate_split(split: str, records: list[dict], languages: list[str | None],
         if todo:
             if generate_fn is None:
                 raise SystemExit("no generator available")
+            t_gen = time.perf_counter()
             with open(raw_path, "a", encoding="utf-8", newline="\n") as f:
                 def sink(batch: list[GenerationResult]) -> None:
                     for g in batch:
@@ -132,6 +153,8 @@ def evaluate_split(split: str, records: list[dict], languages: list[str | None],
                     for g in batch:
                         done[g.id] = g.to_json()
                 generate_fn(todo, sink)
+            gen_seconds = time.perf_counter() - t_gen
+            gen_new = len(todo)
     raw_rows = [done[i] for i in ids]  # input order, exactly one row per record
     _write_jsonl(raw_path, raw_rows)
     raws = [r["raw_response"] for r in raw_rows]
@@ -144,10 +167,16 @@ def evaluate_split(split: str, records: list[dict], languages: list[str | None],
     _write_jsonl(out_dir / "failed_predictions.jsonl", failed)
     s = metrics["strict"]
     diag = generation_diagnostics(raw_rows, parsed)
+    new_ids = {t.id for t in todo}
+    new_tok = sum(r["n_new_tokens"] for r, i in zip(raw_rows, ids) if i in new_ids)
+    speed = None if gen_seconds is None else {
+        "records_generated_this_session": gen_new, "generation_wall_seconds": round(gen_seconds, 2),
+        "records_per_second": round(gen_new / max(gen_seconds, 1e-9), 3), "new_tokens_per_second": round(new_tok / max(gen_seconds, 1e-9), 2),
+        "note": "wall time of generation only (model loading excluded); covers records generated in THIS session, so a resumed run reports its own part"}
     summary = {"split": split, "n_records": len(records), "partial_run": partial, "primary_view": "strict",
                "headline": {k: s[k] for k in ("valid_json_rate", "schema_valid_rate", "field_f1_micro", "exact_match",
                                               "intent_macro_f1", "sentiment_macro_f1")},
-               "generation_diagnostics": diag, "n_failed_records": len(failed), "metrics": metrics}
+               "generation_diagnostics": diag, "inference_speed": speed, "n_failed_records": len(failed), "metrics": metrics}
     (out_dir / "metrics.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False), encoding="utf-8")
     (out_dir / "per_field_metrics.json").write_text(json.dumps(
         {v: {"per_field": metrics[v]["per_field"], "null_vs_nonnull": metrics[v]["null_vs_nonnull"],
@@ -176,6 +205,7 @@ def main(argv: list[str] | None = None, generate_fn: GenerateFn | None = None) -
     ap.add_argument("--rescore", action="store_true")
     ap.add_argument("--check-only", action="store_true")
     ap.add_argument("--limit", type=int, help="first N records only (smoke run; marked partial)")
+    ap.add_argument("--approval", help="inference_approval.json written after the validation baseline was reviewed (required for test)")
     ap.add_argument("--allow-unfrozen", action="store_true")
     ap.add_argument("--data-root"); ap.add_argument("--output-dir")
     ap.add_argument("--batch-size", type=int); ap.add_argument("--max-new-tokens", type=int)
@@ -198,6 +228,14 @@ def main(argv: list[str] | None = None, generate_fn: GenerateFn | None = None) -
             return 2
         splits = [s for s in splits if s != "test"]
         print("note: test split skipped (no --confirm-test)")
+    if "test" in splits and not (a.rescore or a.check_only):
+        if not a.approval:
+            print("REFUSING: the test split needs --approval <inference_approval.json> (inference settings must be approved on validation first)", file=sys.stderr)
+            return 2
+        why = check_approval(Path(a.approval), cfg, layout.root)
+        if why:
+            print(f"REFUSING: inference approval does not match this run: {why}", file=sys.stderr)
+            return 4
     print(json.dumps({"dataset_mismatch": bad, "prompt_version": PROMPT_VERSION, "prompt_sha256": prompt_sha256(), "splits": splits}))
     if a.check_only:
         return 1 if bad else 0

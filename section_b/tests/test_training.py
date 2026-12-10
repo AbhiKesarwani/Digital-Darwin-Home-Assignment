@@ -468,3 +468,17 @@ def test_accumulation_equivalence_is_numerical_not_bitwise_and_dropout_breaks_it
         accumulate_window(model, parts, col, "cpu", False)
         outs.append({n: p.grad.clone() for n, p in model.named_parameters() if p.requires_grad})
     assert any(not torch.allclose(outs[0][n], outs[1][n], atol=1e-6, rtol=1e-4) for n in outs[0])
+
+
+def test_progress_eta_and_projection_logged(tmp_path):
+    msgs = []
+    run(make_cfg(training__epochs=3), tmp_path, log=msgs.append)         # 6 steps -> projection at step 5
+    step_lines = [m for m in msgs if m.startswith("step ")]
+    assert step_lines and all("s/step" in m and "ETA" in m and "peak GPU" in m for m in step_lines)
+    assert any(m.startswith("[projection]") for m in msgs)
+    pr = json.loads((tmp_path / "progress.json").read_text())
+    assert pr["total_steps"] == 6 and pr["step"] >= 5 and pr["eta_seconds_steps_only"] >= 0 and pr["mean_step_seconds_recent"] > 0
+
+
+def test_hms():
+    assert T._hms(3725) == "1:02:05" and T._hms(-5) == "0:00:00"

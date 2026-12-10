@@ -61,3 +61,6 @@ from google.colab import drive; drive.mount('/content/drive')
 !python scripts/train.py --config configs/training.yaml --gpu-evidence artifacts/phase01/runs/<RUN>/smoke_test.json --output-dir /content/drive/MyDrive/dd_sectionb/training --resume
 ```
 Outputs (`<output-dir>/qwen3-1.7b-lora-r16/`): `run_metadata.json`, `trainable_parameters.json`, `schedule.json`, `train_log.jsonl`, `loss_history.json` (train/val/lr), `loss_curve.png`, `training_summary.json` (duration, throughput, peak GPU memory, reload check), `best_adapter/` (adapter + tokenizer + metadata), `checkpoints/step-N/` (resume only; never committed). Copy everything except weights/checkpoints into `artifacts/training/` in the repo; publish `best_adapter` to Hugging Face (Phase 11).
+
+## Colab execution (prepared, not yet run)
+`notebooks/master_gpu_execution.ipynb` orchestrates GPU smoke test, baseline and training. Build the source snapshot with `python scripts/make_source_zip.py --require-clean`; follow `docs/COLAB_RUNBOOK.md` (cell-by-cell steps, recovery). No GPU result exists yet.

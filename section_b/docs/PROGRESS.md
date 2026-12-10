@@ -184,3 +184,6 @@ Implemented locally (no GPU, no model weights downloaded, no training run): `con
 
 ### Phase 05 closure (2026-12-11)
 Closure tasks 05.C01–05.C07 (IMPLEMENTATION_PLAN.md; pytest 195 passed, ruff clean): smoke-test defaults/notebook aligned to micro-batch 2 × 768 (+ `--grad-accum`), exact-shape GPU-evidence gate incl. memory fallbacks, best-adapter protection (rotation / interruption / resume / swap recovery), SHA-256 checkpoint integrity with intact-checkpoint resume and quarantine, `--verify-checkpoints`, documentation corrections (memory scaling; accumulation equivalence under dropout/floating point). No Colab run, no weights, no training; Phase 01B/01C, 04.14, 04.15, 05.17 remain PENDING/DEFERRED. Local only; GitHub sync deferred.
+
+### GPU execution preparation (2026-12-11)
+Prepared `notebooks/master_gpu_execution.ipynb` (stages A–E), `scripts/make_source_zip.py`, `scripts/colab_support.py`, `scripts/build_master_notebook.py`, `docs/COLAB_RUNBOOK.md`; evaluate.py gained inference-speed metrics and an approval gate for the test split; training progress now logs s/step, ETA, projection, GPU memory. Verified locally by tests only; nothing executed on Colab/GPU. 01.10–01.15, 04.14, 04.15, 05.17 remain PENDING/DEFERRED. Local commits only.

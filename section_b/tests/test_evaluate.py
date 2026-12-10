@@ -94,12 +94,47 @@ def test_cli_end_to_end_with_fake_generator_limit(tmp_path):
     assert rc["dataset_verified_against_manifest"] is True and rc["prompt_sha256"] and rc["config"]["model"]["revision"]
 
 
+def _approval(tmp_path, **override):
+    cfg = ev.load_yaml(Path(ev.ROOT) / "configs/baseline.yaml")
+    fp = ev.build_fingerprint(cfg, "validation", REAL_ROOT)
+    fp.update(override)
+    p = tmp_path / "inference_approval.json"
+    p.write_text(json.dumps({"kind": "inference_settings_approval", "approved_split": "validation", "fingerprint": fp}), encoding="utf-8")
+    return str(p)
+
+
+def test_test_split_needs_matching_validation_approval(tmp_path):
+    def fn(items, sink):
+        res = [GenerationResult(i.id, "{}", 1, 1, "eos") for i in items]
+        sink(res)
+        return res
+    base = _cfg(tmp_path, REAL_ROOT) + ["--split", "test", "--confirm-test", "--limit", "2"]
+    assert ev.main(base, generate_fn=fn) == 2                                            # no approval at all
+    assert ev.main(base + ["--approval", str(tmp_path / "missing.json")], generate_fn=fn) == 4
+    for bad in ({"prompt_sha256": "x"}, {"model_revision": "0" * 40}, {"generation": {"batch_size": 8, "max_new_tokens": 999, "do_sample": False, "enable_thinking": False}}):
+        assert ev.main(base + ["--approval", _approval(tmp_path, **bad)], generate_fn=fn) == 4
+    assert not (tmp_path / "out/test/raw_predictions.jsonl").exists()                     # nothing generated when refused
+    assert ev.main(base + ["--approval", _approval(tmp_path)], generate_fn=fn) == 0
+
+
+def test_inference_speed_reported_and_resume_aware(tmp_path):
+    resp = {"r1": json.dumps(G1), "r2": json.dumps(G2)}
+    s1 = ev.evaluate_split("validation", RECS[:1], [None], fake(resp), tmp_path)
+    sp = s1["inference_speed"]
+    assert sp["records_generated_this_session"] == 1 and sp["new_tokens_per_second"] >= 0 and sp["generation_wall_seconds"] >= 0
+    s2 = ev.evaluate_split("validation", RECS, [None, None], fake(resp), tmp_path)
+    assert s2["inference_speed"]["records_generated_this_session"] == 1                  # only the resumed record
+    s3 = ev.evaluate_split("validation", RECS, [None, None], None, tmp_path, rescore=True)
+    assert s3["inference_speed"] is None
+
+
 def test_test_run_is_logged(tmp_path):
     def fn(items, sink):
         res = [GenerationResult(i.id, "{}", 1, 1, "eos") for i in items]
         sink(res)
         return res
-    assert ev.main(_cfg(tmp_path, REAL_ROOT) + ["--split", "test", "--confirm-test", "--limit", "2"], generate_fn=fn) == 0
+    assert ev.main(_cfg(tmp_path, REAL_ROOT) + ["--split", "test", "--confirm-test", "--limit", "2",
+                                                  "--approval", _approval(tmp_path)], generate_fn=fn) == 0
     assert (tmp_path / "test_run_log.jsonl").exists()
 
 
