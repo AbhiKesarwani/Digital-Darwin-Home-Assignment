@@ -1,0 +1,213 @@
+{
+ "description": "Human-audit corrections applied through data/audit/overrides.jsonl; only the 'output' labels changed, never the message text.",
+ "changes": [
+  {
+   "record_id": "ddb-train-00116",
+   "audit_id": "A050",
+   "split": "train",
+   "changed_fields": {
+    "sentiment": [
+     "negative",
+     "neutral"
+    ]
+   },
+   "error_category": "sentiment_wrong",
+   "reviewer": "Abhinav Kesarwani",
+   "review_date": "2026-12-10",
+   "method": "AI-assisted human verification (reviewer edited/confirmed in review_ui.html)",
+   "notes": "[via: manual edit]"
+  },
+  {
+   "record_id": "ddb-train-00283",
+   "audit_id": "A101",
+   "split": "train",
+   "changed_fields": {
+    "sentiment": [
+     "negative",
+     "positive"
+    ]
+   },
+   "error_category": "sentiment_wrong",
+   "reviewer": "Abhinav Kesarwani",
+   "review_date": "2026-12-10",
+   "method": "AI-assisted human verification (reviewer edited/confirmed in review_ui.html)",
+   "notes": "[via: manual edit]"
+  },
+  {
+   "record_id": "ddb-train-00763",
+   "audit_id": "A027",
+   "split": "train",
+   "changed_fields": {
+    "sentiment": [
+     "negative",
+     "neutral"
+    ]
+   },
+   "error_category": "sentiment_wrong",
+   "reviewer": "Abhinav Kesarwani",
+   "review_date": "2026-12-10",
+   "method": "AI-assisted human verification (reviewer edited/confirmed in review_ui.html)",
+   "notes": "[via: manual edit]"
+  },
+  {
+   "record_id": "ddb-train-00954",
+   "audit_id": "A044",
+   "split": "train",
+   "changed_fields": {
+    "sentiment": [
+     "negative",
+     "neutral"
+    ]
+   },
+   "error_category": "sentiment_wrong",
+   "reviewer": "Abhinav Kesarwani",
+   "review_date": "2026-12-10",
+   "method": "AI-assisted human verification (reviewer edited/confirmed in review_ui.html)",
+   "notes": "[via: manual edit]"
+  },
+  {
+   "record_id": "ddb-train-01465",
+   "audit_id": "A064",
+   "split": "train",
+   "changed_fields": {
+    "sentiment": [
+     "negative",
+     "neutral"
+    ]
+   },
+   "error_category": "sentiment_wrong",
+   "reviewer": "Abhinav Kesarwani",
+   "review_date": "2026-12-10",
+   "method": "AI-assisted human verification (reviewer edited/confirmed in review_ui.html)",
+   "notes": "[via: manual edit]"
+  },
+  {
+   "record_id": "ddb-validation-00049",
+   "audit_id": "A051",
+   "split": "validation",
+   "changed_fields": {
+    "sentiment": [
+     "negative",
+     "neutral"
+    ]
+   },
+   "error_category": "sentiment_wrong",
+   "reviewer": "Abhinav Kesarwani",
+   "review_date": "2026-12-10",
+   "method": "AI-assisted human verification (reviewer edited/confirmed in review_ui.html)",
+   "notes": "[via: manual edit]"
+  },
+  {
+   "record_id": "ddb-validation-00052",
+   "audit_id": "A114",
+   "split": "validation",
+   "changed_fields": {
+    "amount_inr": [
+     679,
+     null
+    ]
+   },
+   "error_category": "amount_wrong",
+   "reviewer": "Abhinav Kesarwani",
+   "review_date": "2026-12-10",
+   "method": "AI-assisted human verification (reviewer edited/confirmed in review_ui.html)",
+   "notes": "[via: manual edit]"
+  },
+  {
+   "record_id": "ddb-validation-00082",
+   "audit_id": "A002",
+   "split": "validation",
+   "changed_fields": {
+    "sentiment": [
+     "positive",
+     "neutral"
+    ]
+   },
+   "error_category": "sentiment_wrong",
+   "reviewer": "Abhinav Kesarwani",
+   "review_date": "2026-12-10",
+   "method": "AI-assisted human verification (reviewer edited/confirmed in review_ui.html)",
+   "notes": "[via: manual edit]"
+  },
+  {
+   "record_id": "ddb-test-00036",
+   "audit_id": "A091",
+   "split": "test",
+   "changed_fields": {
+    "sentiment": [
+     "neutral",
+     "negative"
+    ]
+   },
+   "error_category": "sentiment_wrong",
+   "reviewer": "Abhinav Kesarwani",
+   "review_date": "2026-12-10",
+   "method": "AI-assisted human verification (reviewer edited/confirmed in review_ui.html)",
+   "notes": "[via: manual edit]"
+  },
+  {
+   "record_id": "ddb-test-00047",
+   "audit_id": "A104",
+   "split": "test",
+   "changed_fields": {
+    "city": [
+     "Akola",
+     null
+    ]
+   },
+   "error_category": "city_wrong",
+   "reviewer": "Abhinav Kesarwani",
+   "review_date": "2026-12-10",
+   "method": "AI-assisted human verification (reviewer edited/confirmed in review_ui.html)",
+   "notes": "[via: manual edit]"
+  },
+  {
+   "record_id": "ddb-test-00131",
+   "audit_id": "A008",
+   "split": "test",
+   "changed_fields": {
+    "sentiment": [
+     "neutral",
+     "positive"
+    ]
+   },
+   "error_category": "sentiment_wrong",
+   "reviewer": "Abhinav Kesarwani",
+   "review_date": "2026-12-10",
+   "method": "AI-assisted human verification (reviewer edited/confirmed in review_ui.html)",
+   "notes": "[via: manual edit]"
+  },
+  {
+   "record_id": "ddb-test-00182",
+   "audit_id": "A092",
+   "split": "test",
+   "changed_fields": {
+    "sentiment": [
+     "negative",
+     "positive"
+    ]
+   },
+   "error_category": "sentiment_wrong",
+   "reviewer": "Abhinav Kesarwani",
+   "review_date": "2026-12-10",
+   "method": "AI-assisted human verification (reviewer edited/confirmed in review_ui.html)",
+   "notes": "[via: manual edit]"
+  },
+  {
+   "record_id": "ddb-test-00237",
+   "audit_id": "A052",
+   "split": "test",
+   "changed_fields": {
+    "sentiment": [
+     "neutral",
+     "negative"
+    ]
+   },
+   "error_category": "sentiment_wrong",
+   "reviewer": "Abhinav Kesarwani",
+   "review_date": "2026-12-10",
+   "method": "AI-assisted human verification (reviewer edited/confirmed in review_ui.html)",
+   "notes": "[via: manual edit]"
+  }
+ ]
+}

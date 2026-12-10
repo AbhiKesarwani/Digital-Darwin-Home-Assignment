@@ -191,8 +191,8 @@ Never compress by skipping baseline-first, manual inspection, or frozen-test dis
 | 03.13–03.16 | Build splits, validate, dedup/leakage, analyze | VERIFIED (0 errors; 0 exact/near/cross-split dups) |
 | 03.17 | Docs/provenance (generation_manifest.json) | IMPLEMENTED |
 | 03.18 | 120-record audit sheet prepared | IMPLEMENTED |
-| 03.19 | Human-review corrections | PENDING (no human review evidence yet) |
-| 03.20 | Freeze splits + SHA-256 | PENDING (blocked on 03.19) |
+| 03.19 | Human-review corrections | VERIFIED (13 human-verified corrections applied 2026-12-10; AI-assisted verification of a 121-record sample) |
+| 03.20 | Freeze splits + SHA-256 | VERIFIED (DATASET_MANIFEST.json) |
 | 03.21–03.22 | Regression tests / final report | IMPLEMENTED (77 tests pass) |
 
 ### Phase 03 semantic-audit subtasks (added 2026-12-10; LLM-assisted review ≠ human review)
@@ -222,5 +222,36 @@ Never compress by skipping baseline-first, manual inspection, or frozen-test dis
 | 03.H4 | Export CSV compatible with `prepare_manual_audit.py summarize` | VERIFIED (pytest round trip through node + summarize) |
 | 03.H5 | Interface tests (builder, JS logic, real headless-Chrome interaction run on a copy) | VERIFIED (pytest 80 tests; browser run manual, results in PROGRESS) |
 | 03.H6 | Launch instructions (README, final report) | IMPLEMENTED |
-| 03.19 | Human-review corrections | PENDING — requires the user's real decisions |
-| 03.20 | Freeze splits + SHA-256 | PENDING — blocked on 03.19 |
+| 03.19 | Human-review corrections | VERIFIED (13 human-verified corrections applied 2026-12-10; AI-assisted verification of a 121-record sample) |
+| 03.20 | Freeze splits + SHA-256 | VERIFIED (DATASET_MANIFEST.json) |
+
+### Phase 03 audit-UI v2 tasks (2026-12-10; AI suggestions ≠ human review)
+| ID | Task | Status |
+|---|---|---|
+| 03.V1 | Independently annotate all 121 audit messages blind to expected labels (AI-suggested) | IMPLEMENTED (121 messages annotated from text alone before comparing; AI-suggested, NOT human review) |
+| 03.V2 | Store suggestions separately (`data/audit/ai_suggestions.json`) with provenance | IMPLEMENTED (`data/audit/ai_suggestions.json`, separate from expected_* / reviewed_*) |
+| 03.V3 | Report AI-vs-expected disagreements (for human attention; no auto-changes) | IMPLEMENTED (16/121 records differ from expected: 13 sentiment, 1 city (A104 Akola = tracking hub), 1 amount (A114), 2 product-case slips fixed in the suggestions; listed in PROGRESS for the human) |
+| 03.V4 | UI: show message, expected, AI-suggested, highlighted diffs | IMPLEMENTED (message + expected + AI + highlighted diffs) |
+| 03.V5 | UI: Verified / Not Verified buttons; unlock-edit flow; correct/reject; auto-advance | VERIFIED (real headless-Chrome run: Verified, Not Verified→edit, reject, auto-advance) |
+| 03.V6 | Keep progress, autosave, navigation, backup, CSV export; reviewed_* filled only on explicit human action | VERIFIED (progress, autosave, navigation, backup/import, export kept; reviewed_* blank until explicit decision) |
+| 03.V7 | CSV remains compatible with `prepare_manual_audit.py summarize` | VERIFIED (node export → prepare_manual_audit.py summarize round trip incl. overrides.jsonl) |
+| 03.V8 | Tests (builder, JS logic, round trip, real-browser run) | VERIFIED (pytest 81 passed; browser run on a throw-away copy) |
+| 03.V9 | Update PLAN / PROGRESS / README | IMPLEMENTED |
+
+03.19 and 03.20 remain PENDING (no human decisions exist). GPU tasks 01.10–01.15 unchanged.
+
+### Phase 03 final audit integration & freeze tasks (2026-12-10)
+| ID | Task | Status |
+|---|---|---|
+| 03.F1 | Verify exported audit CSV vs original sample (ids, reviewer, decisions, reviewed fields) | VERIFIED (121 ids/order identical; expected_* untouched; reviewer+date on all rows) |
+| 03.F2 | Run `prepare_manual_audit.py summarize`; verify counts | VERIFIED (summarize exit 0: accept 108 / correct 13 / reject 0; 0 problems) |
+| 03.F3 | Analyse the 13 corrections; scan unaudited records for similar errors | VERIFIED (patterns in docs/HUMAN_AUDIT_REPORT.md §6–7; unaudited candidates reported, not changed) |
+| 03.F4 | Apply verified corrections via overrides; log changes/provenance | VERIFIED (13 overrides; exactly 13 records changed; log `data/audit/human_corrections_log.json`) |
+| 03.F5 | Rebuild train/validation/test | VERIFIED (build_splits with --overrides/--exclude) |
+| 03.F6 | Re-run validate, grounding, analysis, dedup, family isolation | VERIFIED (validate exit 0, dedup 0, family overlap 0, grounding 0 missing) |
+| 03.F7 | Confirm 1600/240/240 | VERIFIED (1600/240/240) |
+| 03.F8 | pytest + ruff | VERIFIED (pytest 83 passed incl. freeze tests; ruff clean) |
+| 03.F9 | Final human-audit report (AI-assisted verification, not independent annotation) | IMPLEMENTED (docs/HUMAN_AUDIT_REPORT.md) |
+| 03.F10 | Freeze: SHA-256 hashes + dataset manifest | VERIFIED (`data/DATASET_MANIFEST.json`, 18 SHA-256; `freeze_dataset.py --verify` exit 0) |
+| 03.F11 | Update PLAN/PROGRESS/REQUIREMENTS/DECISIONS/DATASET_SPEC/RISK_REGISTER/README | IMPLEMENTED |
+| 03.F12 | Review git tree, exclude secrets/temp, commit and push | PENDING |

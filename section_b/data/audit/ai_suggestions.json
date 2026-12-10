@@ -1,0 +1,1106 @@
+{
+ "kind": "AI-suggested annotations (NOT human-reviewed)",
+ "author": "claude-code/claude-sonnet-5-5",
+ "method": "each of the 121 audit messages was read and annotated from the text alone, following docs/ANNOTATION_GUIDELINES.md; the expected_* columns were not consulted until after this file was written",
+ "created": "2026-12-10",
+ "suggestions": [
+  {
+   "audit_id": "A001",
+   "intent": "cancel_order",
+   "sentiment": "neutral",
+   "order_id": "86590721",
+   "product_name": "Nike running shoes",
+   "city": "Pune",
+   "amount_inr": null,
+   "note": "Amount absent."
+  },
+  {
+   "audit_id": "A002",
+   "intent": "refund_status",
+   "sentiment": "neutral",
+   "order_id": "ORD-707324",
+   "product_name": "hoodie",
+   "city": "Hyderabad",
+   "amount_inr": 439.99
+  },
+  {
+   "audit_id": "A003",
+   "intent": "damaged_item",
+   "sentiment": "neutral",
+   "order_id": "SD934606",
+   "product_name": "Nescafe coffee",
+   "city": "Thane",
+   "amount_inr": 259.4
+  },
+  {
+   "audit_id": "A004",
+   "intent": "cancel_order",
+   "sentiment": "neutral",
+   "order_id": null,
+   "product_name": "sunscreen",
+   "city": "Kolkata",
+   "amount_inr": 170
+  },
+  {
+   "audit_id": "A005",
+   "intent": "late_delivery",
+   "sentiment": "negative",
+   "order_id": "2190125",
+   "product_name": "Nike running shoes",
+   "city": null,
+   "amount_inr": 5500
+  },
+  {
+   "audit_id": "A006",
+   "intent": "missing_item",
+   "sentiment": "negative",
+   "order_id": "652-0311288-0375215",
+   "product_name": "beard trimmer",
+   "city": "Rourkela",
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A007",
+   "intent": "other",
+   "sentiment": "neutral",
+   "order_id": "667-9333173-3495313",
+   "product_name": "HP wireless mouse",
+   "city": null,
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A008",
+   "intent": "refund_status",
+   "sentiment": "neutral",
+   "order_id": null,
+   "product_name": "aloe vera gel",
+   "city": "Belagavi",
+   "amount_inr": 749
+  },
+  {
+   "audit_id": "A009",
+   "intent": "refund_status",
+   "sentiment": "neutral",
+   "order_id": "BJ9-1998-SD",
+   "product_name": null,
+   "city": null,
+   "amount_inr": 40999
+  },
+  {
+   "audit_id": "A010",
+   "intent": "wrong_item",
+   "sentiment": "positive",
+   "order_id": "78790493",
+   "product_name": "Haldiram namkeen",
+   "city": null,
+   "amount_inr": null,
+   "note": "Friendly tone with a wrong-item complaint -> positive (judgement call)."
+  },
+  {
+   "audit_id": "A011",
+   "intent": "damaged_item",
+   "sentiment": "negative",
+   "order_id": "OD264049297090",
+   "product_name": "wireless earbuds",
+   "city": null,
+   "amount_inr": 12399
+  },
+  {
+   "audit_id": "A012",
+   "intent": "wrong_item",
+   "sentiment": "negative",
+   "order_id": "ZJ8-4610-MS",
+   "product_name": "dinner set",
+   "city": null,
+   "amount_inr": 180
+  },
+  {
+   "audit_id": "A013",
+   "intent": "late_delivery",
+   "sentiment": "negative",
+   "order_id": "BE7339487",
+   "product_name": "almonds",
+   "city": "Jodhpur",
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A014",
+   "intent": "damaged_item",
+   "sentiment": "negative",
+   "order_id": "DF1-7437-YB",
+   "product_name": null,
+   "city": null,
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A015",
+   "intent": "refund_status",
+   "sentiment": "negative",
+   "order_id": "191794087",
+   "product_name": null,
+   "city": "Visakhapatnam",
+   "amount_inr": 50
+  },
+  {
+   "audit_id": "A016",
+   "intent": "damaged_item",
+   "sentiment": "negative",
+   "order_id": "OD763763178826",
+   "product_name": "face serum",
+   "city": null,
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A017",
+   "intent": "damaged_item",
+   "sentiment": "negative",
+   "order_id": "FZ3-4395-HD",
+   "product_name": "Haldiram namkeen",
+   "city": "Pune",
+   "amount_inr": 1100
+  },
+  {
+   "audit_id": "A018",
+   "intent": "payment_issue",
+   "sentiment": "negative",
+   "order_id": "7584704",
+   "product_name": null,
+   "city": null,
+   "amount_inr": 1300
+  },
+  {
+   "audit_id": "A019",
+   "intent": "damaged_item",
+   "sentiment": "neutral",
+   "order_id": "38966973",
+   "product_name": "mustard oil",
+   "city": null,
+   "amount_inr": 640
+  },
+  {
+   "audit_id": "A020",
+   "intent": "cancel_order",
+   "sentiment": "negative",
+   "order_id": "O97001",
+   "product_name": null,
+   "city": null,
+   "amount_inr": 959.75
+  },
+  {
+   "audit_id": "A021",
+   "intent": "late_delivery",
+   "sentiment": "negative",
+   "order_id": "460-7983966-4591158",
+   "product_name": "non-stick tawa",
+   "city": "Moradabad",
+   "amount_inr": 239
+  },
+  {
+   "audit_id": "A022",
+   "intent": "other",
+   "sentiment": "positive",
+   "order_id": "OD277905187869",
+   "product_name": null,
+   "city": null,
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A023",
+   "intent": "other",
+   "sentiment": "negative",
+   "order_id": "OD125950128220",
+   "product_name": null,
+   "city": "Jaipur",
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A024",
+   "intent": "wrong_item",
+   "sentiment": "neutral",
+   "order_id": null,
+   "product_name": "Sony headphones",
+   "city": "Thane",
+   "amount_inr": 820
+  },
+  {
+   "audit_id": "A025",
+   "intent": "late_delivery",
+   "sentiment": "neutral",
+   "order_id": "626-7157807-4835934",
+   "product_name": "Noise smartwatch",
+   "city": null,
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A026",
+   "intent": "payment_issue",
+   "sentiment": "negative",
+   "order_id": null,
+   "product_name": "denim jeans",
+   "city": "Nanded",
+   "amount_inr": 339
+  },
+  {
+   "audit_id": "A027",
+   "intent": "missing_item",
+   "sentiment": "neutral",
+   "order_id": "ord90355",
+   "product_name": null,
+   "city": null,
+   "amount_inr": 9699,
+   "note": "Mixed tone (praise + missing item); cousin's city ignored."
+  },
+  {
+   "audit_id": "A028",
+   "intent": "damaged_item",
+   "sentiment": "negative",
+   "order_id": "O28044",
+   "product_name": "gym gloves",
+   "city": "Jodhpur",
+   "amount_inr": 219
+  },
+  {
+   "audit_id": "A029",
+   "intent": "wrong_item",
+   "sentiment": "neutral",
+   "order_id": null,
+   "product_name": "story book",
+   "city": "Nagpur",
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A030",
+   "intent": "cancel_order",
+   "sentiment": "negative",
+   "order_id": null,
+   "product_name": null,
+   "city": "Kolkata",
+   "amount_inr": 79
+  },
+  {
+   "audit_id": "A031",
+   "intent": "cancel_order",
+   "sentiment": "negative",
+   "order_id": "ORD-512477",
+   "product_name": "perfume",
+   "city": null,
+   "amount_inr": 220
+  },
+  {
+   "audit_id": "A032",
+   "intent": "other",
+   "sentiment": "positive",
+   "order_id": "OD298093822907",
+   "product_name": "doll house",
+   "city": "Vadodara",
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A033",
+   "intent": "damaged_item",
+   "sentiment": "negative",
+   "order_id": "853-1728639-7253159",
+   "product_name": "wireless earbuds",
+   "city": null,
+   "amount_inr": 27899,
+   "note": "No explicit emotion word; exclamation-heavy -> negative (judgement call)."
+  },
+  {
+   "audit_id": "A034",
+   "intent": "cancel_order",
+   "sentiment": "negative",
+   "order_id": "OD815830543444",
+   "product_name": "ring light",
+   "city": null,
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A035",
+   "intent": "wrong_item",
+   "sentiment": "negative",
+   "order_id": null,
+   "product_name": "Aashirvaad atta",
+   "city": null,
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A036",
+   "intent": "payment_issue",
+   "sentiment": "neutral",
+   "order_id": null,
+   "product_name": "track pants",
+   "city": null,
+   "amount_inr": 280
+  },
+  {
+   "audit_id": "A037",
+   "intent": "payment_issue",
+   "sentiment": "negative",
+   "order_id": "O46126",
+   "product_name": null,
+   "city": null,
+   "amount_inr": 629
+  },
+  {
+   "audit_id": "A038",
+   "intent": "late_delivery",
+   "sentiment": "negative",
+   "order_id": "ORD-303624",
+   "product_name": "badminton racket",
+   "city": "Kurnool",
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A039",
+   "intent": "late_delivery",
+   "sentiment": "negative",
+   "order_id": "O1780",
+   "product_name": "table lamp",
+   "city": "Karimnagar",
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A040",
+   "intent": "wrong_item",
+   "sentiment": "negative",
+   "order_id": null,
+   "product_name": "ring light",
+   "city": "Chennai",
+   "amount_inr": 659.99
+  },
+  {
+   "audit_id": "A041",
+   "intent": "late_delivery",
+   "sentiment": "negative",
+   "order_id": "OD389519996091",
+   "product_name": "Amul butter",
+   "city": "Jammu",
+   "amount_inr": 439
+  },
+  {
+   "audit_id": "A042",
+   "intent": "payment_issue",
+   "sentiment": "negative",
+   "order_id": "11003481",
+   "product_name": null,
+   "city": "Gurgaon",
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A043",
+   "intent": "cancel_order",
+   "sentiment": "negative",
+   "order_id": "O50773",
+   "product_name": null,
+   "city": null,
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A044",
+   "intent": "cancel_order",
+   "sentiment": "neutral",
+   "order_id": "OD156755840662",
+   "product_name": "webcam",
+   "city": null,
+   "amount_inr": 12599
+  },
+  {
+   "audit_id": "A045",
+   "intent": "cancel_order",
+   "sentiment": "neutral",
+   "order_id": null,
+   "product_name": null,
+   "city": "Jaipur",
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A046",
+   "intent": "other",
+   "sentiment": "neutral",
+   "order_id": "277-4031998-0900674",
+   "product_name": "Redmi Note 13",
+   "city": null,
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A047",
+   "intent": "cancel_order",
+   "sentiment": "neutral",
+   "order_id": "5070758824",
+   "product_name": "ghee",
+   "city": "Meerut",
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A048",
+   "intent": "wrong_item",
+   "sentiment": "negative",
+   "order_id": "5959820848",
+   "product_name": "nail polish set",
+   "city": null,
+   "amount_inr": 1500
+  },
+  {
+   "audit_id": "A049",
+   "intent": "wrong_item",
+   "sentiment": "negative",
+   "order_id": "ord29927",
+   "product_name": null,
+   "city": null,
+   "amount_inr": 2000.5
+  },
+  {
+   "audit_id": "A050",
+   "intent": "missing_item",
+   "sentiment": "neutral",
+   "order_id": null,
+   "product_name": "paneer",
+   "city": "Akola",
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A051",
+   "intent": "missing_item",
+   "sentiment": "neutral",
+   "order_id": "62108880",
+   "product_name": null,
+   "city": "Patna",
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A052",
+   "intent": "late_delivery",
+   "sentiment": "negative",
+   "order_id": "332546",
+   "product_name": null,
+   "city": null,
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A053",
+   "intent": "missing_item",
+   "sentiment": "negative",
+   "order_id": "TJ423083",
+   "product_name": "room heater",
+   "city": "Jodhpur",
+   "amount_inr": 1000.5
+  },
+  {
+   "audit_id": "A054",
+   "intent": "refund_status",
+   "sentiment": "negative",
+   "order_id": null,
+   "product_name": "gel pens",
+   "city": "Pune",
+   "amount_inr": 409
+  },
+  {
+   "audit_id": "A055",
+   "intent": "payment_issue",
+   "sentiment": "negative",
+   "order_id": "ORD-593910",
+   "product_name": null,
+   "city": "Thiruvananthapuram",
+   "amount_inr": 670
+  },
+  {
+   "audit_id": "A056",
+   "intent": "other",
+   "sentiment": "neutral",
+   "order_id": "ORD-637622",
+   "product_name": "face wash",
+   "city": null,
+   "amount_inr": 399
+  },
+  {
+   "audit_id": "A057",
+   "intent": "other",
+   "sentiment": "negative",
+   "order_id": "WQ8-8880-HS",
+   "product_name": null,
+   "city": null,
+   "amount_inr": 849
+  },
+  {
+   "audit_id": "A058",
+   "intent": "damaged_item",
+   "sentiment": "negative",
+   "order_id": "34642254",
+   "product_name": "formal shirt",
+   "city": "Hyderabad",
+   "amount_inr": 1400
+  },
+  {
+   "audit_id": "A059",
+   "intent": "wrong_item",
+   "sentiment": "negative",
+   "order_id": "26063927",
+   "product_name": null,
+   "city": "Visakhapatnam",
+   "amount_inr": 5799
+  },
+  {
+   "audit_id": "A060",
+   "intent": "wrong_item",
+   "sentiment": "negative",
+   "order_id": null,
+   "product_name": "denim jeans",
+   "city": null,
+   "amount_inr": 560
+  },
+  {
+   "audit_id": "A061",
+   "intent": "missing_item",
+   "sentiment": "neutral",
+   "order_id": "89925810",
+   "product_name": "Nescafe coffee",
+   "city": "Nashik",
+   "amount_inr": 300
+  },
+  {
+   "audit_id": "A062",
+   "intent": "payment_issue",
+   "sentiment": "negative",
+   "order_id": "ZG817300",
+   "product_name": null,
+   "city": null,
+   "amount_inr": 229.75
+  },
+  {
+   "audit_id": "A063",
+   "intent": "damaged_item",
+   "sentiment": "negative",
+   "order_id": "81093027",
+   "product_name": "hoodie",
+   "city": null,
+   "amount_inr": 290
+  },
+  {
+   "audit_id": "A064",
+   "intent": "cancel_order",
+   "sentiment": "neutral",
+   "order_id": "156681371",
+   "product_name": "Sony headphones",
+   "city": null,
+   "amount_inr": 13400
+  },
+  {
+   "audit_id": "A065",
+   "intent": "cancel_order",
+   "sentiment": "negative",
+   "order_id": null,
+   "product_name": "vacuum cleaner",
+   "city": "Mumbai",
+   "amount_inr": 26300,
+   "note": "Late delivery AND explicit cancel request -> explicit cancel wins (cancel_order)."
+  },
+  {
+   "audit_id": "A066",
+   "intent": "late_delivery",
+   "sentiment": "negative",
+   "order_id": "O2972",
+   "product_name": "kitchen knife set",
+   "city": null,
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A067",
+   "intent": "refund_status",
+   "sentiment": "negative",
+   "order_id": "324366127",
+   "product_name": "fast charger",
+   "city": null,
+   "amount_inr": 320
+  },
+  {
+   "audit_id": "A068",
+   "intent": "missing_item",
+   "sentiment": "neutral",
+   "order_id": null,
+   "product_name": null,
+   "city": "Kanpur",
+   "amount_inr": 369.25
+  },
+  {
+   "audit_id": "A069",
+   "intent": "payment_issue",
+   "sentiment": "negative",
+   "order_id": "ORD-675696",
+   "product_name": null,
+   "city": null,
+   "amount_inr": 699
+  },
+  {
+   "audit_id": "A070",
+   "intent": "damaged_item",
+   "sentiment": "negative",
+   "order_id": "GK555908",
+   "product_name": null,
+   "city": null,
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A071",
+   "intent": "other",
+   "sentiment": "negative",
+   "order_id": "ORD-698297",
+   "product_name": null,
+   "city": null,
+   "amount_inr": 489.5
+  },
+  {
+   "audit_id": "A072",
+   "intent": "payment_issue",
+   "sentiment": "negative",
+   "order_id": "ORD-614096",
+   "product_name": null,
+   "city": null,
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A073",
+   "intent": "refund_status",
+   "sentiment": "negative",
+   "order_id": "WQ3-3412-NL",
+   "product_name": null,
+   "city": null,
+   "amount_inr": 2800
+  },
+  {
+   "audit_id": "A074",
+   "intent": "other",
+   "sentiment": "positive",
+   "order_id": "KW336115",
+   "product_name": null,
+   "city": null,
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A075",
+   "intent": "missing_item",
+   "sentiment": "neutral",
+   "order_id": "FF1944204",
+   "product_name": null,
+   "city": "Chennai",
+   "amount_inr": 3199
+  },
+  {
+   "audit_id": "A076",
+   "intent": "payment_issue",
+   "sentiment": "negative",
+   "order_id": "150398420",
+   "product_name": "Kissan jam",
+   "city": "Hyderabad",
+   "amount_inr": 260
+  },
+  {
+   "audit_id": "A077",
+   "intent": "refund_status",
+   "sentiment": "positive",
+   "order_id": null,
+   "product_name": "Kissan jam",
+   "city": null,
+   "amount_inr": 79
+  },
+  {
+   "audit_id": "A078",
+   "intent": "refund_status",
+   "sentiment": "negative",
+   "order_id": null,
+   "product_name": null,
+   "city": null,
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A079",
+   "intent": "missing_item",
+   "sentiment": "neutral",
+   "order_id": "OD478842891970",
+   "product_name": null,
+   "city": "New Delhi",
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A080",
+   "intent": "other",
+   "sentiment": "neutral",
+   "order_id": null,
+   "product_name": null,
+   "city": null,
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A081",
+   "intent": "late_delivery",
+   "sentiment": "neutral",
+   "order_id": "SS7-2894-QX",
+   "product_name": null,
+   "city": null,
+   "amount_inr": 409
+  },
+  {
+   "audit_id": "A082",
+   "intent": "damaged_item",
+   "sentiment": "positive",
+   "order_id": "HS1-5604-FE",
+   "product_name": "shampoo",
+   "city": "Rohtak",
+   "amount_inr": 149.99
+  },
+  {
+   "audit_id": "A083",
+   "intent": "payment_issue",
+   "sentiment": "positive",
+   "order_id": "O56877",
+   "product_name": "cotton kurta",
+   "city": null,
+   "amount_inr": 279
+  },
+  {
+   "audit_id": "A084",
+   "intent": "late_delivery",
+   "sentiment": "negative",
+   "order_id": "ORD-541276",
+   "product_name": "calculator",
+   "city": null,
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A085",
+   "intent": "refund_status",
+   "sentiment": "negative",
+   "order_id": "4368670",
+   "product_name": "Maggi noodles",
+   "city": "Kanpur",
+   "amount_inr": 840
+  },
+  {
+   "audit_id": "A086",
+   "intent": "payment_issue",
+   "sentiment": "negative",
+   "order_id": null,
+   "product_name": null,
+   "city": null,
+   "amount_inr": 279
+  },
+  {
+   "audit_id": "A087",
+   "intent": "refund_status",
+   "sentiment": "positive",
+   "order_id": "OD552787224024",
+   "product_name": "school shoes",
+   "city": null,
+   "amount_inr": 2499.4
+  },
+  {
+   "audit_id": "A088",
+   "intent": "other",
+   "sentiment": "negative",
+   "order_id": "586603",
+   "product_name": "gaming mouse",
+   "city": "Jabalpur",
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A089",
+   "intent": "wrong_item",
+   "sentiment": "negative",
+   "order_id": "NX2568549",
+   "product_name": "dumbbells",
+   "city": null,
+   "amount_inr": 1600
+  },
+  {
+   "audit_id": "A090",
+   "intent": "refund_status",
+   "sentiment": "neutral",
+   "order_id": null,
+   "product_name": "dupatta",
+   "city": "Vadodara",
+   "amount_inr": 239.75
+  },
+  {
+   "audit_id": "A091",
+   "intent": "payment_issue",
+   "sentiment": "negative",
+   "order_id": null,
+   "product_name": "chyawanprash",
+   "city": "Coimbatore",
+   "amount_inr": 59
+  },
+  {
+   "audit_id": "A092",
+   "intent": "missing_item",
+   "sentiment": "positive",
+   "order_id": null,
+   "product_name": null,
+   "city": "Gwalior",
+   "amount_inr": 219
+  },
+  {
+   "audit_id": "A093",
+   "intent": "late_delivery",
+   "sentiment": "neutral",
+   "order_id": "O13621",
+   "product_name": "cashew nuts",
+   "city": "Chennai",
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A094",
+   "intent": "payment_issue",
+   "sentiment": "neutral",
+   "order_id": "O61306",
+   "product_name": null,
+   "city": null,
+   "amount_inr": 219
+  },
+  {
+   "audit_id": "A095",
+   "intent": "wrong_item",
+   "sentiment": "negative",
+   "order_id": "ord45216",
+   "product_name": "cough syrup",
+   "city": "Indore",
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A096",
+   "intent": "refund_status",
+   "sentiment": "negative",
+   "order_id": "OD632453105074",
+   "product_name": "Tata salt",
+   "city": "Durg",
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A097",
+   "intent": "damaged_item",
+   "sentiment": "neutral",
+   "order_id": "131942131",
+   "product_name": "baby wipes",
+   "city": null,
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A098",
+   "intent": "cancel_order",
+   "sentiment": "neutral",
+   "order_id": "UN2-7817-GE",
+   "product_name": "Lenovo laptop",
+   "city": "Jabalpur",
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A099",
+   "intent": "missing_item",
+   "sentiment": "neutral",
+   "order_id": "655-6309659-8704867",
+   "product_name": "washing machine",
+   "city": "Hubli",
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A100",
+   "intent": "refund_status",
+   "sentiment": "positive",
+   "order_id": "35772691",
+   "product_name": "fast charger",
+   "city": "Davanagere",
+   "amount_inr": 929
+  },
+  {
+   "audit_id": "A101",
+   "intent": "payment_issue",
+   "sentiment": "positive",
+   "order_id": "638-4485254-5732937",
+   "product_name": "Kissan jam",
+   "city": "Delhi",
+   "amount_inr": 190
+  },
+  {
+   "audit_id": "A102",
+   "intent": "other",
+   "sentiment": "neutral",
+   "order_id": null,
+   "product_name": "bedsheet set",
+   "city": null,
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A103",
+   "intent": "damaged_item",
+   "sentiment": "positive",
+   "order_id": null,
+   "product_name": "JBL Bluetooth speaker",
+   "city": null,
+   "amount_inr": 20100
+  },
+  {
+   "audit_id": "A104",
+   "intent": "late_delivery",
+   "sentiment": "neutral",
+   "order_id": "WL1-2552-SM",
+   "product_name": "Lenovo laptop",
+   "city": null,
+   "amount_inr": null,
+   "note": "City: Akola appears only as a tracking location, not as the delivery city -> null (guideline C-1/C-2)."
+  },
+  {
+   "audit_id": "A105",
+   "intent": "other",
+   "sentiment": "neutral",
+   "order_id": "O4181",
+   "product_name": "wireless charger",
+   "city": "Chandigarh",
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A106",
+   "intent": "cancel_order",
+   "sentiment": "negative",
+   "order_id": "JP446701",
+   "product_name": null,
+   "city": null,
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A107",
+   "intent": "missing_item",
+   "sentiment": "positive",
+   "order_id": null,
+   "product_name": "maggi noodles",
+   "city": null,
+   "amount_inr": null,
+   "note": "Copied as written (lowercase in the message). First draft normalised the case; corrected per guideline \"entities copied as written\"."
+  },
+  {
+   "audit_id": "A108",
+   "intent": "other",
+   "sentiment": "negative",
+   "order_id": "435-6927761-5407469",
+   "product_name": null,
+   "city": "Bangalore",
+   "amount_inr": 949
+  },
+  {
+   "audit_id": "A109",
+   "intent": "missing_item",
+   "sentiment": "neutral",
+   "order_id": null,
+   "product_name": "aloe vera gel",
+   "city": null,
+   "amount_inr": 3300.25
+  },
+  {
+   "audit_id": "A110",
+   "intent": "damaged_item",
+   "sentiment": "positive",
+   "order_id": "ord38006",
+   "product_name": "wireless earbuds",
+   "city": "Durgapur",
+   "amount_inr": 7699.99
+  },
+  {
+   "audit_id": "A111",
+   "intent": "cancel_order",
+   "sentiment": "neutral",
+   "order_id": "1956070602",
+   "product_name": null,
+   "city": "Surat",
+   "amount_inr": 1799.99
+  },
+  {
+   "audit_id": "A112",
+   "intent": "late_delivery",
+   "sentiment": "negative",
+   "order_id": null,
+   "product_name": null,
+   "city": null,
+   "amount_inr": 899
+  },
+  {
+   "audit_id": "A113",
+   "intent": "other",
+   "sentiment": "positive",
+   "order_id": null,
+   "product_name": "Noise smartwatch",
+   "city": "Bhopal",
+   "amount_inr": 16200
+  },
+  {
+   "audit_id": "A114",
+   "intent": "missing_item",
+   "sentiment": "neutral",
+   "order_id": "6889181",
+   "product_name": "Dinner set",
+   "city": null,
+   "amount_inr": null,
+   "note": "Ambiguous: 679/- is the missing add-on's own price; per guideline A-5 the target amount is the main product's price, which is not stated -> null. Product copied as written (\"Dinner set\")."
+  },
+  {
+   "audit_id": "A115",
+   "intent": "wrong_item",
+   "sentiment": "neutral",
+   "order_id": "ord41060",
+   "product_name": null,
+   "city": null,
+   "amount_inr": 5099.5
+  },
+  {
+   "audit_id": "A116",
+   "intent": "wrong_item",
+   "sentiment": "negative",
+   "order_id": "4116931",
+   "product_name": "ring light",
+   "city": "Mumbai",
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A117",
+   "intent": "late_delivery",
+   "sentiment": "negative",
+   "order_id": "990-8448724-2258256",
+   "product_name": "Nivea cream",
+   "city": null,
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A118",
+   "intent": "missing_item",
+   "sentiment": "neutral",
+   "order_id": "ord34912",
+   "product_name": "face masks",
+   "city": "Ludhiana",
+   "amount_inr": null
+  },
+  {
+   "audit_id": "A119",
+   "intent": "late_delivery",
+   "sentiment": "negative",
+   "order_id": "583-6544452-0590870",
+   "product_name": "soft toy",
+   "city": null,
+   "amount_inr": 3199
+  },
+  {
+   "audit_id": "A120",
+   "intent": "refund_status",
+   "sentiment": "negative",
+   "order_id": "O51999",
+   "product_name": "notebook pack",
+   "city": "Mangaluru",
+   "amount_inr": 449
+  },
+  {
+   "audit_id": "A121",
+   "intent": "wrong_item",
+   "sentiment": "positive",
+   "order_id": null,
+   "product_name": null,
+   "city": "Delhi",
+   "amount_inr": null
+  }
+ ],
+ "revision_note": "After writing, 2 transcription-case slips (A107, A114 product_name) were corrected to the as-written spelling; no suggestion was changed to match expected_* for any other reason."
+}

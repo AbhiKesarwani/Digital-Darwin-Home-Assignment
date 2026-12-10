@@ -1,0 +1,124 @@
+{
+ "dataset": "Digital Darwin Section B — Hinglish/English order-complaint extraction",
+ "frozen_utc": "2026-12-10T17:00:56Z",
+ "profile": "final",
+ "splits": {
+  "train": {
+   "records": 1600,
+   "intent": {
+    "damaged_item": 200,
+    "wrong_item": 200,
+    "cancel_order": 200,
+    "payment_issue": 200,
+    "other": 200,
+    "refund_status": 200,
+    "missing_item": 200,
+    "late_delivery": 200
+   },
+   "sentiment": {
+    "negative": 955,
+    "positive": 161,
+    "neutral": 484
+   },
+   "null_rate": {
+    "order_id": 0.319,
+    "product_name": 0.35,
+    "city": 0.5,
+    "amount_inr": 0.481
+   }
+  },
+  "validation": {
+   "records": 240,
+   "intent": {
+    "payment_issue": 30,
+    "late_delivery": 30,
+    "refund_status": 30,
+    "damaged_item": 30,
+    "cancel_order": 30,
+    "wrong_item": 30,
+    "other": 30,
+    "missing_item": 30
+   },
+   "sentiment": {
+    "negative": 143,
+    "neutral": 73,
+    "positive": 24
+   },
+   "null_rate": {
+    "order_id": 0.317,
+    "product_name": 0.342,
+    "city": 0.5,
+    "amount_inr": 0.487
+   }
+  },
+  "test": {
+   "records": 240,
+   "intent": {
+    "other": 30,
+    "damaged_item": 30,
+    "missing_item": 30,
+    "cancel_order": 30,
+    "wrong_item": 30,
+    "refund_status": 30,
+    "payment_issue": 30,
+    "late_delivery": 30
+   },
+   "sentiment": {
+    "positive": 26,
+    "negative": 145,
+    "neutral": 69
+   },
+   "null_rate": {
+    "order_id": 0.317,
+    "product_name": 0.338,
+    "city": 0.504,
+    "amount_inr": 0.483
+   }
+  }
+ },
+ "sha256": {
+  "train.jsonl": "42fa81206a12aaa3c709e3c74db3188385fc81b4dd3e8b42c43dd7aaea2f4593",
+  "validation.jsonl": "9f9cc659829403a52077d9887695bcf01346c2754137cf1c884d0495dc1068b4",
+  "test.jsonl": "852175ecf13c9469fb3d2da4061def7ff375334446b5524712669f97a4489a19",
+  "metadata/train.meta.jsonl": "2a43f8a9b037d818e2b4bd2e13f80812b787b951484cc4915b229405b61a9680",
+  "metadata/validation.meta.jsonl": "581ea2d65624b62a16019314537390c6598973887d78833d0593c141fb4fa0dd",
+  "metadata/test.meta.jsonl": "d81b5001c5db4a63917083bef639a9fed53eb39fb7d5660c79cd8eadacada2cc",
+  "audit/manual_audit_sheet.csv": "f1bdd0ce60556a866c6a13c5ab0ad8fcd36993dee68cfb3d7eeab76ecb0ff73f",
+  "audit/overrides.jsonl": "12f2932ceff52e1827d242bc15afd9eba62d88decaca0482766b3f827e7132a1",
+  "audit/rejected_ids.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "audit/manual_audit_summary.json": "0e26bf99b735626810cb7f301dae0aef0636c2f971baf6493be5ab4c897a48ff",
+  "audit/human_corrections_log.json": "242a3c955b7af6146321aaa99b059d7f074204cf7cfa81e60335efe64048a741",
+  "audit/ai_suggestions.json": "0b8cccd548cc76160b8ca0a88cfd20a88e2c005cfb01d79adfa3906c1b594320",
+  "audit/validation_report.json": "452f7333dde93a6edb9efa64427667143d4b9a28bd57b8fa140ae956eb7c06e7",
+  "audit/dedup_report.json": "45ab84156d1587aae21298666aa404f9e0f2641bd89ed0d89e0b41a1b0c594f4",
+  "audit/analysis.json": "8bb182a05919e590d109007058466a7b36ee109ad26f6ca1085b517812540c93",
+  "audit/semantic_audit_automated.json": "1b9903ebcb8daa393e4da874f13c82366b56719d8512502aa0b6bde51872ca90",
+  "raw/generated.jsonl": "7450284ab5fd0525f05d6e06ca5588086fce6fb2e4cd31b4992125f6ba3def08",
+  "batches/generation_manifest.json": "fa5a01d6178321b746acdcedca619c827012e91cab1ce40a83aa0cf49be52be4"
+ },
+ "generation": "messages written directly by Claude Code (claude-sonnet-5-5); labels from seeded scenarios; see raw/generated.jsonl and batches/generation_manifest.json",
+ "human_audit": {
+  "kind": "AI-assisted human verification of a stratified 121-record sample (AI-suggested annotations shown beside the original expected labels; reviewer confirmed or edited). NOT independent human annotation from scratch, and NOT a review of all 2,080 records.",
+  "reviewer": [
+   "Abhinav Kesarwani"
+  ],
+  "review_dates": [
+   "2026-12-10"
+  ],
+  "decisions": {
+   "accept": 108,
+   "correct": 13
+  },
+  "original_label_acceptance": 0.8926,
+  "correction_rate": 0.1074,
+  "caveat": "The audit acceptance rate describes label agreement on a sample; it is not model accuracy and not an estimate of correctness for the unaudited 1,959 records."
+ },
+ "rebuild_command": "python scripts/build_splits.py --profile final --overrides data/audit/overrides.jsonl --exclude data/audit/rejected_ids.txt",
+ "verify_command": "python scripts/freeze_dataset.py --profile final --verify",
+ "known_residual_risks": [
+  "sentiment boundary ambiguity in unaudited records (see docs/HUMAN_AUDIT_REPORT.md)",
+  "two unaudited records may carry a transit-hub city: ddb-train-00872, ddb-train-01430",
+  "lexical (not semantic) deduplication",
+  "single reviewer"
+ ]
+}

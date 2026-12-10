@@ -213,15 +213,15 @@
    4
   ]
  ],
- "log_entries": 2227,
+ "log_entries": 2238,
  "log_status": {
-  "accepted": 2118,
+  "accepted": 2129,
   "rejected": 109
  },
  "scenarios_with_accepted": 2080,
  "accepted_scenarios_not_in_dataset": [],
  "dataset_records_without_accepted_log": [],
- "superseded_accepted_entries": 38,
+ "superseded_accepted_entries": 49,
  "text_matches_log": 2080,
  "generators": {
   "claude-code/claude-sonnet-5-5 (direct generation)": 2080,
@@ -233,9 +233,10 @@
   "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 6 rejected": 12,
   "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 5 rejected": 10,
   "claude-code/claude-sonnet-5-5 (direct generation); regeneration of 10 rejected": 10,
-  "claude-code/claude-sonnet-5-5 (direct generation; semantic-audit correction)": 37
+  "claude-code/claude-sonnet-5-5 (direct generation; semantic-audit correction)": 37,
+  "claude-code/claude-sonnet-5-5 (direct generation; semantic-audit correction F7 amount convention)": 11
  },
- "batches_in_log": 47,
+ "batches_in_log": 50,
  "by_split_accepted": {
   "train": 1600,
   "validation": 240,

@@ -70,3 +70,4 @@ Status values: NOT STARTED / IN PROGRESS / DONE / VERIFIED. All are NOT STARTED 
 - **AMB-08** Whether Qwen3.5-* variants actually exist/are loadable with a stable transformers release — verify in Phase 01 (do not assume).
 
 - **DS-01 (Phase 03)** Final dataset: 2,080 records (1600/240/240), balanced intents, 60/40 English/Hinglish *in the actual text*, 30–120 words, strict schema, 0 blocking validation errors, 0 exact/cross-split near duplicates, 0 scenario-family overlap, complete batch provenance. Status: met by automated checks; human review (03.19) and freeze (03.20) pending.
+- **DS-02 (Phase 03 freeze)** Final dataset = 1600/240/240 with 13 human-verified overrides, frozen by SHA-256 manifest. Status: met 2026-12-10 (see HUMAN_AUDIT_REPORT.md). Audit was AI-assisted verification of 121 records, not full human annotation.

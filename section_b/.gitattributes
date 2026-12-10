@@ -1,0 +1,2 @@
+# Keep dataset/evidence bytes identical on every OS so SHA-256 hashes in DATASET_MANIFEST.json verify after clone
+data/** -text

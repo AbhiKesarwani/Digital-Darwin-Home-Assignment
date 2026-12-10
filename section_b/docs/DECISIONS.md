@@ -108,3 +108,6 @@ As of Phase 00 the user has approved nothing beyond the PRM workflow; "C" items 
 | P-38 | P | Language-target mismatches fixed by rewriting the message (not by relabelling metadata) | the 60/40 design must be true of the text |
 | P-39 | P | F7 resolved (2026-12-10): missing accessory → amount = price of the main product/order/bundle (ANNOTATION_GUIDELINES A-5); 11 messages rewritten, labels unchanged | follows A-1 (amount at issue = product named in product_name) |
 | P-40 | P | F6/F8/F9 retained: positive-tone-with-complaint (primary intent unchanged), implicit negative sentiment, and mild phrase repetition are kept; the human audit may still challenge them | user decision 2026-12-10 |
+| P-41 | P | Final labels = original scenario labels + 13 human-verified overrides from the 121-record AI-assisted audit; no unverified change to unaudited records (candidates reported in HUMAN_AUDIT_REPORT §7) | user instruction; avoids silent edits |
+| P-42 | P | Dataset frozen 2026-12-10 with SHA-256 manifest (`data/DATASET_MANIFEST.json`); rebuild only with `--overrides data/audit/overrides.jsonl` | reproducibility; test set frozen — never tune on it |
+| P-43 | P | The audit is described as AI-assisted human verification (single reviewer, shown candidate labels), never as independent annotation or model accuracy | honesty about bias toward acceptance |

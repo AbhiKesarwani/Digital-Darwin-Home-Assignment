@@ -1,0 +1,43 @@
+{
+ "rows_in_sheet": 121,
+ "rows_reviewed": 121,
+ "rows_blank_not_reviewed": 0,
+ "decisions": {
+  "accept": 108,
+  "correct": 13
+ },
+ "error_categories": {
+  "none": 106,
+  "sentiment_wrong": 13,
+  "city_wrong": 1,
+  "amount_wrong": 1
+ },
+ "field_agreement": {
+  "intent": {
+   "agree": 121,
+   "disagree": 0
+  },
+  "sentiment": {
+   "agree": 110,
+   "disagree": 11
+  },
+  "order_id": {
+   "agree": 121,
+   "disagree": 0
+  },
+  "product_name": {
+   "agree": 121,
+   "disagree": 0
+  },
+  "city": {
+   "agree": 120,
+   "disagree": 1
+  },
+  "amount_inr": {
+   "agree": 120,
+   "disagree": 1
+  }
+ },
+ "meets_assignment_100_rows": true,
+ "problems": []
+}
