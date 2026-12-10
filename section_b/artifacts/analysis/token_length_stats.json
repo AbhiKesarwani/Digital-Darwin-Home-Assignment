@@ -1,0 +1,93 @@
+{
+ "tokenizer": "Qwen/Qwen3-1.7B@70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+ "tokenizer_source": "local copy of the pinned files",
+ "tiny_tokenizer": false,
+ "chat_template_sha256": "a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8",
+ "prompt_version": "extract-v1",
+ "prompt_sha256": "8d07c60df21b3cf8a0bfc6048648114d9c8772a27b25ca30f627c07ca3aa3763",
+ "configured_max_seq_len": 768,
+ "utc": "2026-12-10T18:34:20+00:00",
+ "note": "train + validation only (test lengths are not used for any setting)",
+ "train": {
+  "total": {
+   "n": 1600,
+   "min": 528,
+   "mean": 592.5,
+   "p50": 585,
+   "p90": 643,
+   "p95": 659,
+   "p99": 686,
+   "max": 709
+  },
+  "prompt": {
+   "n": 1600,
+   "min": 488,
+   "mean": 541.63,
+   "p50": 534,
+   "p90": 590,
+   "p95": 605,
+   "p99": 629,
+   "max": 654
+  },
+  "completion": {
+   "n": 1600,
+   "min": 38,
+   "mean": 50.86,
+   "p50": 51,
+   "p90": 59,
+   "p95": 62,
+   "p99": 67,
+   "max": 72
+  },
+  "supervised_tokens": 81378,
+  "max_seq_len": 768,
+  "n_over_max_seq_len": 0,
+  "headroom_tokens": 59,
+  "boundary_consistent_all": true,
+  "n_over_512": 1600,
+  "n_over_640": 176,
+  "n_over_768": 0,
+  "n_over_1024": 0
+ },
+ "validation": {
+  "total": {
+   "n": 240,
+   "min": 530,
+   "mean": 591.41,
+   "p50": 582,
+   "p90": 652,
+   "p95": 663,
+   "p99": 684,
+   "max": 695
+  },
+  "prompt": {
+   "n": 240,
+   "min": 489,
+   "mean": 540.68,
+   "p50": 530,
+   "p90": 598,
+   "p95": 613,
+   "p99": 633,
+   "max": 640
+  },
+  "completion": {
+   "n": 240,
+   "min": 38,
+   "mean": 50.73,
+   "p50": 50,
+   "p90": 60,
+   "p95": 63,
+   "p99": 67,
+   "max": 69
+  },
+  "supervised_tokens": 12175,
+  "max_seq_len": 768,
+  "n_over_max_seq_len": 0,
+  "headroom_tokens": 73,
+  "boundary_consistent_all": true,
+  "n_over_512": 240,
+  "n_over_640": 31,
+  "n_over_768": 0,
+  "n_over_1024": 0
+ }
+}

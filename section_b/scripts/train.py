@@ -173,7 +173,8 @@ def main(argv: list[str] | None = None) -> int:
 
     tok = load_tokenizer(cfg, a.tokenizer, a.tiny_model)
     if a.token_stats:
-        rep = {"tokenizer": a.tokenizer or f"{cfg['model']['name']}@{cfg['model']['revision']}", "tiny_tokenizer": a.tiny_model,
+        rep = {"tokenizer": f"{cfg['model']['name']}@{cfg['model']['revision']}", "tokenizer_source": "local copy of the pinned files" if a.tokenizer else "hub",
+               "tiny_tokenizer": a.tiny_model,  # local paths are never recorded (privacy)
                "chat_template_sha256": chat_template_sha256(tok), "prompt_version": PROMPT_VERSION, "prompt_sha256": prompt_sha256(),
                "configured_max_seq_len": cfg["training"]["max_seq_len"], "utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                "note": "train + validation only (test lengths are not used for any setting)"}

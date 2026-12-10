@@ -53,3 +53,4 @@ Thumbs.db
 artifacts/training_diagnostic/
 artifacts/training/**/best_adapter/*.safetensors
 artifacts/training/**/best_adapter/tokenizer.json
+!artifacts/analysis/token_length_stats.json
