@@ -29,8 +29,9 @@ flowchart TD
   G --> H[Human inspection >=100 rows]
   H --> I[Freeze + SHA-256 hashes]
   I --> J[Base model eval on test]
-  I --> K[Chat formatting + response-only masking]
-  K --> L[LoRA/QLoRA SFT fp16 on T4]
+  I --> K[Chat formatting + response-only masking\nsrc/training_data.py + collator.py]
+  J --> L
+  K --> L[LoRA SFT fp16 on T4\nscripts/train.py: gates = data hash, GPU evidence, baseline]
   L --> M[Checkpoint selection on VALIDATION]
   M --> N[Test eval, same settings as baseline]
   J --> O[Comparison + error analysis]
@@ -93,3 +94,22 @@ flowchart TD
 ```
 Modules: `src/schema.py` (strict contract, JSONL I/O), `src/text_utils.py` (grounding, amount parsing, shingles,
 heuristic language markers), `src/dataset_io.py` (config + paths). `scripts/` hold CLIs only.
+
+## 7. Fine-tuning pipeline (Phase 05 implementation)
+```mermaid
+flowchart TD
+  CFG[configs/training.yaml] --> V[validate_config]
+  V --> G{production gates\ndataset SHA-256 · Phase 01B GPU evidence ≥ micro×max_len\ncomplete baseline (same model/revision/data/prompt) · Python ≥3.11 · CUDA+fp16}
+  G -- fail --> X[refuse, exit 5]
+  G -- pass / --diagnostic bypass --> D[load train + validation only\nleakage guard vs test input hashes]
+  D --> T[training_data.build_example\nrender_prompt (extract-v1, thinking off) + target JSON + <|im_end|>\nprompt labels −100, no truncation]
+  T --> M[model_loader.load_model fp16 → attach_lora r16 α32\ntarget/count/frozen/fp32-adapter checks]
+  M --> L[plain PyTorch loop: autocast fp16 + GradScaler\ntoken-weighted grad accumulation, clip 1.0, AdamW, cosine+warmup]
+  L --> E[validation loss every eval_steps + epoch end]
+  E --> B[best_adapter/ (lowest val loss) + reload_reference]
+  L --> C[checkpoints/step-N (atomic, fingerprinted, keep 2)]
+  C -. resume .-> L
+  B --> R[reload check: fresh base + adapter reproduces logits; tokenizer identical]
+  L --> A[train_log.jsonl · loss_history.json · loss_curve.png · training_summary.json · run_metadata.json]
+```
+Module boundaries: `src/training_data.py` (examples, masking, length checks, leakage guard) · `src/collator.py` (dynamic right padding) · `src/training.py` (LoRA attach/verification, loop, eval, checkpoints, adapter export/reload, plot) · `scripts/train.py` (CLI, gates, metadata) · `src/integrity.py` (dataset hashes, shared with evaluate.py) · `src/tiny_model.py` (CPU tests/diagnostics only). Reused: `src/prompts.py`, `src/model_loader.py`, `src/schema.py`, LoRA count/frozen-base helpers from `scripts/gpu_smoke_test.py`.

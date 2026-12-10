@@ -1,6 +1,6 @@
 from src.prompts import PROMPT_VERSION, SYSTEM_PROMPT, build_messages, prompt_sha256, render_prompt, target_text
 from src.schema import INTENTS, OUTPUT_FIELDS, SENTIMENTS
-from tests.tiny_model import make_tokenizer
+from src.tiny_model import make_tokenizer
 
 
 def test_system_prompt_has_schema_and_labels():

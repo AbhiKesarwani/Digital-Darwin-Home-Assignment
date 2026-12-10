@@ -15,3 +15,5 @@ tokenizers==0.23.3
 # Phase 02 data tooling (installed + imported in the local Python 3.11.15 venv; pydantic pins pydantic-core==2.50.5 itself).
 pydantic==2.14.4
 PyYAML==6.0.4
+# Phase 05: loss-curve PNG (preinstalled on Colab; installed + imported locally on 3.11.15). Candidate pin, provisional.
+matplotlib==3.11.2

@@ -48,3 +48,8 @@ Thumbs.db
 
 # Keep small evidence logs (Phase 01+ artifacts)
 !artifacts/**/*.log
+
+# Phase 05 training: never commit weights/optimizer states; diagnostic (tiny-model) runs are local only
+artifacts/training_diagnostic/
+artifacts/training/**/best_adapter/*.safetensors
+artifacts/training/**/best_adapter/tokenizer.json

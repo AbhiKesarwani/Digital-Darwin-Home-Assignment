@@ -20,11 +20,11 @@ Status values: NOT STARTED / IN PROGRESS / DONE / VERIFIED. All are NOT STARTED 
 | R10 | README explains how data was made | ASG §B | M | README section | Methodology, generator, validation, review, limits stated | Review | NOT STARTED |
 | R11 | All datasets uploaded to GitHub (also in ZIP unless >25 MB) | ASG Submission | M | GitHub repo | Files visible in public/accessible repo | Clean clone check | NOT STARTED |
 | R12 | Works on Digital Darwin's own unseen data in same format | ASG §B | M | predict.py robustness | Handles missing `output`, extra whitespace, edge text; never crashes whole run | Tests incl. hidden-case simulation | NOT STARTED |
-| R13 | Base model (no fine-tuning) evaluated on test set **first** | ASG §B | M | `artifacts/baseline/` | Raw predictions + metrics saved, timestamped before training | Artifacts + git/Drive timestamps | NOT STARTED |
+| R13 | Base model (no fine-tuning) evaluated on test set **first** | ASG §B | M | `artifacts/baseline/` | Raw predictions + metrics saved, timestamped before training | Artifacts + git/Drive timestamps | IMPLEMENTED (Phase 04 evaluate.py + test guard; production training refuses until complete baseline artifacts exist; GPU run PENDING 04.14) |
 | R14 | Model ∈ allowed list; ≤4B only with 4-bit QLoRA | ASG §B | M | model decision (Phase 01) | Selected model on list; quantization rule respected | Config review | IN PROGRESS (candidate Qwen3-1.7B/0.6B both allowed; licences verified; not user-approved) |
-| R15 | Fine-tune with LoRA/QLoRA on free Colab/Kaggle T4 | ASG §B | M | train script, notebook, logs | Training actually ran on T4; evidence of GPU in logs | Logged `nvidia-smi` + trainer log | IN PROGRESS (Phase 01 smoke script + notebook IMPLEMENTED; T4 run PENDING) |
-| R16 | fp16 on T4, not bf16 | ASG §B | M | training config | `fp16=True`, `bf16=False`; logged | Config + log | NOT STARTED |
-| R17 | Loss curve saved | ASG §B | M | `artifacts/.../loss_curve.png` + raw log | Plot from actual trainer_state log | File inspection | NOT STARTED |
+| R15 | Fine-tune with LoRA/QLoRA on free Colab/Kaggle T4 | ASG §B | M | train script, notebook, logs | Training actually ran on T4; evidence of GPU in logs | Logged `nvidia-smi` + trainer log | IN PROGRESS (Phase 05 LoRA pipeline `scripts/train.py` IMPLEMENTED + CPU-tested; T4 run PENDING Phase 06) |
+| R16 | fp16 on T4, not bf16 | ASG §B | M | training config | `fp16=True`, `bf16=False`; logged | Config + log | IMPLEMENTED (configs/training.yaml fp16 autocast + GradScaler, bf16 rejected by config validation; GPU evidence PENDING Phase 06) |
+| R17 | Loss curve saved | ASG §B | M | `artifacts/.../loss_curve.png` + raw log | Plot from actual trainer_state log | File inspection | IMPLEMENTED (loss_curve.png from logged per-step/validation history; real curve PENDING Phase 06) |
 | R18 | Fine-tuned model or LoRA adapter on Hugging Face; link sent | ASG §B/Submission | M | HF repo | Repo public/accessible; loadable | Load via predict.py from HF id | NOT STARTED |
 | R19 | CLI `python predict.py --model-dir X --input I --output O` | ASG §B | M | `predict.py` | Exact flags; exit 0 on success | CLI integration test | NOT STARTED |
 | R20 | `--model-dir` accepts local folder or HF repo (incl. adapter) | ASG §B | M | `predict.py` | Both work | Tested both (local + HF) | NOT STARTED |
@@ -53,8 +53,8 @@ Status values: NOT STARTED / IN PROGRESS / DONE / VERIFIED. All are NOT STARTED 
 | R43 | Hugging Face link to fine-tuned model | ASG Submission | M | HF repo | Accessible | Browser/`from_pretrained` | NOT STARTED |
 | R44 | Deadline 12 Dec 2026 22:00 IST (whole assignment) | ASG | M | — | Email sent before deadline | — | AT RISK (see RISK RK-21) |
 | R45 | Single email, subject "Home Assignment - Your Name", to the thread / priyam.yadav@digitaldarwin.ai | ASG Submission | M | email | Includes ZIP, Section C docx, GitHub, HF links | Manual (user) | NOT STARTED |
-| R46 | Required metrics also: schema validity, per-field acc, intent/sentiment macro F1, hallucination rate, EN vs HI split, confusion matrices | PRM | O | `evaluation/` | Computed from raw preds | Tests | NOT STARTED |
-| R47 | Raw model output kept separate from any repaired output; repaired outputs not counted as valid JSON | PRM | O (policy) | evaluate/predict | Two metrics views | Tests | NOT STARTED |
+| R46 | Required metrics also: schema validity, per-field acc, intent/sentiment macro F1, hallucination rate, EN vs HI split, confusion matrices | PRM | O | `evaluation/` | Computed from raw preds | Tests | IMPLEMENTED (Phase 04 evaluation/metrics.py; tested) |
+| R47 | Raw model output kept separate from any repaired output; repaired outputs not counted as valid JSON | PRM | O (policy) | evaluate/predict | Two metrics views | Tests | IMPLEMENTED (strict vs recovered views; tested) |
 | R48 | Dataset fingerprints/hashes, scenario-family split isolation, dedup/leakage checks | PRM | O | `data/audit/` | Reports with zero cross-split leakage | Scripts | NOT STARTED |
 
 **Mandatory count:** R01–R45 = 45 requirements (44 ASG-explicit M, 1 M\* [R23]). R46–R48 are PRM-added optional/policy. Phase 00 status: 1 DONE (R38 draft), 1 AT RISK (R44), the rest NOT STARTED.
@@ -71,3 +71,6 @@ Status values: NOT STARTED / IN PROGRESS / DONE / VERIFIED. All are NOT STARTED 
 
 - **DS-01 (Phase 03)** Final dataset: 2,080 records (1600/240/240), balanced intents, 60/40 English/Hinglish *in the actual text*, 30–120 words, strict schema, 0 blocking validation errors, 0 exact/cross-split near duplicates, 0 scenario-family overlap, complete batch provenance. Status: met by automated checks; human review (03.19) and freeze (03.20) pending.
 - **DS-02 (Phase 03 freeze)** Final dataset = 1600/240/240 with 13 human-verified overrides, frozen by SHA-256 manifest. Status: met 2026-12-10 (see HUMAN_AUDIT_REPORT.md). Audit was AI-assisted verification of 121 records, not full human annotation.
+
+### Phase 05 traceability (2026-12-10)
+R15/R16/R17 → `src/training.py`, `src/training_data.py`, `src/collator.py`, `scripts/train.py`, `configs/training.yaml`; tests `tests/test_training*.py`, `tests/test_train_cli.py`. R13 ordering (baseline before fine-tuning) is enforced by the production baseline gate in `scripts/train.py`. Test split never used for training/selection: config validation + `prepare_split` refusal + leakage guard (tested). Nothing GPU-verified yet.

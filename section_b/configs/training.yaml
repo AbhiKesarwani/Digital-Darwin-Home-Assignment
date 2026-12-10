@@ -1,0 +1,59 @@
+# LoRA fine-tuning of Qwen3-1.7B (Phase 05 pipeline; real run = Phase 06 on a Colab T4).
+# ALL VALUES ARE PROVISIONAL engineering choices, not GPU-verified settings (DECISIONS P-08, P-52..P-56).
+run_name: qwen3-1.7b-lora-r16
+model:
+  name: Qwen/Qwen3-1.7B
+  revision: 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e   # pinned (MODEL_SELECTION.md)
+  dtype: float16             # base weights fp16 on T4; LoRA weights stay fp32 (PEFT default)
+  device: auto
+data:
+  profile: final
+  train_split: train         # the ONLY split used for gradient updates
+  validation_split: validation  # validation loss + checkpoint selection; test is never read for training/selection
+prompt:
+  enable_thinking: false     # identical to configs/baseline.yaml / src/prompts.py extract-v1
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  bias: none
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+training:
+  epochs: 3
+  max_steps: null            # null = epochs decide; set only for diagnostics
+  micro_batch_size: 2        # memory fallback: 1 (with gradient_accumulation_steps 16 keeps effective batch 16)
+  gradient_accumulation_steps: 8
+  learning_rate: 2.0e-4
+  weight_decay: 0.0
+  adam_betas: [0.9, 0.999]
+  adam_eps: 1.0e-8
+  optimizer: adamw
+  scheduler: cosine
+  warmup_ratio: 0.05
+  max_grad_norm: 1.0
+  # Measured with the pinned Qwen3 tokenizer + extract-v1 prompt (artifacts/analysis/token_length_stats.json):
+  # train 528-709 tokens (p99 686), validation 530-695 -> 512 would truncate EVERY example. 768 = max + 59 headroom.
+  max_seq_len: 768
+  seed: 42
+  fp16: true                 # torch.autocast(fp16) + GradScaler; bf16 never used (T4)
+  gradient_checkpointing: false  # memory fallback
+logging_steps: 10
+evaluation:
+  eval_steps: 25             # 100 optimizer steps / epoch at 1600 rows, micro 2 x accum 8
+  eval_each_epoch: true
+  eval_batch_size: 8
+  early_stopping_patience: null   # disabled by default
+  early_stopping_min_delta: 0.0
+  reload_logit_tolerance: 0.05    # fp16 autocast on GPU; tests use 1e-4 on CPU fp32
+checkpointing:
+  save_steps: 25
+  save_total_limit: 2        # resumable checkpoints kept (best adapter is kept separately)
+safety:
+  max_consecutive_skipped_steps: 10
+  max_nonfinite_losses: 5
+gates:                       # production training refuses to start unless ALL pass (scripts/train.py)
+  gpu_smoke_test_json: null  # set to artifacts/phase01/runs/<run>/smoke_test.json after the Phase 01B T4 run
+  baseline_dir: artifacts/baseline
+  required_baseline_splits: [validation, test]
+  min_python: "3.11"
+output_dir: artifacts/training

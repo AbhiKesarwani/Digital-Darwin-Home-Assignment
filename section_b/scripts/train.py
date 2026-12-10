@@ -1,0 +1,267 @@
+"""LoRA fine-tuning CLI (Phase 05 pipeline; the real run is Phase 06 on a Colab T4).
+
+  python scripts/train.py --config configs/training.yaml --check-config          # config + data + gates report, no model
+  python scripts/train.py --config configs/training.yaml --token-stats [--tokenizer DIR]   # real token-length analysis
+  python scripts/train.py --config configs/training.yaml --gpu-evidence PATH      # PRODUCTION (refuses unless every gate passes)
+  python scripts/train.py --config configs/training.yaml --resume                 # continue from the latest checkpoint
+  python scripts/train.py --config configs/training.yaml --diagnostic --tiny-model --max-steps 4   # local CPU pipeline check
+
+Production gates: frozen dataset hashes; Phase 01B GPU smoke-test evidence for the same model+revision; genuine,
+complete baseline evaluation for the same model/revision/dataset/prompt; Python >= min_python; CUDA + fp16.
+--diagnostic bypasses the evidence gates, writes to artifacts/training_diagnostic/ and is labelled non-production.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import platform
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from src.dataset_io import load_profile, load_yaml  # noqa: E402
+from src.integrity import load_manifest, split_sha256, verify_dataset  # noqa: E402
+from src.model_loader import chat_template_sha256, library_versions  # noqa: E402
+from src.prompts import PROMPT_VERSION, prompt_sha256  # noqa: E402
+from src.schema import load_jsonl_strict  # noqa: E402
+from src.training import TrainingAbort, attach_lora, config_fingerprint, total_steps, train, validate_config  # noqa: E402
+from src.training_data import assert_no_overlap, length_report, prepare_split  # noqa: E402
+
+DIAG_DIR = "artifacts/training_diagnostic"
+
+
+def _abs(p: str | Path) -> Path:
+    p = Path(p)
+    return p if p.is_absolute() else ROOT / p
+
+
+def check_gpu_evidence(cfg: dict) -> list[str]:
+    path = cfg["gates"].get("gpu_smoke_test_json")
+    if not path:
+        return ["gates.gpu_smoke_test_json is not set (Phase 01B T4 smoke test not yet run/recorded)"]
+    p = _abs(path)
+    if not p.exists():
+        return [f"GPU smoke-test evidence not found: {p}"]
+    st = json.loads(p.read_text(encoding="utf-8"))
+    a, comp = st.get("args", {}), st.get("compliance", {})
+    errs = []
+    if a.get("debug_cpu_tiny"):
+        errs.append("smoke test was a --debug-cpu-tiny run (not GPU evidence)")
+    if a.get("model_id") != cfg["model"]["name"] or a.get("revision") != cfg["model"]["revision"]:
+        errs.append(f"smoke test model {a.get('model_id')}@{a.get('revision')} != training model")
+    if comp.get("technical_gpu_feasibility_natural_length") is not True:
+        errs.append("smoke test did not establish technical GPU feasibility")
+    if (comp.get("checks") or {}).get("fp16_only_no_bf16") is not True:
+        errs.append("smoke test did not confirm the fp16-only recipe")
+    t = cfg["training"]
+    if (a.get("max_len") or 0) < t["max_seq_len"] or (a.get("micro_batch") or 0) < t["micro_batch_size"]:
+        errs.append(f"smoke test worst case ({a.get('micro_batch')} x {a.get('max_len')}) does not cover training "
+                    f"({t['micro_batch_size']} x {t['max_seq_len']}); re-run it with --max-len/--micro-batch")
+    if bool(a.get("grad_ckpt")) and not t["gradient_checkpointing"]:
+        errs.append("smoke test used gradient checkpointing but training does not")
+    if (comp.get("checks") or {}).get("max_len_config_training_ok") is not True:
+        errs.append("smoke test did not pass the worst-case (max_len) training check")
+    return errs
+
+
+def check_baseline_evidence(cfg: dict, data_root: Path) -> list[str]:
+    """Genuine, complete baseline runs for the same model/revision, dataset hashes and inference prompt."""
+    errs = []
+    base = _abs(cfg["gates"]["baseline_dir"])
+    man = load_manifest(data_root)
+    for split in cfg["gates"]["required_baseline_splits"]:
+        d = base / split
+        mp, fp = d / "metrics.json", d / "run_fingerprint.json"
+        if not (mp.exists() and fp.exists()):
+            errs.append(f"baseline {split}: metrics.json/run_fingerprint.json missing in {d}")
+            continue
+        m, f = json.loads(mp.read_text(encoding="utf-8")), json.loads(fp.read_text(encoding="utf-8"))
+        n_expected = man.get("splits", {}).get(split, {}).get("records")
+        checks = {
+            "complete (not --limit)": m.get("partial_run") is False and m.get("n_records") == n_expected,
+            "same model": f.get("model_name") == cfg["model"]["name"] and f.get("model_revision") == cfg["model"]["revision"],
+            "no adapter (true baseline)": f.get("adapter_dir") in (None, ""),
+            "same dataset hash": f.get("split_sha256") == split_sha256(data_root, split),
+            "same prompt": f.get("prompt_version") == PROMPT_VERSION and f.get("prompt_sha256") == prompt_sha256(),
+            "same thinking mode": (f.get("generation") or {}).get("enable_thinking") == cfg["prompt"]["enable_thinking"],
+            "raw predictions present": (d / "raw_predictions.jsonl").exists(),
+        }
+        errs += [f"baseline {split}: {k} check failed" for k, ok in checks.items() if not ok]
+    return errs
+
+
+def check_runtime(cfg: dict) -> list[str]:
+    import torch
+    errs = []
+    need = tuple(int(x) for x in str(cfg["gates"]["min_python"]).split("."))
+    if sys.version_info[: len(need)] < need:
+        errs.append(f"Python {platform.python_version()} < {cfg['gates']['min_python']}")
+    if not torch.cuda.is_available():
+        errs.append("CUDA not available (production training needs a GPU)")
+    if not cfg["training"]["fp16"] or cfg["model"]["dtype"] != "float16":
+        errs.append("production training must use fp16 (training.fp16=true, model.dtype=float16)")
+    return errs
+
+
+def production_gates(cfg: dict, data_root: Path) -> dict:
+    g = {"dataset": [f"hash mismatch: {x}" for x in verify_dataset(data_root)], "gpu_evidence": check_gpu_evidence(cfg),
+         "baseline_evidence": check_baseline_evidence(cfg, data_root), "runtime": check_runtime(cfg)}
+    g["passed"] = not any(g[k] for k in ("dataset", "gpu_evidence", "baseline_evidence", "runtime"))
+    return g
+
+
+def load_tokenizer(cfg: dict, override: str | None, tiny: bool):
+    if tiny:
+        from src.tiny_model import make_tokenizer
+        return make_tokenizer()
+    from transformers import AutoTokenizer
+    return AutoTokenizer.from_pretrained(override or cfg["model"]["name"], revision=None if override else cfg["model"]["revision"])
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--config", required=True)
+    ap.add_argument("--check-config", action="store_true")
+    ap.add_argument("--token-stats", action="store_true")
+    ap.add_argument("--tokenizer", help="local tokenizer dir (token stats only)")
+    ap.add_argument("--resume", action="store_true")
+    ap.add_argument("--diagnostic", action="store_true", help="bypass evidence gates; NON-PRODUCTION; separate output dir")
+    ap.add_argument("--tiny-model", action="store_true", help="diagnostic only: tiny random CPU model + char tokenizer")
+    ap.add_argument("--max-steps", type=int, help="diagnostic only")
+    ap.add_argument("--limit-train", type=int, help="diagnostic only")
+    ap.add_argument("--limit-val", type=int, help="diagnostic only")
+    ap.add_argument("--output-dir")
+    ap.add_argument("--data-root")
+    ap.add_argument("--gpu-evidence", help="path to the Phase 01B smoke_test.json (overrides gates.gpu_smoke_test_json)")
+    a = ap.parse_args(argv)
+    cfg = load_yaml(_abs(a.config))
+    if a.gpu_evidence:
+        cfg["gates"]["gpu_smoke_test_json"] = a.gpu_evidence
+    if (a.tiny_model or a.max_steps or a.limit_train or a.limit_val) and not (a.diagnostic or a.token_stats or a.check_config):
+        print("REFUSING: --tiny-model/--max-steps/--limit-* are diagnostic-only (add --diagnostic)", file=sys.stderr)
+        return 2
+    if a.max_steps:
+        cfg["training"]["max_steps"] = a.max_steps
+    if a.tiny_model:
+        cfg["model"]["dtype"], cfg["training"]["fp16"] = "float32", False
+        cfg["training"]["max_seq_len"] = 4096  # char-level tiny tokenizer: ~4x more tokens than Qwen's BPE
+        cfg["evaluation"]["reload_logit_tolerance"] = 1e-4  # CPU fp32
+    errs = validate_config(cfg)
+    if errs:
+        print("INVALID CONFIG:\n  " + "\n  ".join(errs), file=sys.stderr)
+        return 2
+    _, _, _, layout = load_profile(cfg["data"]["profile"], a.data_root)
+    bad = verify_dataset(layout.root)
+    if bad:
+        print(f"REFUSING: frozen dataset hash mismatch: {bad}", file=sys.stderr)
+        return 3
+    train_recs = load_jsonl_strict(layout.split_file("train"))
+    val_recs = load_jsonl_strict(layout.split_file("validation"))
+    test_inputs = [r["input"] for r in load_jsonl_strict(layout.split_file("test"))]  # inputs only: leakage guard
+    leak = assert_no_overlap(train_recs, val_recs, test_inputs)
+    del test_inputs
+
+    if a.check_config:
+        g = production_gates(cfg, layout.root)
+        print(json.dumps({"config_valid": True, "dataset_hashes_ok": True, "leakage_check": leak,
+                          "n_train": len(train_recs), "n_validation": len(val_recs),
+                          "total_optimizer_steps": total_steps(cfg, len(train_recs)), "production_gates": g}, indent=1))
+        return 0
+
+    tok = load_tokenizer(cfg, a.tokenizer, a.tiny_model)
+    if a.token_stats:
+        rep = {"tokenizer": a.tokenizer or f"{cfg['model']['name']}@{cfg['model']['revision']}", "tiny_tokenizer": a.tiny_model,
+               "chat_template_sha256": chat_template_sha256(tok), "prompt_version": PROMPT_VERSION, "prompt_sha256": prompt_sha256(),
+               "configured_max_seq_len": cfg["training"]["max_seq_len"], "utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+               "note": "train + validation only (test lengths are not used for any setting)"}
+        for split, recs in (("train", train_recs), ("validation", val_recs)):
+            exs, _ = prepare_split(tok, recs, 10**6, split, cfg["prompt"]["enable_thinking"])
+            r = length_report(exs, cfg["training"]["max_seq_len"])
+            r["boundary_consistent_all"] = all(e.boundary_consistent for e in exs)
+            for lim in (512, 640, 768, 1024):
+                r[f"n_over_{lim}"] = sum(e.length > lim for e in exs)
+            rep[split] = r
+        out = _abs("artifacts/analysis/token_length_stats.json")
+        if a.tiny_model:
+            out = _abs(DIAG_DIR) / "token_length_stats.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(rep, indent=1), encoding="utf-8")
+        print(json.dumps({s: {k: rep[s][k] for k in ("total", "n_over_max_seq_len", "headroom_tokens")} for s in ("train", "validation")}))
+        print(f"wrote {out}")
+        return 0 if all(rep[s]["n_over_max_seq_len"] == 0 for s in ("train", "validation")) else 4
+
+    # ------------------------------------------------------------------ gates
+    if a.diagnostic:
+        gates = {"bypassed": True, "reason": "--diagnostic (NON-PRODUCTION run, never evidence of training results)"}
+        out_dir = _abs(a.output_dir or DIAG_DIR) / cfg["run_name"]
+        if _abs(cfg["output_dir"]) in out_dir.parents or out_dir == _abs(cfg["output_dir"]):
+            print("REFUSING: diagnostic runs may not write into the production output dir", file=sys.stderr)
+            return 2
+        if a.limit_train:
+            train_recs = train_recs[: a.limit_train]
+        if a.limit_val:
+            val_recs = val_recs[: a.limit_val]
+    else:
+        gates = production_gates(cfg, layout.root)
+        if not gates["passed"]:
+            print("REFUSING production training; failed gates:\n" + json.dumps(gates, indent=1), file=sys.stderr)
+            return 5
+        out_dir = _abs(a.output_dir or cfg["output_dir"]) / cfg["run_name"]
+
+    import torch
+    from src.model_loader import resolve_device
+    device = "cpu" if a.tiny_model else resolve_device(cfg["model"].get("device", "auto"))
+    ms = cfg["training"]["max_seq_len"]
+    train_ex, train_rep = prepare_split(tok, train_recs, ms, "train", cfg["prompt"]["enable_thinking"])
+    val_ex, val_rep = prepare_split(tok, val_recs, ms, "validation", cfg["prompt"]["enable_thinking"])
+
+    def base_factory():
+        if a.tiny_model:
+            from src.tiny_model import make_model
+            return make_model(tok, seed=cfg["training"]["seed"])
+        from src.model_loader import load_model
+        m = cfg["model"]
+        lm = load_model(m["name"], m["revision"], m["dtype"], device)
+        return lm.model
+
+    torch.manual_seed(cfg["training"]["seed"])
+    base = base_factory()
+    resolved = getattr(base.config, "_commit_hash", None)
+    if not a.tiny_model and resolved and resolved != cfg["model"]["revision"]:
+        print(f"REFUSING: loaded revision {resolved} != pinned {cfg['model']['revision']}", file=sys.stderr)
+        return 6
+    model, lora = attach_lora(base, cfg)
+    model.to(device)
+    fp = config_fingerprint(cfg, {"train_sha256": split_sha256(layout.root, "train"),
+                                  "validation_sha256": split_sha256(layout.root, "validation"),
+                                  "prompt_version": PROMPT_VERSION, "prompt_sha256": prompt_sha256(),
+                                  "chat_template_sha256": chat_template_sha256(tok), "vocab_size": len(tok),
+                                  "n_train": len(train_ex), "n_validation": len(val_ex),
+                                  "mode": "diagnostic" if a.diagnostic else "production", "tiny_model": a.tiny_model})
+    out_dir.mkdir(parents=True, exist_ok=True)
+    meta = {"mode": "DIAGNOSTIC (non-production)" if a.diagnostic else "production", "utc_start": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "config": cfg, "fingerprint": fp, "gates": gates, "leakage_check": leak, "token_lengths": {"train": train_rep, "validation": val_rep},
+            "lora": lora["report"], "resolved_model_commit": resolved, "device": device,
+            "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None, "python": platform.python_version(),
+            "platform": platform.platform(), "libraries": library_versions(), "cli": vars(a)}
+    (out_dir / "run_metadata.json").write_text(json.dumps(meta, indent=1, default=str), encoding="utf-8")
+    (out_dir / "trainable_parameters.json").write_text(json.dumps(lora["report"], indent=1, default=str), encoding="utf-8")
+    try:
+        summary = train(cfg, model, tok, train_ex, val_ex, out_dir, fingerprint=fp, device=device, resume=a.resume,
+                        base_factory=base_factory)
+    except TrainingAbort as e:
+        print(f"TRAINING ABORTED: {e}", file=sys.stderr)
+        return 7
+    summary["mode"] = meta["mode"]
+    (out_dir / "training_summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
+    print(json.dumps({k: summary.get(k) for k in ("mode", "global_step", "best_step", "best_val_loss", "skipped_steps",
+                                                   "finished", "early_stopped", "adapter_reload_check")}, default=str))
+    ok = summary.get("adapter_reload_check", {}).get("ok", False)
+    return 0 if ok else 8
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

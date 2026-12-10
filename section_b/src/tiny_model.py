@@ -1,4 +1,6 @@
-"""Offline tiny tokenizer + random tiny Qwen3 model for CPU tests (nothing is downloaded)."""
+"""Offline tiny char-level tokenizer + random tiny Qwen3 model: CPU tests and --diagnostic runs only (nothing downloaded).
+
+NEVER evidence of real-model behaviour."""
 from __future__ import annotations
 
 import string

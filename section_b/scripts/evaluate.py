@@ -20,22 +20,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from evaluation.metrics import compute_metrics  # noqa: E402
-from src.dataset_io import load_profile, load_yaml, sha256_file  # noqa: E402
+from src.dataset_io import load_profile, load_yaml  # noqa: E402
+from src.integrity import verify_dataset  # noqa: E402,F401  (re-exported for tests/CLI)
 from src.generation import GenerationResult, InferenceItem, items_from_records  # noqa: E402
 from src.parsing import parse_response, recover_json  # noqa: E402
 from src.prompts import PROMPT_VERSION, prompt_sha256  # noqa: E402
 from src.schema import load_jsonl_strict  # noqa: E402
 
 GenerateFn = Callable[[Sequence[InferenceItem], Callable[[list[GenerationResult]], None]], list[GenerationResult]]
-
-
-def verify_dataset(root: Path) -> list[str]:
-    """Return the list of files whose SHA-256 differs from data/DATASET_MANIFEST.json (empty = frozen data intact)."""
-    mp = root / "DATASET_MANIFEST.json"
-    if not mp.exists():
-        return ["DATASET_MANIFEST.json (missing)"]
-    m = json.loads(mp.read_text(encoding="utf-8"))
-    return [k for k, h in m["sha256"].items() if not (root / k).exists() or sha256_file(root / k) != h]
 
 
 def git_commit() -> str | None:

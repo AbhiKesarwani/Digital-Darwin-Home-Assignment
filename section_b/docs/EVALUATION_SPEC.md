@@ -69,7 +69,8 @@ Code: `evaluation/metrics.py` (formulas in its module docstring), `src/parsing.p
 
 ### Colab commands (task 04.12)
 ```
-!git clone https://github.com/AbhiKesarwani/Digital-Darwin-Home-Assignment.git && cd Digital-Darwin-Home-Assignment/section_b
+!git clone https://github.com/AbhiKesarwani/Digital-Darwin-Home-Assignment.git
+%cd Digital-Darwin-Home-Assignment/section_b
 !pip install -q -r requirements.txt            # candidate pins are provisional; record `pip freeze` in the notebook output
 !python scripts/evaluate.py --config configs/baseline.yaml --check-only        # dataset hashes + prompt hash
 !python scripts/evaluate.py --config configs/baseline.yaml --split validation --limit 16   # tiny smoke run

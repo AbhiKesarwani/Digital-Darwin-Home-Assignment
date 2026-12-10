@@ -276,3 +276,50 @@ Never compress by skipping baseline-first, manual inspection, or frozen-test dis
 | 04.15 | Baseline results verification | PENDING | needs 04.14 |
 
 **Phase 04 closure hardening (2026-12-10, after user approval of local implementation):** (1) malformed predictions: FN for gold non-null fields, never FP, always in denominator — tested; (2) `run_fingerprint.json` per split dir (model name/revision, adapter, dtype, device, prompt version+SHA-256, split SHA-256, batch size, max_new_tokens, do_sample, enable_thinking): resume and `--rescore` refuse on any difference or on raw predictions without a fingerprint; (3) `generation_diagnostics` in metrics.json (EOS vs truncation counts/rates, truncated-but-valid, EOS-but-invalid, new-token mean/max); (4) `batch_size=8` and `max_new_tokens=128` remain provisional until validated on Colab; (5) dependency graph corrected: Phase 05 development depends only on 01 + frozen dataset (runs of 06 need both 04.14 baseline and 05). **Still PENDING/DEFERRED:** 01.10–01.15 (Phase 01B/01C), 04.14, 04.15. No Phase 05 work started.
+
+### Phase 05 tracker — LoRA fine-tuning pipeline (started 2026-12-10)
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| 05.01 | Review requirements and existing architecture | IMPLEMENTED | reused prompts, model_loader, schema, smoke-test LoRA helpers |
+| 05.02 | Verify frozen dataset integrity | VERIFIED | `train.py --check-config`: 18 hashes OK; leakage guard 0/0/0/0; tamper ⇒ exit 3 (tested) |
+| 05.03 | Configurable training parameters | IMPLEMENTED | `configs/training.yaml` + `validate_config` (tested); all values provisional |
+| 05.04 | Training dataset preparation | VERIFIED (local) | `src/training_data.py`; real Qwen3 tokenizer: 1600 + 240 examples, 0 problems at max_seq_len 768 |
+| 05.05 | Chat templating + response-only masking | VERIFIED (local) | tests on tiny tokenizer + real-tokenizer boundary check (all 1,840 examples boundary-consistent) |
+| 05.06 | Dynamic padding and collation | VERIFIED (local) | `src/collator.py` (tested) |
+| 05.07 | LoRA configuration and adapter initialization | IMPLEMENTED | counts/init/frozen/fp32 verified on tiny model; real Qwen3-1.7B PENDING GPU |
+| 05.08 | FP16 training pipeline | IMPLEMENTED | autocast+GradScaler path NOT exercisable on CPU; PENDING GPU |
+| 05.09 | Validation and best-checkpoint selection | VERIFIED (local) | lowest validation loss; early stopping optional, disabled |
+| 05.10 | Checkpoint persistence and safe resumability | VERIFIED (local) | crash/resume reproduces uninterrupted run exactly (tiny model); fingerprint refusal tested |
+| 05.11 | Training diagnostics and loss curves | VERIFIED (local) | train_log, loss_history, loss_curve.png, throughput; peak GPU memory only on GPU |
+| 05.12 | Adapter export and reload verification | VERIFIED (local) | fresh base + adapter reproduces logits (diff 0.0 on CPU), tokenizer identical |
+| 05.13 | Training CLI and execution safeguards | VERIFIED (local) | production gates refuse on this machine (no GPU evidence, no baseline, no CUDA); diagnostic separated |
+| 05.14 | Local unit and integration tests | VERIFIED | pytest 177 passed, ruff F,E9 clean |
+| 05.15 | Colab execution commands | IMPLEMENTED | below + README |
+| 05.16 | Documentation and traceability | IMPLEMENTED | |
+| 05.17 | Actual GPU training | DEFERRED | Phase 06; needs 01B evidence + baseline 04.14 |
+
+**Key measured fact (2026-12-10, real pinned Qwen3 tokenizer, `artifacts/analysis/token_length_stats.json`):** with the extract-v1 prompt every example is 528–709 tokens (train p99 686; validation 530–695); completion 38–72 tokens. max_seq_len 512 would truncate 100 % of examples ⇒ provisional max_seq_len **768** (DECISIONS P-53). The Phase 01 smoke test must therefore be (re-)run at `--max-len 768`.
+
+#### Phase 05 Colab commands
+```
+# 0. setup (same for every Colab session)
+!git clone https://github.com/AbhiKesarwani/Digital-Darwin-Home-Assignment.git
+%cd Digital-Darwin-Home-Assignment/section_b
+!pip install -q -r requirements.txt          # provisional pins; record `pip freeze`
+from google.colab import drive; drive.mount('/content/drive')
+# 1. config + data + leakage + gate report (no model)
+!python scripts/train.py --config configs/training.yaml --check-config
+!python scripts/train.py --config configs/training.yaml --token-stats          # real tokenizer; must report n_over_max_seq_len 0
+# 2. Phase 01B GPU evidence at the TRAINING shape (micro-batch 2 x 768)
+!python scripts/gpu_smoke_test.py --model-id Qwen/Qwen3-1.7B --revision 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e --out-dir artifacts/phase01 --max-len 768 --micro-batch 2
+#    if it OOMs: --micro-batch 1 (and set training.micro_batch_size 1, gradient_accumulation_steps 16), or --grad-ckpt
+# 3. baseline FIRST (Phase 04): validation, then test once
+!python scripts/evaluate.py --config configs/baseline.yaml --split validation
+!python scripts/evaluate.py --config configs/baseline.yaml --split test --confirm-test
+# 4. production training (Phase 06) -> refuses unless every gate passes
+!python scripts/train.py --config configs/training.yaml --gpu-evidence artifacts/phase01/runs/<RUN>/smoke_test.json --output-dir /content/drive/MyDrive/dd_sectionb/training
+# 5. after a disconnect: same command + --resume (refuses if config/data/prompt/tokenizer fingerprint changed)
+!python scripts/train.py --config configs/training.yaml --gpu-evidence artifacts/phase01/runs/<RUN>/smoke_test.json --output-dir /content/drive/MyDrive/dd_sectionb/training --resume
+```
+Outputs (`<output-dir>/qwen3-1.7b-lora-r16/`): `run_metadata.json`, `trainable_parameters.json`, `schedule.json`, `train_log.jsonl`, `loss_history.json` (train/val/lr), `loss_curve.png`, `training_summary.json` (duration, throughput, peak GPU memory, reload check), `best_adapter/` (adapter + tokenizer + metadata), `checkpoints/step-N/` (resume only; never committed). Copy everything except weights/checkpoints into `artifacts/training/` in the repo; publish `best_adapter` to Hugging Face (Phase 11).
+Still PENDING/DEFERRED: 01.10–01.15, 04.14, 04.15, 05.17. No training run has happened.

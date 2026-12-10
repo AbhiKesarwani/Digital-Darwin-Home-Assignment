@@ -55,5 +55,5 @@ def render_prompt(tokenizer: Any, text: str, enable_thinking: bool = False) -> s
 
 
 def target_text(output: dict) -> str:
-    """Canonical assistant completion for fine-tuning (compact JSON, fixed key order). Used by Phase 05."""
+    """Canonical assistant completion for fine-tuning: json.dumps default separators, fixed six-key order, UTF-8 kept."""
     return json.dumps({k: output[k] for k in OUTPUT_FIELDS}, ensure_ascii=False)

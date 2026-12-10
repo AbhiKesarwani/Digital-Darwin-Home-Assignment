@@ -8,7 +8,7 @@ pytest.importorskip("transformers")
 from src.generation import InferenceItem, generate, items_from_records  # noqa: E402
 from src.model_loader import LoadedModel  # noqa: E402
 from src.prompts import render_prompt  # noqa: E402
-from tests.tiny_model import make_model, make_tokenizer  # noqa: E402
+from src.tiny_model import make_model, make_tokenizer  # noqa: E402
 
 
 @pytest.fixture(scope="module")

@@ -37,3 +37,27 @@ Launch: double-click `data/audit/review_ui.html` (Chrome/Edge/Firefox; offline).
 
 ## Evaluation (Phase 04 — infrastructure only; no baseline result yet)
 `python scripts/evaluate.py --config configs/baseline.yaml --check-only` verifies the frozen dataset hashes. The real baseline needs a GPU (Colab T4): see the Colab commands in `docs/EVALUATION_SPEC.md` §10. Code: `src/prompts.py`, `src/parsing.py`, `src/model_loader.py`, `src/generation.py`, `evaluation/metrics.py`, `scripts/evaluate.py`. Strict scoring is the headline; normalized/recovered views are secondary. Test split requires `--confirm-test`. Results will appear under `artifacts/baseline/` after the Colab run; none are claimed here.
+
+## Fine-tuning (Phase 05 — pipeline only; no training has been run)
+`python scripts/train.py --config configs/training.yaml --check-config` validates config, dataset hashes, split leakage and reports the production gates. Production training refuses to start without Phase 01B GPU evidence and a complete baseline for the same model/revision/data/prompt; `--diagnostic --tiny-model` runs the whole pipeline on a tiny random CPU model (non-production, not evidence). Method: LoRA r16/α32 on all 7 projections, fp16 autocast + GradScaler (fp32 adapters), response-only loss on JSON + `<|im_end|>`, max_seq_len 768 (measured: examples are 528–709 tokens), best adapter by validation loss. Colab commands:
+```
+# 0. setup (same for every Colab session)
+!git clone https://github.com/AbhiKesarwani/Digital-Darwin-Home-Assignment.git
+%cd Digital-Darwin-Home-Assignment/section_b
+!pip install -q -r requirements.txt          # provisional pins; record `pip freeze`
+from google.colab import drive; drive.mount('/content/drive')
+# 1. config + data + leakage + gate report (no model)
+!python scripts/train.py --config configs/training.yaml --check-config
+!python scripts/train.py --config configs/training.yaml --token-stats          # real tokenizer; must report n_over_max_seq_len 0
+# 2. Phase 01B GPU evidence at the TRAINING shape (micro-batch 2 x 768)
+!python scripts/gpu_smoke_test.py --model-id Qwen/Qwen3-1.7B --revision 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e --out-dir artifacts/phase01 --max-len 768 --micro-batch 2
+#    if it OOMs: --micro-batch 1 (and set training.micro_batch_size 1, gradient_accumulation_steps 16), or --grad-ckpt
+# 3. baseline FIRST (Phase 04): validation, then test once
+!python scripts/evaluate.py --config configs/baseline.yaml --split validation
+!python scripts/evaluate.py --config configs/baseline.yaml --split test --confirm-test
+# 4. production training (Phase 06) -> refuses unless every gate passes
+!python scripts/train.py --config configs/training.yaml --gpu-evidence artifacts/phase01/runs/<RUN>/smoke_test.json --output-dir /content/drive/MyDrive/dd_sectionb/training
+# 5. after a disconnect: same command + --resume (refuses if config/data/prompt/tokenizer fingerprint changed)
+!python scripts/train.py --config configs/training.yaml --gpu-evidence artifacts/phase01/runs/<RUN>/smoke_test.json --output-dir /content/drive/MyDrive/dd_sectionb/training --resume
+```
+Outputs (`<output-dir>/qwen3-1.7b-lora-r16/`): `run_metadata.json`, `trainable_parameters.json`, `schedule.json`, `train_log.jsonl`, `loss_history.json` (train/val/lr), `loss_curve.png`, `training_summary.json` (duration, throughput, peak GPU memory, reload check), `best_adapter/` (adapter + tokenizer + metadata), `checkpoints/step-N/` (resume only; never committed). Copy everything except weights/checkpoints into `artifacts/training/` in the repo; publish `best_adapter` to Hugging Face (Phase 11).
