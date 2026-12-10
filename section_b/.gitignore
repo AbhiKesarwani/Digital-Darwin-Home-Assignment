@@ -1,0 +1,47 @@
+# Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+token*.json
+.huggingface/
+
+# Model weights / caches / checkpoints
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.gguf
+*.ckpt
+*.onnx
+hf_cache/
+.cache/
+checkpoints/
+outputs/
+runs/
+wandb/
+
+# Temporary output
+tmp/
+temp/
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+
+# Submission packaging output
+*.zip
