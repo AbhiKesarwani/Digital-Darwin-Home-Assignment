@@ -62,8 +62,8 @@ Status values: NOT STARTED / IN PROGRESS / DONE / VERIFIED. All are NOT STARTED 
 ## Ambiguities (to be resolved; see DECISIONS.md)
 - **AMB-01** "about 40% Hinglish": 40% of messages code-mixed vs. 40% of tokens/words Hinglish within messages. Provisional: 40% of records Hinglish. Resolve in Phase 02.
 - **AMB-02** Does "100 rows by hand" mean 100 in total or per split? ASG says "at least 100 rows"; provisional: ≥100 total, sampled across all splits, stratified.
-- **AMB-03** Field F1 definition is not given by ASG; defined in EVALUATION_SPEC (proposed, pending approval).
-- **AMB-04** Whether base model "valid JSON" may use few-shot prompting; proposed: same zero-shot instruction prompt for both (fairness).
+- **AMB-03** Field F1 definition is not given by ASG; defined in EVALUATION_SPEC §10 and implemented in `evaluation/metrics.py` (strict primary; final approval at Phase 04 gate).
+- **AMB-04** Whether base model "valid JSON" may use few-shot prompting; implemented: same zero-shot instruction prompt (`src/prompts.py`, extract-v1) for baseline and fine-tuned (fairness); final approval at Phase 04 gate.
 - **AMB-05** ASG says "Use Python 3.11" for the ZIP; local default is 3.12.7 (see PROGRESS).
 - **AMB-06** Submission needs the developer's real name for file names (`YourName_code.zip`).
 - **AMB-07** Whether `answers.md` expects counts including/excluding the LoRA-A/B detail for GQA k/v dims (resolved by arithmetic in Phase 10: k,v out-dim = 8×128 = 1024).

@@ -255,3 +255,22 @@ Never compress by skipping baseline-first, manual inspection, or frozen-test dis
 | 03.F10 | Freeze: SHA-256 hashes + dataset manifest | VERIFIED (`data/DATASET_MANIFEST.json`, 18 SHA-256; `freeze_dataset.py --verify` exit 0) |
 | 03.F11 | Update PLAN/PROGRESS/REQUIREMENTS/DECISIONS/DATASET_SPEC/RISK_REGISTER/README | IMPLEMENTED |
 | 03.F12 | Review git tree, exclude secrets/temp, commit and push | BLOCKED (commit c8f6ebe pushed; follow-up commit 84ed245 with `-text` normalisation committed locally but `git push` needs interactive GitHub credentials — run `git push origin main`) |
+
+### Phase 04 tracker — Base Model Evaluation Infrastructure (started 2026-12-10)
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| 04.01 | Review requirements and existing implementation | IMPLEMENTED |  |
+| 04.02 | Verify frozen dataset integrity | VERIFIED | `evaluate.py --check-only` + test_dataset_hash_verification: 18 SHA-256 match manifest; tamper ⇒ refusal (exit 3) |
+| 04.03 | Finalize evaluation methodology | IMPLEMENTED | strict primary / normalized+recovered secondary; EVALUATION_SPEC §10; pending user gate approval |
+| 04.04 | Reusable extraction prompt (`src/prompts.py`) | IMPLEMENTED |  |
+| 04.05 | Model and tokenizer loading (`src/model_loader.py`) | IMPLEMENTED | real-model loading (Qwen3-1.7B) UNTESTED until Colab |
+| 04.06 | Deterministic inference (`src/generation.py`) | IMPLEMENTED | tiny-CPU-model tested; real fp16 batching untested until Colab |
+| 04.07 | JSON parsing and schema validation (`src/parsing.py`) | IMPLEMENTED |  |
+| 04.08 | Evaluation metrics (`evaluation/metrics.py`) | IMPLEMENTED |  |
+| 04.09 | Baseline evaluation CLI (`scripts/evaluate.py`, `configs/baseline.yaml`) | IMPLEMENTED |  |
+| 04.10 | Prediction / evaluation artifact storage | IMPLEMENTED |  |
+| 04.11 | Unit and integration tests | VERIFIED | pytest 124 passed; ruff F,E9 clean (CPU tiny random model; no real weights) |
+| 04.12 | Colab execution instructions | IMPLEMENTED |  |
+| 04.13 | Documentation and requirement traceability | IMPLEMENTED |  |
+| 04.14 | Actual GPU baseline execution | DEFERRED | needs Colab T4 (Phase 01B/01C also pending) |
+| 04.15 | Baseline results verification | PENDING | needs 04.14 |

@@ -37,3 +37,43 @@ Valid JSON ≥98%, schema validity ≥97%, field F1 ≥92%, exact match ≥80%, 
 
 ## 8. Error analysis (R34)
 Select five **genuine** failures from raw test predictions by a documented, non-cherry-picked rule (e.g. stratified: one per error type), include id/input/gold/pred/explanation; explanations must be derived from the actual input, not invented.
+
+## 10. Phase 04 implemented definitions (supersede the "proposed" wording in §4; final approval = Phase 04 user gate)
+Code: `evaluation/metrics.py` (formulas in its module docstring), `src/parsing.py`, `scripts/evaluate.py`. **Strict scoring is the primary/headline view; normalized and recovered views are reported separately and never replace it.**
+
+**Denominator.** Always N = all records of the split. Malformed output, empty output and generation errors stay in the denominator (never excluded).
+
+**Parse levels (per record).** (1) *raw valid JSON*: trimmed text parses as a JSON object (no code-fence/prose stripping; NaN/Infinity and duplicate keys rejected). (2) *schema-valid*: additionally exactly the six keys, correct types/labels per `ExtractionOutput` (strict). (3) otherwise invalid/incomplete (`invalid_json`, `json_not_object`, `json_object_schema_invalid`, `empty`). Raw responses are stored verbatim; nothing is silently repaired.
+
+**Strict field equality.** Strings: exact (case, whitespace, Unicode form). `amount_inr`: numeric equality (450 = 450.0); a string, bool or non-finite is wrong. null = null is correct; null vs value (either way) is wrong. A missing key/unparsable response is wrong for every field, and counts as FN (gold non-null) but never as a FP (no value was predicted).
+**Normalized (secondary):** NFKC, trim, collapse whitespace, casefold for strings; amount tolerance 1e-6. **Recovered (secondary):** `recover_json` (strip a ```json fence, or take the first JSON object from surrounding prose) then normalized scoring; reports `n_repaired`.
+
+| Metric | Definition |
+|---|---|
+| valid_json_rate | #raw valid JSON objects / N |
+| schema_valid_rate | #schema-valid / N |
+| exact_match (record) | schema-valid and all six fields strictly equal gold / N (normalized view: all six equal after normalization) |
+| field_f1_micro (**assignment "field-level F1"**) | TP, FP, FN summed over all six fields × all records; F1 = 2TP/(2TP+FP+FN). TP = non-null gold predicted correctly; FP = non-null prediction that is wrong or where gold is null; FN = non-null gold not correctly predicted; null/null excluded |
+| per_field precision/recall/F1/accuracy | same counts per field; accuracy counts null = null as correct |
+| field_f1_macro_over_fields | mean of the six per-field F1 |
+| intent / sentiment macro-F1 | mean over gold labels with support > 0 of one-vs-rest F1 from the confusion matrix; an out-of-set/missing prediction is column `<invalid_or_missing>` (hurts recall, adds no false positive for a real label) |
+| confusion matrices | gold rows × predicted columns (+ `<invalid_or_missing>`) |
+| null_vs_nonnull (4 entity fields) | gold-null: predicted-null / false-value / missing; gold-non-null: correct / wrong value / false-null / missing; null_accuracy, nonnull_accuracy |
+| by_language | all headline metrics on english vs hinglish subsets; language comes from `data/metadata/*.meta.jsonl` **at scoring time only** (never at inference) |
+| ungrounded_entity_predictions | diagnostic: non-null entity values not found in the input (amount: numeric token incl. k/lakh); not a score |
+
+**Artifacts** per split in `artifacts/baseline/<split>/`: `raw_predictions.jsonl` (id, raw_response, token counts, finish_reason ∈ eos/max_new_tokens/error), `parsed_predictions.jsonl`, `metrics.json` (headline + strict/normalized/recovered), `per_field_metrics.json`, `confusion_matrices.json`, `failed_predictions.jsonl` (not schema-valid or generation error; includes gold, for post-hoc analysis only), `run_config.json` (config, CLI, prompt version+SHA-256, data SHA-256, git commit, model repo/revision/resolved commit, dtype, device, library versions, chat-template SHA-256).
+**Guards.** Dataset SHA-256 is checked against `data/DATASET_MANIFEST.json` before any run (exit 3 on mismatch; `--allow-unfrozen` is recorded). The test split requires `--confirm-test` and every test generation run is appended to `artifacts/test_run_log.jsonl` (§6). Prompt/generation settings may be tuned on **validation only**; once the validation baseline is accepted, they are frozen for baseline and fine-tuned runs. `--limit` runs are flagged `partial_run`.
+**Not yet measured.** No baseline number exists; all values come from the Colab run (task 04.14).
+
+### Colab commands (task 04.12)
+```
+!git clone https://github.com/AbhiKesarwani/Digital-Darwin-Home-Assignment.git && cd Digital-Darwin-Home-Assignment/section_b
+!pip install -q -r requirements.txt            # candidate pins are provisional; record `pip freeze` in the notebook output
+!python scripts/evaluate.py --config configs/baseline.yaml --check-only        # dataset hashes + prompt hash
+!python scripts/evaluate.py --config configs/baseline.yaml --split validation --limit 16   # tiny smoke run
+!python scripts/evaluate.py --config configs/baseline.yaml --split validation              # full validation baseline
+!python scripts/evaluate.py --config configs/baseline.yaml --split test --confirm-test     # ONCE, after validation settings are final
+!python scripts/evaluate.py --config configs/baseline.yaml --rescore                       # recompute metrics from raw predictions
+```
+If the repo is not yet pushed (GitHub sync deferred), upload the `section_b` folder to Drive/Colab instead. Interrupted runs resume automatically (raw predictions are appended per batch); delete `artifacts/baseline/<split>/` for a clean run. Then copy `artifacts/baseline/` back to the repo.

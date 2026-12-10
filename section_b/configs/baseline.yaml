@@ -1,0 +1,17 @@
+# Baseline (no fine-tuning) evaluation. The SAME generation settings must be used for the fine-tuned model (configs/finetuned.yaml, Phase 05+).
+run_name: baseline
+model:
+  name: Qwen/Qwen3-1.7B
+  revision: 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e
+  adapter_dir: null          # set for the fine-tuned model
+  dtype: float16             # T4 has no bf16
+  device: auto
+generation:
+  batch_size: 8              # provisional; fp16 padding can change numerics -> compare with batch_size 1 if results look odd
+  max_new_tokens: 128        # provisional; check finish_reason counts on validation
+  do_sample: false           # greedy only
+  enable_thinking: false
+data:
+  profile: final
+  splits: [validation, test]
+output_dir: artifacts/baseline

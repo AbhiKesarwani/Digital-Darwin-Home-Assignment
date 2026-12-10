@@ -34,3 +34,6 @@ Launch: double-click `data/audit/review_ui.html` (Chrome/Edge/Firefox; offline).
 
 ### Final dataset (frozen 2026-12-10)
 `data/{train,validation,test}.jsonl` = 1600/240/240. Rebuild only with `python scripts/build_splits.py --profile final --overrides data/audit/overrides.jsonl --exclude data/audit/rejected_ids.txt`. The audit is *AI-assisted verification of a 121-record sample by one reviewer*, not independent annotation; its 89 % acceptance rate is not model accuracy.
+
+## Evaluation (Phase 04 — infrastructure only; no baseline result yet)
+`python scripts/evaluate.py --config configs/baseline.yaml --check-only` verifies the frozen dataset hashes. The real baseline needs a GPU (Colab T4): see the Colab commands in `docs/EVALUATION_SPEC.md` §10. Code: `src/prompts.py`, `src/parsing.py`, `src/model_loader.py`, `src/generation.py`, `evaluation/metrics.py`, `scripts/evaluate.py`. Strict scoring is the headline; normalized/recovered views are secondary. Test split requires `--confirm-test`. Results will appear under `artifacts/baseline/` after the Colab run; none are claimed here.
