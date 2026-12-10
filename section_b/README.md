@@ -50,8 +50,8 @@ from google.colab import drive; drive.mount('/content/drive')
 !python scripts/train.py --config configs/training.yaml --check-config
 !python scripts/train.py --config configs/training.yaml --token-stats          # real tokenizer; must report n_over_max_seq_len 0
 # 2. Phase 01B GPU evidence at the TRAINING shape (micro-batch 2 x 768)
-!python scripts/gpu_smoke_test.py --model-id Qwen/Qwen3-1.7B --revision 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e --out-dir artifacts/phase01 --max-len 768 --micro-batch 2
-#    if it OOMs: --micro-batch 1 (and set training.micro_batch_size 1, gradient_accumulation_steps 16), or --grad-ckpt
+!python scripts/gpu_smoke_test.py --model-id Qwen/Qwen3-1.7B --revision 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e --out-dir artifacts/phase01 --max-len 768 --micro-batch 2 --grad-accum 8
+#    if it OOMs: --micro-batch 1 --grad-accum 16 (and set training.micro_batch_size 1, gradient_accumulation_steps 16 in the yaml) and/or --grad-ckpt (and training.gradient_checkpointing true); the gate compares them all
 # 3. baseline FIRST (Phase 04): validation, then test once
 !python scripts/evaluate.py --config configs/baseline.yaml --split validation
 !python scripts/evaluate.py --config configs/baseline.yaml --split test --confirm-test

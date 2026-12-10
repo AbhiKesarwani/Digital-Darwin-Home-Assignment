@@ -74,7 +74,7 @@ def test_cli_requires_revision_for_real_runs():
     with pytest.raises(SystemExit):
         smoke.parse_args(["--model-id", "x/y"])
     a = smoke.parse_args(["--model-id", "x/y", "--revision", "abc"])
-    assert a.micro_batch == 2 and a.max_len == 512 and a.lora_r == 16 and a.lora_alpha == 32
+    assert a.micro_batch == 2 and a.max_len == 768 and a.grad_accum == 8 and a.lora_r == 16 and a.lora_alpha == 32  # = configs/training.yaml
     assert smoke.parse_args(["--debug-cpu-tiny"]).revision is None
 
 

@@ -63,16 +63,23 @@ def test_diagnostic_tiny_run_end_to_end(tmp_path):
 
 
 # ---------------------------------------------------------------- GPU evidence gate
-def _smoke(tmp_path, **kw):
-    st = {"args": {"model_id": "Qwen/Qwen3-1.7B", "revision": real_cfg()["model"]["revision"], "debug_cpu_tiny": False,
-                   "max_len": 768, "micro_batch": 2, "grad_ckpt": False},
+def _smoke(tmp_path, cfg_over=None, **kw):
+    """Fake smoke_test.json matching the selected training config (default 2 x 768, accum 8, no grad ckpt, LoRA 16/32/0.05)."""
+    c = real_cfg()
+    for k, v in (cfg_over or {}).items():
+        c["training"][k] = v
+    t, lo = c["training"], c["lora"]
+    st = {"args": {"model_id": "Qwen/Qwen3-1.7B", "revision": c["model"]["revision"], "debug_cpu_tiny": False,
+                   "max_len": t["max_seq_len"], "micro_batch": t["micro_batch_size"], "grad_accum": t["gradient_accumulation_steps"],
+                   "grad_ckpt": t["gradient_checkpointing"], "lora_r": lo["r"], "lora_alpha": lo["alpha"], "lora_dropout": lo["dropout"]},
           "compliance": {"technical_gpu_feasibility_natural_length": True,
                          "checks": {"fp16_only_no_bf16": True, "max_len_config_training_ok": True}}}
     st["args"].update(kw.get("args", {}))
     st["compliance"].update(kw.get("compliance", {}))
-    p = tmp_path / "smoke_test.json"
+    d = tmp_path / f"smoke_{abs(hash(json.dumps(st, sort_keys=True)))}"   # distinct file per evidence variant
+    d.mkdir(exist_ok=True)
+    p = d / "smoke_test.json"
     p.write_text(json.dumps(st), encoding="utf-8")
-    c = real_cfg()
     c["gates"]["gpu_smoke_test_json"] = str(p)
     return c
 
@@ -82,10 +89,60 @@ def test_gpu_evidence_gate(tmp_path):
     assert tr.check_gpu_evidence(_smoke(tmp_path, args={"debug_cpu_tiny": True}))
     assert tr.check_gpu_evidence(_smoke(tmp_path, args={"revision": "deadbeef"}))
     assert tr.check_gpu_evidence(_smoke(tmp_path, compliance={"technical_gpu_feasibility_natural_length": False}))
-    assert any("does not cover" in e for e in tr.check_gpu_evidence(_smoke(tmp_path, args={"max_len": 512})))
-    assert any("does not cover" in e for e in tr.check_gpu_evidence(_smoke(tmp_path, args={"micro_batch": 1})))
+    assert any("max_len" in e for e in tr.check_gpu_evidence(_smoke(tmp_path, args={"max_len": 512})))
+    assert any("grad_accum" in e for e in tr.check_gpu_evidence(_smoke(tmp_path, args={"grad_accum": None})))
+    assert any("LoRA" in e for e in tr.check_gpu_evidence(_smoke(tmp_path, args={"lora_r": 8})))
     assert tr.check_gpu_evidence(_smoke(tmp_path, compliance={"checks": {"fp16_only_no_bf16": True,
                                                                          "max_len_config_training_ok": False}}))
+    assert tr.check_gpu_evidence(_smoke(tmp_path, compliance={"checks": {"fp16_only_no_bf16": False,
+                                                                         "max_len_config_training_ok": True}}))
+
+
+def test_gpu_evidence_must_match_selected_memory_fallback(tmp_path):
+    """Evidence for one shape never approves another: micro-batch 2 evidence cannot approve 1x16 and vice versa; same for grad ckpt."""
+    two = _smoke(tmp_path)                                     # evidence for 2 x 8
+    one_cfg = {"micro_batch_size": 1, "gradient_accumulation_steps": 16}
+    c = real_cfg(); c["training"].update(one_cfg); c["gates"]["gpu_smoke_test_json"] = two["gates"]["gpu_smoke_test_json"]
+    errs = tr.check_gpu_evidence(c)
+    assert any("micro-batch" in e for e in errs) and any("grad_accum" in e for e in errs)
+    assert tr.check_gpu_evidence(_smoke(tmp_path, cfg_over=one_cfg)) == []             # 1 x 16 evidence approves 1 x 16
+    assert tr.check_gpu_evidence({**_smoke(tmp_path, cfg_over=one_cfg), "training": {**real_cfg()["training"]}})  # ... but not 2 x 8
+    ck = {"gradient_checkpointing": True}
+    assert tr.check_gpu_evidence(_smoke(tmp_path, cfg_over=ck)) == []                  # grad-ckpt evidence approves grad-ckpt
+    c2 = real_cfg(); c2["training"].update(ck); c2["gates"]["gpu_smoke_test_json"] = two["gates"]["gpu_smoke_test_json"]
+    assert any("gradient checkpointing" in e for e in tr.check_gpu_evidence(c2))       # plain evidence cannot approve grad-ckpt
+    c3 = _smoke(tmp_path, cfg_over=ck); c3["training"] = real_cfg()["training"]
+    assert any("gradient checkpointing" in e for e in tr.check_gpu_evidence(c3))       # grad-ckpt evidence cannot approve plain
+
+
+def test_memory_fallback_configs_validate_with_same_effective_batch():
+    from src.training import validate_config, total_steps
+    base = real_cfg()
+    for upd in ({"micro_batch_size": 1, "gradient_accumulation_steps": 16}, {"gradient_checkpointing": True},
+                {"micro_batch_size": 1, "gradient_accumulation_steps": 16, "gradient_checkpointing": True}):
+        c = real_cfg(); c["training"].update(upd)
+        assert validate_config(c) == []
+        t = c["training"]
+        assert t["micro_batch_size"] * t["gradient_accumulation_steps"] == 16 == base["training"]["micro_batch_size"] * base["training"]["gradient_accumulation_steps"]
+        assert total_steps(c, 1600) == 300
+
+
+def test_smoke_defaults_and_notebook_match_training_config():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("smoke_cli", ROOT / "scripts/gpu_smoke_test.py")
+    sm = importlib.util.module_from_spec(spec); spec.loader.exec_module(sm)
+    a = sm.parse_args(["--revision", "x"])
+    t = real_cfg()["training"]
+    assert (a.max_len, a.micro_batch, a.grad_accum, a.grad_ckpt) == (t["max_seq_len"], t["micro_batch_size"], t["gradient_accumulation_steps"], False)
+    nb = json.loads((ROOT / "notebooks/phase01_gpu_verification.ipynb").read_text(encoding="utf-8"))
+    src = "".join("".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "code")
+    assert "MICRO_BATCH, GRAD_ACCUM, MAX_LEN, GRAD_CKPT = 2, 8, 768, False" in src and "'--max-len', str(MAX_LEN)" in src
+    assert "--grad-accum" in src and "'--grad-ckpt'" in src
+
+
+def test_verify_checkpoints_cli(tmp_path, capsys):
+    rc = tr.main(["--verify-checkpoints", str(tmp_path)])
+    assert rc == 9 and json.loads(capsys.readouterr().out)["resumable"] is False
 
 
 # ---------------------------------------------------------------- baseline evidence gate

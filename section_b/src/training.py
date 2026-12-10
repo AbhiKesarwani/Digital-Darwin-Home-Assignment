@@ -4,7 +4,13 @@ Precision recipe (DECISIONS P-17): base weights fp16 (frozen), LoRA A/B fp32 (PE
 torch.autocast(fp16), GradScaler for loss scaling; bf16 never used. CPU runs (tests/diagnostics) are fp32 without AMP.
 
 Loss = sum of token cross-entropy over supervised (completion+EOS) tokens / number of supervised tokens in the whole
-accumulation window  -> gradient accumulation is exactly equivalent to one large batch (tested).
+accumulation window. In exact arithmetic with dropout off this makes gradient accumulation equal to one large batch.
+In practice it is only *numerically close*: floating-point summation order, fp16 autocast and GradScaler differ
+(the CPU test compares fp32 with dropout 0 within a tolerance, not bitwise), and with LoRA dropout > 0 each micro-batch
+draws its own dropout mask, so accumulation is statistically, not bitwise, equivalent to a single large batch.
+
+Persistence: every checkpoint and the best adapter carry a SHA-256 MANIFEST and are verified after writing and before
+loading; a Drive/FUSE write is never assumed atomic or complete.
 """
 from __future__ import annotations
 
@@ -259,36 +265,127 @@ def _set_rng_state(st: dict) -> None:
         torch.cuda.set_rng_state_all(st["cuda"])
 
 
-def list_checkpoints(out_dir: Path) -> list[Path]:
+MANIFEST = "MANIFEST.json"
+BEST_DIR = "best_adapter"
+
+
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def write_manifest(d: Path) -> None:
+    """Record size + SHA-256 of every file (re-read from disk), then the manifest's own hash in COMPLETE (written last)."""
+    d = Path(d)
+    files = {}
+    for f in sorted(d.rglob("*")):
+        if f.is_file() and f.name not in (MANIFEST, COMPLETE_MARK):
+            files[f.relative_to(d).as_posix()] = {"size": f.stat().st_size, "sha256": _sha256(f)}
+    (d / MANIFEST).write_text(json.dumps({"files": files}, indent=1), encoding="utf-8")
+    (d / COMPLETE_MARK).write_text(_sha256(d / MANIFEST), encoding="utf-8")
+
+
+def verify_dir(d: Path) -> list[str]:
+    """Problems that make a checkpoint/adapter directory untrustworthy (empty list = intact). Re-hashes every file."""
+    d = Path(d)
+    if not d.is_dir():
+        return [f"{d.name}: not a directory"]
+    if not (d / COMPLETE_MARK).exists() or not (d / MANIFEST).exists():
+        return [f"{d.name}: incomplete (missing COMPLETE/MANIFEST)"]
+    if (d / COMPLETE_MARK).read_text(encoding="utf-8").strip() != _sha256(d / MANIFEST):
+        return [f"{d.name}: manifest does not match COMPLETE marker"]
+    try:
+        files = json.loads((d / MANIFEST).read_text(encoding="utf-8"))["files"]
+    except (ValueError, KeyError):
+        return [f"{d.name}: unreadable manifest"]
+    errs = []
+    for rel, m in files.items():
+        f = d / rel
+        if not f.is_file():
+            errs.append(f"{d.name}/{rel}: missing")
+        elif f.stat().st_size != m["size"]:
+            errs.append(f"{d.name}/{rel}: size {f.stat().st_size} != {m['size']}")
+        elif _sha256(f) != m["sha256"]:
+            errs.append(f"{d.name}/{rel}: sha256 mismatch (corrupt)")
+    on_disk = {f.relative_to(d).as_posix() for f in d.rglob("*") if f.is_file() and f.name not in (MANIFEST, COMPLETE_MARK)}
+    errs += [f"{d.name}/{rel}: not in manifest" for rel in sorted(on_disk - set(files))]
+    return errs
+
+
+def _checkpoint_dirs(out_dir: Path) -> list[Path]:
     d = Path(out_dir) / "checkpoints"
     if not d.exists():
         return []
-    return sorted([p for p in d.iterdir() if p.is_dir() and (p / COMPLETE_MARK).exists()], key=lambda p: int(p.name.split("-")[-1]))
+    return sorted([p for p in d.iterdir() if p.is_dir() and p.name.startswith("step-")], key=lambda p: int(p.name.split("-")[-1]))
+
+
+def list_checkpoints(out_dir: Path) -> list[Path]:
+    """Checkpoint dirs that finished writing (COMPLETE marker). Use valid_checkpoints() before trusting one."""
+    return [p for p in _checkpoint_dirs(out_dir) if (p / COMPLETE_MARK).exists()]
+
+
+def valid_checkpoints(out_dir: Path) -> tuple[list[Path], dict[str, list[str]]]:
+    """(intact checkpoints oldest->newest, {name: problems} for rejected ones). Full re-hash of every file."""
+    ok, bad = [], {}
+    for p in _checkpoint_dirs(out_dir):
+        errs = verify_dir(p)
+        if errs:
+            bad[p.name] = errs
+        else:
+            ok.append(p)
+    return ok, bad
+
+
+def quarantine_rejected(out_dir: Path, rejected: dict[str, list[str]]) -> None:
+    """Move corrupt/incomplete checkpoints aside (kept for forensics, never resumed from, never counted)."""
+    root = Path(out_dir) / "checkpoints"
+    for name in rejected:
+        dst = root / "rejected" / f"{name}-{int(time.time())}"
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        (root / name).rename(dst)
+    for t in root.glob(".tmp-*") if root.exists() else []:
+        shutil.rmtree(t, ignore_errors=True)
 
 
 def save_checkpoint(out_dir: Path, model, opt, sched, scaler, state: TrainerState, fingerprint: dict, keep: int) -> Path:
-    """Atomic: written to a temp dir, marked COMPLETE, then renamed. Old checkpoints beyond `keep` are pruned."""
+    """Written to a temp dir, hashed, marked COMPLETE, renamed, then RE-VERIFIED from disk (one retry). Older checkpoints
+    are pruned only after the new one verified, and only intact ones count toward `keep`. best_adapter/ is never touched."""
     import torch
     root = Path(out_dir) / "checkpoints"
     root.mkdir(parents=True, exist_ok=True)
     final = root / f"step-{state.global_step:06d}"
-    tmp = root / f".tmp-{final.name}"
-    shutil.rmtree(tmp, ignore_errors=True)
-    tmp.mkdir()
-    trainable = {n: p.detach().cpu().clone() for n, p in model.named_parameters() if p.requires_grad}
-    torch.save({"trainable": trainable, "optimizer": opt.state_dict(), "scheduler": sched.state_dict(),
-                "scaler": scaler.state_dict() if scaler is not None else None, "rng": _rng_state()}, tmp / STATE_FILE)
-    (tmp / TRAINER_STATE).write_text(json.dumps({"state": state.__dict__, "fingerprint": fingerprint}, indent=1), encoding="utf-8")
-    (tmp / COMPLETE_MARK).write_text("ok", encoding="utf-8")
-    shutil.rmtree(final, ignore_errors=True)
-    tmp.rename(final)
-    for old in list_checkpoints(out_dir)[:-keep] if keep else []:
-        shutil.rmtree(old, ignore_errors=True)
+    for attempt in (1, 2):
+        tmp = root / f".tmp-{final.name}"
+        shutil.rmtree(tmp, ignore_errors=True)
+        tmp.mkdir()
+        trainable = {n: p.detach().cpu().clone() for n, p in model.named_parameters() if p.requires_grad}
+        torch.save({"trainable": trainable, "optimizer": opt.state_dict(), "scheduler": sched.state_dict(),
+                    "scaler": scaler.state_dict() if scaler is not None else None, "rng": _rng_state()}, tmp / STATE_FILE)
+        (tmp / TRAINER_STATE).write_text(json.dumps({"state": state.__dict__, "fingerprint": fingerprint}, indent=1), encoding="utf-8")
+        write_manifest(tmp)
+        shutil.rmtree(final, ignore_errors=True)
+        tmp.rename(final)
+        errs = verify_dir(final)
+        if not errs:
+            break
+        shutil.rmtree(final, ignore_errors=True)
+        if attempt == 2:
+            raise TrainingAbort(f"checkpoint {final.name} failed integrity verification twice after writing: {errs[:3]}")
+    if keep:
+        ok, _ = valid_checkpoints(out_dir)
+        for old in ok[:-keep]:
+            shutil.rmtree(old, ignore_errors=True)
     return final
 
 
 def load_checkpoint(ckpt: Path, model, opt, sched, scaler, fingerprint: dict) -> TrainerState:
     import torch
+    errs = verify_dir(ckpt)
+    if errs:
+        raise TrainingAbort(f"REFUSING to load corrupt/incomplete checkpoint: {errs[:3]}")
     meta = json.loads((ckpt / TRAINER_STATE).read_text(encoding="utf-8"))
     if meta["fingerprint"]["sha256"] != fingerprint["sha256"]:
         old, new = meta["fingerprint"], fingerprint
@@ -309,20 +406,81 @@ def load_checkpoint(ckpt: Path, model, opt, sched, scaler, fingerprint: dict) ->
     if scaler is not None and blob["scaler"] is not None:
         scaler.load_state_dict(blob["scaler"])
     _set_rng_state(blob["rng"])
-    st = TrainerState(**meta["state"])
-    return st
+    return TrainerState(**meta["state"])
 
 
 # ----------------------------------------------------------------------------------------------- adapter export
-def save_adapter(model, tok, path: Path, meta: dict) -> None:
+def save_adapter(model, tok, path: Path, meta: dict, extras: dict | None = None) -> None:
+    """Best-adapter write that never leaves the directory empty: new copy is built + hashed in <path>.tmp, the previous
+    good copy is parked as <path>.old until the swap is done (recover_adapter_dir() restores it after a crash)."""
+    import torch
     path = Path(path)
-    tmp = path.with_name(path.name + ".tmp")
+    tmp, old = path.with_name(path.name + ".tmp"), path.with_name(path.name + ".old")
     shutil.rmtree(tmp, ignore_errors=True)
     model.save_pretrained(tmp)
     tok.save_pretrained(tmp)
     (tmp / "adapter_metadata.json").write_text(json.dumps(meta, indent=1, default=str), encoding="utf-8")
-    shutil.rmtree(path, ignore_errors=True)
+    for name, obj in (extras or {}).items():
+        torch.save(obj, tmp / name)
+    write_manifest(tmp)
+    if path.exists():
+        shutil.rmtree(old, ignore_errors=True)
+        path.rename(old)
     tmp.rename(path)
+    errs = verify_dir(path)
+    if errs:
+        shutil.rmtree(path, ignore_errors=True)
+        if old.exists():
+            old.rename(path)
+        raise TrainingAbort(f"best adapter failed integrity verification after writing: {errs[:3]}")
+    shutil.rmtree(old, ignore_errors=True)
+
+
+def recover_adapter_dir(path: Path) -> list[str]:
+    """After an interrupted swap: drop stale .tmp; if only .old exists restore it; if both exist keep the verified one."""
+    path = Path(path)
+    tmp, old = path.with_name(path.name + ".tmp"), path.with_name(path.name + ".old")
+    actions = []
+    if tmp.exists():
+        shutil.rmtree(tmp, ignore_errors=True)
+        actions.append("removed unfinished .tmp")
+    if old.exists():
+        if not path.exists() or verify_dir(path):
+            if not verify_dir(old):
+                shutil.rmtree(path, ignore_errors=True)
+                old.rename(path)
+                actions.append("restored previous best adapter from .old")
+            else:
+                shutil.rmtree(old, ignore_errors=True)
+        else:
+            shutil.rmtree(old, ignore_errors=True)
+            actions.append("removed stale .old")
+    return actions
+
+
+def reconcile_best_adapter(state: TrainerState, out_dir: Path, log: Callable[[str], None] = print) -> None:
+    """On resume: the best adapter must be intact and consistent with the restored trainer state, else abort.
+    An adapter NEWER than the checkpoint (crash between 'new best saved' and 'checkpoint saved') with a lower validation
+    loss is adopted: it is a genuinely evaluated, better adapter. Anything else inconsistent is refused."""
+    path = Path(out_dir) / BEST_DIR
+    for act in recover_adapter_dir(path):
+        log(f"best adapter: {act}")
+    if not path.exists():
+        if state.best_step is not None:
+            raise TrainingAbort(f"best adapter missing but trainer state says best step {state.best_step}; refusing to resume")
+        return
+    errs = verify_dir(path)
+    if errs:
+        raise TrainingAbort(f"best adapter is corrupt/incomplete: {errs[:3]}")
+    meta = json.loads((path / "adapter_metadata.json").read_text(encoding="utf-8"))
+    if state.best_val_loss is None or meta["val_loss"] < state.best_val_loss:
+        if state.best_val_loss is None and state.global_step > 0 and state.eval_history:
+            raise TrainingAbort("best adapter exists but trainer state has no best step; refusing to resume")
+        log(f"best adapter (step {meta['step']}, val_loss {meta['val_loss']:.5f}) is newer than the checkpoint; adopting it")
+        state.best_val_loss, state.best_step, state.evals_without_improvement = meta["val_loss"], meta["step"], 0
+    elif not (meta["step"] == state.best_step and abs(meta["val_loss"] - state.best_val_loss) < 1e-9):
+        raise TrainingAbort(f"best adapter (step {meta['step']}, loss {meta['val_loss']}) inconsistent with trainer state "
+                            f"(step {state.best_step}, loss {state.best_val_loss})")
 
 
 def reference_logits(model, examples: Sequence[TrainExample], collator: Collator, device: str, amp: bool):
@@ -415,17 +573,32 @@ def train(cfg: dict, model, tok, train_ex: Sequence[TrainExample], val_ex: Seque
     sched = get_cosine_schedule_with_warmup(opt, n_warm, n_total)
     scaler = torch.amp.GradScaler("cuda") if amp else None
     state = TrainerState()
-    ckpts = list_checkpoints(out_dir)
+    ckpts, rejected = valid_checkpoints(out_dir)
+    if rejected:
+        for name, errs in rejected.items():
+            log(f"REJECTED checkpoint {name}: {errs[:2]}")
+        if not resume:
+            raise TrainingAbort(f"{out_dir} contains unusable checkpoints {sorted(rejected)}; use a new output dir or --resume")
+        if not ckpts:   # nothing intact to resume from: refuse WITHOUT touching the evidence
+            raise TrainingAbort("--resume requested but every checkpoint is corrupt/incomplete; refusing to silently restart")
+        quarantine_rejected(out_dir, rejected)
     if ckpts and not resume:
         raise TrainingAbort(f"{out_dir} already has checkpoints ({ckpts[-1].name}); pass resume or use a new output dir")
     if resume and ckpts:
         state = load_checkpoint(ckpts[-1], model, opt, sched, scaler, fingerprint)
         log(f"resumed from {ckpts[-1].name}: step {state.global_step}, epoch {state.epoch}, step_in_epoch {state.step_in_epoch}")
+        reconcile_best_adapter(state, out_dir, log)
         # steps logged after the checkpoint are re-run: rewrite the log from the restored history (no duplicates)
         with open(out_dir / "train_log.jsonl", "w", encoding="utf-8") as f:
             f.writelines(json.dumps(h) + "\n" for h in state.history)
-    elif not resume and (out_dir / "train_log.jsonl").exists():
-        raise TrainingAbort(f"{out_dir} has a train_log.jsonl from another run; use a new output dir")
+    elif resume and ((out_dir / "train_log.jsonl").exists() or (out_dir / BEST_DIR).exists()):
+        log("no checkpoint yet (crash before the first save): restarting from step 0, discarding the partial log/best adapter")
+        (out_dir / "train_log.jsonl").unlink(missing_ok=True)
+        shutil.rmtree(out_dir / BEST_DIR, ignore_errors=True)
+        recover_adapter_dir(out_dir / BEST_DIR)
+        shutil.rmtree(out_dir / BEST_DIR, ignore_errors=True)
+    elif not resume and ((out_dir / "train_log.jsonl").exists() or (out_dir / BEST_DIR).exists()):
+        raise TrainingAbort(f"{out_dir} has a log/best adapter from another run; use a new output dir")
     if state.finished:
         log("checkpoint says training already finished")
     model.train()
@@ -452,9 +625,9 @@ def train(cfg: dict, model, tok, train_ex: Sequence[TrainExample], val_ex: Seque
         if improved:
             state.best_val_loss, state.best_step = r["loss"], state.global_step
             state.evals_without_improvement = 0
-            save_adapter(model, tok, out_dir / "best_adapter", {"step": state.global_step, "epoch": state.epoch,
-                         "val_loss": r["loss"], "fingerprint": fingerprint, "selection": "lowest validation loss"})
-            torch.save(reference_logits(model, ref_examples, collator, device, amp), out_dir / "best_adapter" / "reload_reference.pt")
+            save_adapter(model, tok, out_dir / BEST_DIR, {"step": state.global_step, "epoch": state.epoch,
+                         "val_loss": r["loss"], "fingerprint": fingerprint, "selection": "lowest validation loss"},
+                         extras={"reload_reference.pt": reference_logits(model, ref_examples, collator, device, amp)})
         else:
             state.evals_without_improvement += 1
         pat = ev["early_stopping_patience"]
@@ -541,11 +714,13 @@ def train(cfg: dict, model, tok, train_ex: Sequence[TrainExample], val_ex: Seque
     (out_dir / "loss_history.json").write_text(json.dumps({"train": state.history, "validation": state.eval_history,
                                                            "lr": [[h["step"], h["lr"]] for h in state.history]}, indent=1), encoding="utf-8")
     plot_loss_curve(state, out_dir / "loss_curve.png", cfg.get("run_name", "LoRA fine-tuning"))
-    if base_factory is not None and (out_dir / "best_adapter").exists():
+    best_dir = out_dir / BEST_DIR
+    summary["best_adapter_integrity_errors"] = verify_dir(best_dir) if best_dir.exists() else ["best_adapter missing"]
+    if base_factory is not None and not summary["best_adapter_integrity_errors"]:
         if device.startswith("cuda"):
             torch.cuda.empty_cache()
-        ref = torch.load(out_dir / "best_adapter" / "reload_reference.pt", weights_only=False)
-        summary["adapter_reload_check"] = verify_adapter_reload(base_factory, out_dir / "best_adapter", ref_examples, ref,
+        ref = torch.load(best_dir / "reload_reference.pt", weights_only=False)
+        summary["adapter_reload_check"] = verify_adapter_reload(base_factory, best_dir, ref_examples, ref,
                                                                 collator, device, amp, cfg["evaluation"].get("reload_logit_tolerance", 1e-3), tok)
     (out_dir / "training_summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
     return summary

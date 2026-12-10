@@ -21,7 +21,7 @@ lora:
 training:
   epochs: 3
   max_steps: null            # null = epochs decide; set only for diagnostics
-  micro_batch_size: 2        # memory fallback: 1 (with gradient_accumulation_steps 16 keeps effective batch 16)
+  micro_batch_size: 2        # memory fallback: 1 x gradient_accumulation_steps 16 (same effective batch 16); gpu evidence must match whichever is selected
   gradient_accumulation_steps: 8
   learning_rate: 2.0e-4
   weight_decay: 0.0
@@ -36,7 +36,7 @@ training:
   max_seq_len: 768
   seed: 42
   fp16: true                 # torch.autocast(fp16) + GradScaler; bf16 never used (T4)
-  gradient_checkpointing: false  # memory fallback
+  gradient_checkpointing: false  # memory fallback (smoke test must be re-run with --grad-ckpt to match)
 logging_steps: 10
 evaluation:
   eval_steps: 25             # 100 optimizer steps / epoch at 1600 rows, micro 2 x accum 8

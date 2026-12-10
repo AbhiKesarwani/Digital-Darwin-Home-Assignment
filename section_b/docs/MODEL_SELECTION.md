@@ -39,6 +39,7 @@ Qwen3.5 repos exist (AMB-08 resolved: they exist and are Apache-2.0). They use a
 
 ## 5. Memory/runtime expectations (ESTIMATES — not claims)
 - Weights ≈3.2 GiB fp16 in memory (≈3.8 GiB if lm_head is materialized separately — the run will show which); LoRA r=16 params 17.4M fp32 = 0.065 GiB; grads + AdamW states ≈ 0.19 GiB.
+- **Update 2026-12-11:** training now uses max_seq_len 768 (measured 528–709 tokens, DECISIONS P-53), so the 512-token figures below are superseded; memory is NOT a simple 1.5× — only the activation/logit terms scale with tokens, weights and optimizer states do not — and the real peak is unmeasured until the 2×768 smoke test.
 - Dominant unknown: activations + logits (vocab 151,936 × 2 × 512 tokens ≈ 156 M logits per micro-batch → ~0.6 GiB fp32 + more for loss/grad). **[EST]** peak ≈ 7–12 GiB at micro-batch 2 × 512 without gradient checkpointing, i.e. probably within the T4's ~15 GiB usable, with possible tightness. **[PENDING-GPU]** — the script measures natural-length and worst-case (2×512) peak memory. Fallbacks in order: micro-batch 1 → `--grad-ckpt` → Qwen3-0.6B → (only if justified) 4-bit QLoRA.
 - Throughput on T4 (65 TFLOPs fp16 peak, realistically far less): unknown; measured by script; full-run duration extrapolated and labelled as an estimate.
 

@@ -311,8 +311,8 @@ from google.colab import drive; drive.mount('/content/drive')
 !python scripts/train.py --config configs/training.yaml --check-config
 !python scripts/train.py --config configs/training.yaml --token-stats          # real tokenizer; must report n_over_max_seq_len 0
 # 2. Phase 01B GPU evidence at the TRAINING shape (micro-batch 2 x 768)
-!python scripts/gpu_smoke_test.py --model-id Qwen/Qwen3-1.7B --revision 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e --out-dir artifacts/phase01 --max-len 768 --micro-batch 2
-#    if it OOMs: --micro-batch 1 (and set training.micro_batch_size 1, gradient_accumulation_steps 16), or --grad-ckpt
+!python scripts/gpu_smoke_test.py --model-id Qwen/Qwen3-1.7B --revision 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e --out-dir artifacts/phase01 --max-len 768 --micro-batch 2 --grad-accum 8
+#    if it OOMs: --micro-batch 1 --grad-accum 16 (and set training.micro_batch_size 1, gradient_accumulation_steps 16 in the yaml) and/or --grad-ckpt (and training.gradient_checkpointing true); the gate compares them all
 # 3. baseline FIRST (Phase 04): validation, then test once
 !python scripts/evaluate.py --config configs/baseline.yaml --split validation
 !python scripts/evaluate.py --config configs/baseline.yaml --split test --confirm-test
@@ -323,3 +323,15 @@ from google.colab import drive; drive.mount('/content/drive')
 ```
 Outputs (`<output-dir>/qwen3-1.7b-lora-r16/`): `run_metadata.json`, `trainable_parameters.json`, `schedule.json`, `train_log.jsonl`, `loss_history.json` (train/val/lr), `loss_curve.png`, `training_summary.json` (duration, throughput, peak GPU memory, reload check), `best_adapter/` (adapter + tokenizer + metadata), `checkpoints/step-N/` (resume only; never committed). Copy everything except weights/checkpoints into `artifacts/training/` in the repo; publish `best_adapter` to Hugging Face (Phase 11).
 Still PENDING/DEFERRED: 01.10–01.15, 04.14, 04.15, 05.17. No training run has happened.
+
+### Phase 05 closure tracker (2026-12-11)
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| 05.C01 | GPU smoke-test alignment | IMPLEMENTED | `gpu_smoke_test.py` defaults now max-len 768, micro-batch 2, `--grad-accum 8` (recorded); notebook cell passes MICRO_BATCH/GRAD_ACCUM/MAX_LEN/GRAD_CKPT explicitly; fp16 on CUDA unchanged. Phase 01B stays PENDING (no Colab run) |
+| 05.C02 | Memory-fallback verification | VERIFIED (local, logic only) | gate requires smoke micro-batch == training, max_len ≥ max_seq_len, grad_accum ==, grad_ckpt == (both directions), LoRA r/α/dropout ==; fallbacks 1×16 and grad-ckpt validate with the same effective batch 16 / 300 steps; evidence for one shape cannot approve another (tests) |
+| 05.C03 | Best-adapter protection | VERIFIED (local) | lives outside checkpoints/ (never rotated); swap-safe write (.tmp/.old + recovery); survives `save_total_limit=1` rotation, crash/resume, crash between best-save and checkpoint-save (newer best adopted); missing/corrupt ⇒ resume refused |
+| 05.C04 | Checkpoint integrity | VERIFIED (local) | SHA-256 MANIFEST + COMPLETE-hash per checkpoint and best adapter; verified after write (1 retry, then abort) and before load; resume picks the newest INTACT checkpoint, quarantines corrupt ones to `checkpoints/rejected/`, refuses if none intact; pruning counts only intact copies; `train.py --verify-checkpoints RUN_DIR` re-hashes a Drive copy |
+| 05.C05 | Technical corrections | IMPLEMENTED | memory ≠ simple 1.5× (RK-43, MODEL_SELECTION note); accumulation equivalence is exact only in exact arithmetic with dropout off, numerically close in fp32/fp16, statistically (not bitwise) equivalent with dropout > 0 (training.py docstring, P-54, test) |
+| 05.C06 | Regression testing | VERIFIED | pytest 195 passed (was 177; +18 regression tests: gate shape matching, fallbacks, rotation, interrupt/resume, swap recovery, corruption, quarantine, verify CLI), ruff F,E9 clean, dataset freeze --verify exit 0 (18 hashes), production `train.py` still refuses (exit 5) on this machine |
+| 05.C07 | Documentation and closure | IMPLEMENTED | this section, PROGRESS, DECISIONS P-58..P-60, RISK RK-47; local commit |
+Still PENDING/DEFERRED: 01.10–01.15 (Phase 01B/01C), 04.14, 04.15, 05.17 (Phase 06). Drive atomicity is NOT assumed: integrity is established by hashing, not by rename semantics.

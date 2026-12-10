@@ -56,12 +56,19 @@ def check_gpu_evidence(cfg: dict) -> list[str]:
         errs.append("smoke test did not establish technical GPU feasibility")
     if (comp.get("checks") or {}).get("fp16_only_no_bf16") is not True:
         errs.append("smoke test did not confirm the fp16-only recipe")
-    t = cfg["training"]
-    if (a.get("max_len") or 0) < t["max_seq_len"] or (a.get("micro_batch") or 0) < t["micro_batch_size"]:
-        errs.append(f"smoke test worst case ({a.get('micro_batch')} x {a.get('max_len')}) does not cover training "
-                    f"({t['micro_batch_size']} x {t['max_seq_len']}); re-run it with --max-len/--micro-batch")
-    if bool(a.get("grad_ckpt")) and not t["gradient_checkpointing"]:
-        errs.append("smoke test used gradient checkpointing but training does not")
+    t, lo = cfg["training"], cfg["lora"]
+    # evidence must be for the SELECTED configuration, not a lighter one (micro-batch 1 evidence cannot approve micro-batch 2)
+    if a.get("micro_batch") != t["micro_batch_size"]:
+        errs.append(f"smoke test micro-batch {a.get('micro_batch')} != training micro_batch_size {t['micro_batch_size']}")
+    if (a.get("max_len") or 0) < t["max_seq_len"]:
+        errs.append(f"smoke test max_len {a.get('max_len')} < training max_seq_len {t['max_seq_len']} (worst case not covered)")
+    if a.get("grad_accum") != t["gradient_accumulation_steps"]:
+        errs.append(f"smoke test grad_accum {a.get('grad_accum')} != training gradient_accumulation_steps "
+                    f"{t['gradient_accumulation_steps']} (re-run with --grad-accum)")
+    if bool(a.get("grad_ckpt")) != bool(t["gradient_checkpointing"]):
+        errs.append(f"smoke test gradient checkpointing {bool(a.get('grad_ckpt'))} != training {bool(t['gradient_checkpointing'])}")
+    if (a.get("lora_r"), a.get("lora_alpha")) != (lo["r"], lo["alpha"]) or a.get("lora_dropout") != lo["dropout"]:
+        errs.append("smoke test LoRA r/alpha/dropout differ from training")
     if (comp.get("checks") or {}).get("max_len_config_training_ok") is not True:
         errs.append("smoke test did not pass the worst-case (max_len) training check")
     return errs
@@ -123,7 +130,7 @@ def load_tokenizer(cfg: dict, override: str | None, tiny: bool):
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--config", required=True)
+    ap.add_argument("--config")
     ap.add_argument("--check-config", action="store_true")
     ap.add_argument("--token-stats", action="store_true")
     ap.add_argument("--tokenizer", help="local tokenizer dir (token stats only)")
@@ -136,7 +143,22 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--output-dir")
     ap.add_argument("--data-root")
     ap.add_argument("--gpu-evidence", help="path to the Phase 01B smoke_test.json (overrides gates.gpu_smoke_test_json)")
+    ap.add_argument("--verify-checkpoints", metavar="RUN_DIR", help="re-hash every checkpoint + best adapter in RUN_DIR (e.g. a Drive copy); no model")
     a = ap.parse_args(argv)
+    if a.verify_checkpoints:
+        from src.training import BEST_DIR, valid_checkpoints, verify_dir
+        run = Path(a.verify_checkpoints)
+        ok, bad = valid_checkpoints(run)
+        best = run / BEST_DIR
+        best_problems = verify_dir(best) if best.exists() else None
+        rep = {"intact_checkpoints": [p.name for p in ok], "rejected_checkpoints": bad,
+               "best_adapter": "missing" if best_problems is None else (best_problems or "intact"),
+               "best_adapter_swap_leftovers": [x.name for x in (best.with_name(BEST_DIR + ".tmp"), best.with_name(BEST_DIR + ".old")) if x.exists()]}
+        rep["resumable"] = bool(ok) and not bad and not best_problems
+        print(json.dumps(rep, indent=1))
+        return 0 if rep["resumable"] else 9
+    if not a.config:
+        ap.error("--config is required")
     cfg = load_yaml(_abs(a.config))
     if a.gpu_evidence:
         cfg["gates"]["gpu_smoke_test_json"] = a.gpu_evidence

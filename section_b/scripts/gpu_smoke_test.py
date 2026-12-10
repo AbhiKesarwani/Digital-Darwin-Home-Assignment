@@ -741,9 +741,9 @@ def _estimate(res: dict, a) -> dict:
     """ESTIMATE (not an observation): full-run duration from measured step time. Assumptions are explicit."""
     n_train, epochs = a.assume_train_rows, a.assume_epochs
     out: dict[str, Any] = {"is_estimate": True, "assumptions": {
-        "train_rows": n_train, "epochs": epochs, "micro_batch": a.micro_batch,
+        "train_rows": n_train, "epochs": epochs, "micro_batch": a.micro_batch, "grad_accum": a.grad_accum,
         "note": "forward+backward+optimizer step per micro-batch is timed; the real run's grad-accumulation "
-                "does one optimizer step per 8 micro-batches, so optimizer cost here is a slight overestimate; "
+                f"does one optimizer step per {a.grad_accum} micro-batches, so optimizer cost here is a slight overestimate; "
                 "no eval/checkpoint time included"}}
     for key, label in (("natural_length_measured", "lower_bound_natural_lengths"),
                        ("max_len_config", "upper_bound_all_rows_padded_to_max_len")):
@@ -824,8 +824,9 @@ def parse_args(argv=None):
                    help="base dir; each run writes to <out-dir>/runs/<utc-timestamp>_<model>/ (never overwritten)")
     p.add_argument("--run-dir", default=None, help="exact, NEW (or empty) run directory; overrides --out-dir/runs/...")
     p.add_argument("--work-dir", default=None, help="scratch dir for the diagnostic adapter (never commit)")
-    p.add_argument("--max-len", type=int, default=512)
-    p.add_argument("--micro-batch", type=int, default=2)
+    p.add_argument("--max-len", type=int, default=768, help="training max_seq_len (configs/training.yaml); worst case = micro-batch x this")
+    p.add_argument("--micro-batch", type=int, default=2, help="training micro_batch_size; fallback 1 (then --grad-accum 16)")
+    p.add_argument("--grad-accum", type=int, default=8, help="training gradient_accumulation_steps (recorded as evidence; timing only)")
     p.add_argument("--warmup-steps", type=int, default=3)
     p.add_argument("--measure-steps", type=int, default=8)
     p.add_argument("--grad-ckpt", action="store_true")

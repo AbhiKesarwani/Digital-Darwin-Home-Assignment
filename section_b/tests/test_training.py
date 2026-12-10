@@ -247,3 +247,224 @@ def test_fp16_requires_cuda(tmp_path):
     model, _ = build(make_cfg())
     with pytest.raises(TrainingAbort, match="CUDA"):
         train(c, model, TOK, TRAIN, VAL, tmp_path, fingerprint=fp(c), device="cpu")
+
+
+# ============================================================ Phase 05 closure: best adapter + checkpoint integrity
+import shutil  # noqa: E402
+
+import src.training as T  # noqa: E402
+
+
+def _crash_on(substr):
+    def f(msg):
+        if msg.startswith(substr):
+            raise RuntimeError("simulated disconnect")
+    return f
+
+
+def _best_meta(out):
+    return json.loads((out / "best_adapter/adapter_metadata.json").read_text())
+
+
+def test_best_adapter_survives_checkpoint_rotation(tmp_path):
+    """save_total_limit=1 prunes all but the newest checkpoint; the best adapter (earlier step) must stay intact."""
+    c = make_cfg(checkpointing={"save_steps": 1, "save_total_limit": 1})
+    c["evaluation"]["eval_steps"] = 1
+    _, _, s = run(c, tmp_path)
+    assert [p.name for p in list_checkpoints(tmp_path)] == [f"step-{s['global_step']:06d}"]   # rotated: only the last
+    assert T.verify_dir(tmp_path / "best_adapter") == []
+    assert _best_meta(tmp_path)["step"] == s["best_step"]
+
+
+def test_best_adapter_not_overwritten_by_worse_eval(tmp_path, monkeypatch):
+    real = T.evaluate_loss
+    calls = {"n": 0}
+
+    def fake(*a, **k):
+        r = real(*a, **k)
+        calls["n"] += 1
+        r["loss"] = 1.0 + (0.0 if calls["n"] == 1 else 1.0)       # first eval best (1.0), every later eval worse
+        return r
+    monkeypatch.setattr(T, "evaluate_loss", fake)
+    c = make_cfg(checkpointing={"save_steps": 1, "save_total_limit": 1})
+    _, _, s = run(c, tmp_path)
+    assert s["best_step"] == 1 and _best_meta(tmp_path)["step"] == 1 and _best_meta(tmp_path)["val_loss"] == 1.0
+    assert [p.name for p in list_checkpoints(tmp_path)] == ["step-000004"]   # step-1 checkpoint is gone; best adapter is not
+    assert T.verify_dir(tmp_path / "best_adapter") == []
+
+
+def test_best_adapter_survives_interrupt_and_resume(tmp_path):
+    c = make_cfg()
+    _, _, full = run(c, tmp_path / "full")
+    with pytest.raises(RuntimeError):
+        run(c, tmp_path / "res", log=_crash_on("step 3/"))
+    before = _best_meta(tmp_path / "res")
+    _, _, s = run(c, tmp_path / "res", resume=True)
+    assert T.verify_dir(tmp_path / "res/best_adapter") == []
+    assert _best_meta(tmp_path / "res")["step"] == s["best_step"] == full["best_step"] and before["step"] <= s["best_step"]
+    assert s["adapter_reload_check"]["ok"]
+
+
+def test_crash_between_best_save_and_checkpoint_adopts_newer_best(tmp_path, monkeypatch):
+    """New best adapter written at step 3, process dies before the step-3 checkpoint -> resume from step 2 keeps/adopts it."""
+    c = make_cfg()
+    _, _, full = run(c, tmp_path / "full")
+    real = T.save_checkpoint
+
+    def dying(out_dir, model, opt, sched, scaler, state, *a, **k):
+        if state.global_step == 3:
+            raise RuntimeError("killed before checkpoint 3")
+        return real(out_dir, model, opt, sched, scaler, state, *a, **k)
+    monkeypatch.setattr(T, "save_checkpoint", dying)
+    with pytest.raises(RuntimeError):
+        run(c, tmp_path / "res")
+    monkeypatch.setattr(T, "save_checkpoint", real)
+    assert _best_meta(tmp_path / "res")["step"] == 3 and list_checkpoints(tmp_path / "res")[-1].name == "step-000002"
+    msgs = []
+    _, _, s = run(c, tmp_path / "res", resume=True, log=msgs.append)
+    assert any("newer than the checkpoint" in m for m in msgs)
+    assert s["best_step"] == full["best_step"] and s["best_val_loss"] == pytest.approx(full["best_val_loss"], abs=1e-6)
+    assert T.verify_dir(tmp_path / "res/best_adapter") == []
+
+
+def test_interrupted_adapter_swap_is_recovered(tmp_path):
+    run(make_cfg(), tmp_path)
+    best = tmp_path / "best_adapter"
+    shutil.copytree(best, tmp_path / "best_adapter.old")           # crash after rename(best -> .old) but before tmp -> best
+    shutil.rmtree(best)
+    (tmp_path / "best_adapter.tmp").mkdir()
+    (tmp_path / "best_adapter.tmp" / "partial.bin").write_bytes(b"xx")
+    assert T.recover_adapter_dir(best)
+    assert T.verify_dir(best) == [] and not (tmp_path / "best_adapter.tmp").exists() and not (tmp_path / "best_adapter.old").exists()
+
+
+def test_corrupt_best_adapter_blocks_resume(tmp_path):
+    c = make_cfg()
+    with pytest.raises(RuntimeError):
+        run(c, tmp_path, log=_crash_on("step 3/"))
+    w = tmp_path / "best_adapter/adapter_model.safetensors"
+    w.write_bytes(w.read_bytes()[:-8] + b"CORRUPT!")
+    with pytest.raises(TrainingAbort, match="corrupt"):
+        run(c, tmp_path, resume=True)
+    shutil.rmtree(tmp_path / "best_adapter")
+    with pytest.raises(TrainingAbort, match="missing"):
+        run(c, tmp_path, resume=True)
+
+
+def test_checkpoint_integrity_detection(tmp_path):
+    c = make_cfg()
+    run(c, tmp_path)
+    ok, bad = T.valid_checkpoints(tmp_path)
+    assert len(ok) == 2 and not bad
+    ck = ok[-1]
+    assert T.verify_dir(ck) == []
+    # 1) bit-flip inside the weights/optimizer blob (same size) -> sha mismatch
+    f = ck / "training_state.pt"
+    raw = bytearray(f.read_bytes()); raw[len(raw) // 2] ^= 0xFF; f.write_bytes(bytes(raw))
+    assert any("sha256 mismatch" in e for e in T.verify_dir(ck))
+    # 2) truncated file (partial Drive upload) -> size mismatch
+    f.write_bytes(bytes(raw)[:100])
+    assert any("size" in e for e in T.verify_dir(ck))
+    # 3) missing file, 4) missing COMPLETE marker, 5) tampered manifest, 6) extra file
+    ck2 = ok[0]
+    (ck2 / "trainer_state.json").unlink()
+    assert any("missing" in e for e in T.verify_dir(ck2))
+    shutil.rmtree(ck2)
+    shutil.copytree(ck, ck2)
+    (ck2 / "COMPLETE").unlink()
+    assert any("incomplete" in e for e in T.verify_dir(ck2))
+    (ck2 / "COMPLETE").write_text("ok")
+    assert any("does not match" in e for e in T.verify_dir(ck2))
+    run(c, tmp_path / "fresh")
+    good = T.valid_checkpoints(tmp_path / "fresh")[0][-1]
+    (good / "stray.bin").write_bytes(b"1")
+    assert any("not in manifest" in e for e in T.verify_dir(good))
+
+
+def test_resume_skips_corrupt_latest_checkpoint_and_quarantines(tmp_path):
+    c = make_cfg(training__epochs=2)
+    full, _, s_full = run(c, tmp_path / "full")
+    with pytest.raises(RuntimeError):
+        run(c, tmp_path / "res", log=_crash_on("step 4/"))
+    cks = list_checkpoints(tmp_path / "res")
+    assert [p.name for p in cks] == ["step-000002", "step-000003"] or len(cks) == 2
+    latest = cks[-1]
+    f = latest / "training_state.pt"
+    raw = bytearray(f.read_bytes()); raw[-5] ^= 0xFF; f.write_bytes(bytes(raw))        # corrupt the newest copy
+    msgs = []
+    resumed, _, s = run(c, tmp_path / "res", resume=True, log=msgs.append)
+    assert any("REJECTED checkpoint" in m for m in msgs) and any(f"resumed from {cks[0].name}" in m for m in msgs)
+    assert (tmp_path / "res/checkpoints/rejected").exists()
+    a, b = trainable(full), trainable(resumed)
+    assert all(torch.allclose(a[n], b[n], atol=1e-6) for n in a) and s["global_step"] == s_full["global_step"]
+
+
+def test_resume_refuses_when_every_checkpoint_corrupt(tmp_path):
+    c = make_cfg()
+    with pytest.raises(RuntimeError):
+        run(c, tmp_path, log=_crash_on("step 3/"))
+    for p in list_checkpoints(tmp_path):
+        (p / "training_state.pt").write_bytes(b"garbage")
+    with pytest.raises(TrainingAbort, match="every checkpoint is corrupt"):
+        run(c, tmp_path, resume=True)
+    with pytest.raises(TrainingAbort, match="unusable checkpoints"):
+        run(c, tmp_path)                                                          # and a fresh start refuses too
+
+
+def test_incomplete_tmp_checkpoint_is_ignored(tmp_path):
+    c = make_cfg()
+    with pytest.raises(RuntimeError):
+        run(c, tmp_path, log=_crash_on("step 3/"))
+    junk = tmp_path / "checkpoints" / ".tmp-step-000003"
+    junk.mkdir()
+    (junk / "training_state.pt").write_bytes(b"half written")
+    half = tmp_path / "checkpoints" / "step-000003"                               # renamed but never finalized (no COMPLETE)
+    half.mkdir()
+    (half / "training_state.pt").write_bytes(b"half written")
+    ok, bad = T.valid_checkpoints(tmp_path)
+    assert "step-000003" in bad and ok[-1].name == "step-000002"
+    _, _, s = run(c, tmp_path, resume=True)
+    assert s["finished"] and not junk.exists() and T.verify_dir(tmp_path / "checkpoints" / "step-000003") == []
+
+
+def test_resume_before_first_checkpoint_restarts_cleanly(tmp_path):
+    c = make_cfg(checkpointing={"save_steps": 99, "save_total_limit": 2}, evaluation__eval_each_epoch=False,
+                 evaluation__eval_steps=1)
+    with pytest.raises(RuntimeError):
+        run(c, tmp_path, log=_crash_on("step 2/"))
+    assert not list_checkpoints(tmp_path) and (tmp_path / "best_adapter").exists()
+    _, _, s = run(c, tmp_path, resume=True)
+    steps = [json.loads(x)["step"] for x in (tmp_path / "train_log.jsonl").read_text().splitlines()]
+    assert steps == list(range(1, s["global_step"] + 1)) and s["adapter_reload_check"]["ok"]
+
+
+def test_summary_records_best_adapter_integrity(tmp_path):
+    _, _, s = run(make_cfg(), tmp_path)
+    assert s["best_adapter_integrity_errors"] == []
+
+
+def test_verify_checkpoints_cli_on_real_run(tmp_path, capsys):
+    import scripts.train as tr
+    run(make_cfg(), tmp_path)
+    assert tr.main(["--verify-checkpoints", str(tmp_path)]) == 0
+    assert json.loads(capsys.readouterr().out)["best_adapter"] == "intact"
+    f = tmp_path / "best_adapter/adapter_model.safetensors"
+    f.write_bytes(f.read_bytes()[:-4] + b"BAD!")
+    assert tr.main(["--verify-checkpoints", str(tmp_path)]) == 9
+
+
+def test_accumulation_equivalence_is_numerical_not_bitwise_and_dropout_breaks_it():
+    """Documents the corrected claim: with dropout 0 grads agree within fp32 tolerance; with dropout > 0 they do not."""
+    col = Collator(TOK.pad_token_id)
+    outs = []
+    for parts in ([[TRAIN[0]], [TRAIN[1]]], [[TRAIN[0], TRAIN[1]]]):
+        model, _ = build(make_cfg(lora__dropout=0.5))
+        with torch.no_grad():
+            g = torch.Generator().manual_seed(1)
+            for n, p in model.named_parameters():
+                if "lora_B" in n:
+                    p.copy_(torch.randn(p.shape, generator=g) * 0.1)
+        torch.manual_seed(123)
+        accumulate_window(model, parts, col, "cpu", False)
+        outs.append({n: p.grad.clone() for n, p in model.named_parameters() if p.requires_grad})
+    assert any(not torch.allclose(outs[0][n], outs[1][n], atol=1e-6, rtol=1e-4) for n in outs[0])
