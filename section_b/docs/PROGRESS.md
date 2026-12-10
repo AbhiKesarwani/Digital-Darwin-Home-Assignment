@@ -1,6 +1,6 @@
 # PROGRESS
 
-**Current phase:** Phase 01 — **01A corrections complete; awaiting 01B (developer runs corrected Colab notebook).** Phase 00 reviewed by user (Phase 01 requested). **Next:** 01C after Colab evidence; Phase 02 not approved.
+**Current phase:** Phase 01 — **01A and 01A corrections complete (user-approved on local evidence); Phase 01B = AWAITING COLAB EXECUTION by developer.** Phase 00 reviewed by user (Phase 01 requested). **Next:** 01C after Colab evidence; Phase 02 not approved.
 **Today:** 2026-12-10. **Deadline:** 2026-12-12 22:00 IST (whole assignment).
 
 ## Phase 00 log (2026-12-10)
@@ -94,3 +94,15 @@ Tracker: IMPLEMENTATION_PLAN.md → "Phase 01A-CORR" (01A.C01–C12).
 Changes of note: artifacts now land in `artifacts/phase01/runs/<RUN_ID>/` (one dir per run/retry) rather than flat `artifacts/phase01/`; `pip_freeze_colab.txt`, `console_output.txt`, `exit_code.json`, `git_commit.txt` are written into the same run dir. In 01C the chosen evidence will be promoted/referenced from the flat spec paths.
 Not changed: architecture, candidate pins, CLAUDE.md (no persistent-instruction change needed).
 Limits: the OOM/partial path, Hub revision call and bf16 report on real hardware are unit-tested only; they are exercised for real in 01B.
+
+
+## Phase 01B preparation log (2026-12-10)
+| Check | Observed |
+|---|---|
+| `git status --short` | clean (developer had already committed `3ffeb4d` "GPU verification" containing the corrections) |
+| `git rev-parse HEAD origin/main` after `git fetch` | both `3ffeb4d0da6187265368f074d9aaef7bb58c7425`; `git ls-remote origin main` identical |
+| Repo / raw notebook anonymous HTTP | `github.com/AbhiKesarwani/Digital-Darwin-Home-Assignment` 200; raw `section_b/notebooks/phase01_gpu_verification.ipynb` 200 and contains the corrected `Popen`/`--run-dir` cells => repo is public and Colab can clone it |
+| Tracked-file audit (`git ls-files`, 20 files) | no `.venv`, weights, `.env`, zips, artifacts; secret-pattern `git grep` found nothing |
+| Note | the assignment .docx is tracked at `section_b/Digital_Darwin_-_Home_Assignment_1.docx` (harmless; remember when building the final ZIP) |
+
+Status: 01.10–01.15 remain **PENDING** (no T4 evidence yet). 01.18 PENDING. Nothing GPU-dependent is marked VERIFIED.

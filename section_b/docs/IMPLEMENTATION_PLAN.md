@@ -24,7 +24,7 @@ Dependency graph: 00 → 01 → 02 → 03 → 04 → 05 → 06 → 07 → 11 →
 ---
 ## PHASE 01 TASK TRACKER (live; native task tool unavailable, so tracked here)
 Statuses: PENDING / IN_PROGRESS / IMPLEMENTED / VERIFIED / BLOCKED / DEFERRED / NOT_REQUIRED. "VERIFIED" = observed with evidence; GPU items stay PENDING until Colab evidence is received. Nothing here is user-approved yet.
-Subphase: **01A done (local); 01B (Colab T4 run) awaiting developer.**
+Subphase: **01A + 01A corrections done (local, approved); 01B (Colab T4 run) AWAITING COLAB EXECUTION by developer — pushed commit recorded in PROGRESS.md.**
 
 | ID | Task | Status | Work / evidence | Files | Next / blocker |
 |---|---|---|---|---|---|
