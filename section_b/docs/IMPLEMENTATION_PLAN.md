@@ -254,4 +254,4 @@ Never compress by skipping baseline-first, manual inspection, or frozen-test dis
 | 03.F9 | Final human-audit report (AI-assisted verification, not independent annotation) | IMPLEMENTED (docs/HUMAN_AUDIT_REPORT.md) |
 | 03.F10 | Freeze: SHA-256 hashes + dataset manifest | VERIFIED (`data/DATASET_MANIFEST.json`, 18 SHA-256; `freeze_dataset.py --verify` exit 0) |
 | 03.F11 | Update PLAN/PROGRESS/REQUIREMENTS/DECISIONS/DATASET_SPEC/RISK_REGISTER/README | IMPLEMENTED |
-| 03.F12 | Review git tree, exclude secrets/temp, commit and push | PENDING |
+| 03.F12 | Review git tree, exclude secrets/temp, commit and push | BLOCKED (commit c8f6ebe pushed; follow-up commit 84ed245 with `-text` normalisation committed locally but `git push` needs interactive GitHub credentials — run `git push origin main`) |
