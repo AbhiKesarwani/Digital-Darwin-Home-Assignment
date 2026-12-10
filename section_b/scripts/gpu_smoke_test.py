@@ -154,7 +154,8 @@ def verify_masking(tok, examples: list[dict], batch: dict, pad_id: int) -> dict:
     res["token_boundary_consistent"] = all(e["boundary_consistent"] for e in examples)
     res["passed"] = all(res[k] for k in ("prompt_tokens_masked", "all_target_tokens_supervised",
                                          "eos_supervised_as_last_token", "supervised_tokens_decode_to_target",
-                                         "padding_labels_ignored", "no_truncation"))
+                                         "padding_labels_ignored", "no_truncation",
+                                         "token_boundary_consistent"))
     return res
 
 
@@ -176,6 +177,123 @@ def lora_params_from_config(hidden: int, n_layers: int, n_heads: int, n_kv: int,
     return {"per_layer": per_layer, "total": per_layer * n_layers, **{f"per_layer.{k}": v for k, v in per.items()}}
 
 
+SNAPSHOT_LEAFS = TARGET_MODULES
+
+
+def snapshot_base_params(named: dict, n_head: int = 2, n_tail: int = 3) -> dict:
+    """Clone a sample of ORIGINAL (pre-PEFT) base tensors to CPU: first/last few + one per target projection."""
+    names = list(named)
+    pick = names[:n_head] + names[-n_tail:]
+    for leaf in SNAPSHOT_LEAFS:
+        hit = next((n for n in names if n.endswith(f".{leaf}.weight")), None)
+        if hit:
+            pick.append(hit)
+    return {n: named[n].detach().to("cpu", copy=True) for n in dict.fromkeys(pick)}
+
+
+def resolve_wrapped_name(orig: str, wrapped_names) -> str | None:
+    """Map an original base parameter name to its name after PEFT wrapping (prefix + `.base_layer` for adapted Linear)."""
+    stem, _, suffix = orig.rpartition(".")
+    names = set(wrapped_names)
+    for cand in (f"base_model.model.{orig}", f"base_model.model.{stem}.base_layer.{suffix}",
+                 f"{stem}.base_layer.{suffix}", orig):
+        if cand in names:
+            return cand
+    return None
+
+
+def verify_base_frozen(snapshot: dict, wrapped: dict) -> dict:
+    """Every snapshot tensor must resolve to a wrapped tensor that is frozen and bit-identical. No vacuous success."""
+    import torch
+    resolved, missing, changed, not_frozen = {}, [], [], []
+    for orig, cpu in snapshot.items():
+        w = resolve_wrapped_name(orig, wrapped)
+        if w is None:
+            missing.append(orig)
+            continue
+        resolved[orig] = w
+        t = wrapped[w]
+        not_frozen += [w] if t.requires_grad else []
+        if t.shape != cpu.shape or not torch.equal(cpu, t.detach().cpu()):
+            changed.append(orig)
+    ok = len(snapshot) > 0 and len(resolved) == len(snapshot) and not (missing or changed or not_frozen)
+    return {"expected": len(snapshot), "checked": len(resolved), "missing": missing, "changed": changed,
+            "not_frozen": not_frozen, "ok": ok, "resolved_examples": dict(list(resolved.items())[:4])}
+
+
+def _is_hex(x: str | None) -> bool:
+    return bool(x) and all(ch in "0123456789abcdef" for ch in x.lower())
+
+
+def revision_check(requested: str | None, hub_sha: str | None, loaded_hash: str | None) -> dict:
+    """Compare requested revision with Hub-resolved sha and the commit hash recorded by the loaded config."""
+    def m(a, b):
+        return None if not (a and b) else (a == b or b.startswith(a) or a.startswith(b))
+    sym = not _is_hex(requested)  # branch/tag name cannot be compared literally
+    r = {"requested": requested, "requested_is_symbolic_ref": sym, "hub_sha": hub_sha, "loaded_commit_hash": loaded_hash,
+         "requested_matches_hub_sha": None if sym else m(requested, hub_sha),
+         "requested_matches_loaded": None if sym else m(requested, loaded_hash),
+         "loaded_matches_hub_sha": m(loaded_hash, hub_sha)}
+    vals = [r[k] for k in ("requested_matches_hub_sha", "requested_matches_loaded", "loaded_matches_hub_sha")]
+    r["ok"] = False if any(v is False for v in vals) else (True if any(v is True for v in vals) else None)
+    return r
+
+
+def compare_tokenizers(t1, t2, examples: list, max_len: int) -> dict:
+    """Saved-and-reloaded tokenizer must reproduce ids, special tokens, template and training examples."""
+    r = {"eos_equal": (t1.eos_token_id, t1.eos_token) == (t2.eos_token_id, t2.eos_token),
+         "pad_equal": t1.pad_token_id == t2.pad_token_id, "vocab_equal": len(t1) == len(t2),
+         "chat_template_equal": (t1.chat_template or "") == (t2.chat_template or ""),
+         "padding_side_equal": t1.padding_side == t2.padding_side}
+    r["examples_identical"] = all(
+        build_example(t1, x, y, max_len) == build_example(t2, x, y, max_len)
+        for x, y in examples)
+    r["ok"] = all(r.values())
+    return r
+
+
+def config_verdict(recs: list[dict], oom: bool = False) -> dict:
+    """Feasibility verdict for one training configuration from its measured step records."""
+    ok = [r for r in recs if not r["skipped_by_scaler"]]
+    v = {"ran_without_oom": not oom, "steps_recorded": len(recs),
+         "all_losses_finite": bool(recs) and all(r["loss_finite"] for r in recs),
+         "all_grads_finite_on_applied_steps": bool(ok) and all(r["grads_finite"] for r in ok),
+         "optimizer_steps_applied": len(ok), "at_least_one_optimizer_step": len(ok) >= 1}
+    v["passed"] = (v["ran_without_oom"] and v["steps_recorded"] > 0 and v["all_losses_finite"]
+                   and v["all_grads_finite_on_applied_steps"] and v["at_least_one_optimizer_step"])
+    return v
+
+
+def compute_compliance(stages: dict, env: dict, gpu: dict, rev: dict | None, debug: bool) -> dict:
+    """Technical GPU feasibility vs assignment compliance. 'full' only if every check is True."""
+    def res(name):
+        st = stages.get(name, {})
+        return st.get("result") if st.get("status") in ("pass", "partial") else None
+    train, pers, tokr, modl = res("train"), res("persistence"), res("tokenizer"), res("model_lora")
+    checks = {
+        "real_gpu_run_not_debug": not debug,
+        "gpu_is_t4": bool(gpu.get("is_t4")),
+        "python_is_3_11": bool(env.get("python_is_3_11")),
+        "fp16_only_no_bf16": bool(train and modl and train["precision"]["bf16"] is False
+                                  and modl.get("bf16_params_present") is False),
+        "model_revision_verified": None if rev is None else rev.get("ok"),
+        "tokenizer_and_masking_ok": tokr is not None,
+        "natural_length_training_ok": bool(train and train["verdict_natural"]["passed"]),
+        "max_len_config_training_ok": bool(train and train["verdict_max_len_config"]["passed"]),
+        "adapter_save_reload_and_tokenizer_ok": pers is not None,
+    }
+    tech = bool(gpu.get("cuda_available")) and not debug and all(
+        checks[k] for k in ("tokenizer_and_masking_ok", "natural_length_training_ok",
+                            "adapter_save_reload_and_tokenizer_ok")) and modl is not None
+    failed = [k for k, v in checks.items() if v is False]
+    unresolved = [k for k, v in checks.items() if v is None]
+    return {"technical_gpu_feasibility_natural_length": tech, "checks": checks,
+            "assignment_compliance": "full" if not failed and not unresolved else "incomplete",
+            "failed_checks": failed, "unresolved_checks": unresolved,
+            "python_version_mismatch": None if env.get("python_is_3_11") else
+            f"running Python {'.'.join(map(str, env.get('python_version_tuple', [])))}, assignment requires 3.11"}
+
+
 def finite(t) -> bool:
     import torch
     return bool(torch.isfinite(t).all().item())
@@ -185,9 +303,13 @@ def finite(t) -> bool:
 class Ctx:
     """Shared mutable state across stages."""
 
-    def __init__(self, args):
+    def __init__(self, args, out: Path):
         self.args = args
-        self.out = Path(args.out_dir)
+        self.out = out
+        self.env_info: dict = {}
+        self.gpu_info: dict = {}
+        self.rev: dict | None = None
+        self.hub_meta: dict = {}
         self.work = Path(args.work_dir) if args.work_dir else Path(tempfile.mkdtemp(prefix="smoke_work_"))
         self.device = "cpu"
         self.use_cuda = False
@@ -223,8 +345,7 @@ def stage_env(c: Ctx) -> dict:
                      "compute_capability": list(torch.cuda.get_device_capability(0)),
                      "multi_processor_count": p.multi_processor_count, "device_count": torch.cuda.device_count(),
                      "cuda_runtime_torch": torch.version.cuda, "cudnn": torch.backends.cudnn.version(),
-                     "bf16_supported_by_torch_report": torch.cuda.is_bf16_supported(),
-                     "bf16_used": False, "is_t4": "T4" in p.name})
+                     **_bf16_report(torch), "bf16_used": False, "is_t4": "T4" in p.name})
         # real fp16 compute check
         x = torch.randn(256, 256, device="cuda", dtype=torch.float16)
         info["fp16_matmul_finite"] = finite(x @ x)
@@ -232,6 +353,7 @@ def stage_env(c: Ctx) -> dict:
     else:
         info.update({"gpu_name": None, "is_t4": False})
     env["torch"] = {"version": torch.__version__, "cuda_runtime": torch.version.cuda}
+    c.env_info, c.gpu_info = env, info
     jdump(info, c.out / "gpu_info.json")
     jdump(env, c.out / "environment.json")
     if not a.debug_cpu_tiny:
@@ -244,6 +366,20 @@ def stage_env(c: Ctx) -> dict:
                "python_is_3_11": env["python_is_3_11"], "torch": torch.__version__,
                "cuda_runtime": torch.version.cuda, "fp16_matmul_finite": info.get("fp16_matmul_finite")}
     return summary
+
+
+def _bf16_report(torch) -> dict:
+    """Native (hardware, capability >= 8.0) vs emulated BF16 support; informational only (FP16 is always used)."""
+    cap = torch.cuda.get_device_capability(0)
+    out: dict[str, Any] = {"bf16_native_hardware_capability_ge_8_0": cap >= (8, 0)}
+    try:
+        out["bf16_supported_including_emulation"] = bool(torch.cuda.is_bf16_supported(including_emulation=True))
+        out["bf16_supported_excluding_emulation"] = bool(torch.cuda.is_bf16_supported(including_emulation=False))
+    except TypeError:  # older torch without the keyword
+        out["bf16_supported_including_emulation"] = bool(torch.cuda.is_bf16_supported())
+        out["bf16_supported_excluding_emulation"] = None
+        out["bf16_note"] = "this torch version cannot separate native from emulated support"
+    return out
 
 
 def _run(cmd: list[str]) -> str | None:
@@ -329,6 +465,20 @@ def stage_model(c: Ctx) -> dict:
     load_s = time.time() - t0
     cfgm = model.config
     c.revision_resolved = getattr(cfgm, "_commit_hash", None)
+    hub_sha = None
+    if not a.debug_cpu_tiny:
+        try:
+            from huggingface_hub import model_info
+            mi = model_info(a.model_id, revision=a.revision)
+            hub_sha = mi.sha
+            c.hub_meta = {"sha": mi.sha, "license": (mi.card_data.to_dict() if mi.card_data else {}).get("license"),
+                          "gated": mi.gated, "last_modified": str(mi.last_modified)}
+        except Exception as e:  # noqa: BLE001 - recorded; revision then stays unverified
+            c.hub_meta = {"error": f"{type(e).__name__}: {e}"}
+        c.rev = revision_check(a.revision, hub_sha, c.revision_resolved)
+        LOG.info("revision check: %s", c.rev)
+        if c.rev["ok"] is False:
+            raise AssertionError(f"requested revision does not match resolved revision: {c.rev}")
     # --- inspect actual projection modules BEFORE wrapping
     dims: list[tuple[str, int, int]] = []
     per_type: dict[str, dict[str, Any]] = {}
@@ -351,17 +501,13 @@ def stage_model(c: Ctx) -> dict:
                                                        "vocab_size", "tie_word_embeddings", "max_position_embeddings")},
         "target_modules_found": per_type, "target_modules_missing": missing,
         "base_dtypes": sorted({str(p.dtype) for p in model.parameters()}),
-        "resolved_commit_hash": c.revision_resolved,
+        "resolved_commit_hash": c.revision_resolved, "revision_check": c.rev,
         "attn_implementation": getattr(cfgm, "_attn_implementation", None),
     }
     if missing:
         raise RuntimeError(f"target modules not found: {missing}")
     # snapshot a few base tensors to prove the base stays frozen
-    sample_names = [n for n, _ in model.named_parameters()][:2] + [n for n, _ in model.named_parameters()][-3:]
-    pdict = dict(model.named_parameters())
-    c.base_snapshot = {n: pdict[n].detach().to("cpu", copy=True) for n in sample_names}
-    c.q_proj_name = dims[0][0] + ".weight"
-    c.base_snapshot[c.q_proj_name] = pdict[c.q_proj_name].detach().to("cpu", copy=True)
+    c.base_snapshot = snapshot_base_params(dict(model.named_parameters()))
 
     if a.grad_ckpt:
         model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
@@ -371,6 +517,9 @@ def stage_model(c: Ctx) -> dict:
                       task_type="CAUSAL_LM", target_modules=TARGET_MODULES)
     pm = get_peft_model(model, lcfg)
     c.model, c.peft_model = model, pm
+    # PEFT renames wrapped projections (…q_proj.base_layer.weight, base_model.model. prefix): resolve, don't skip
+    base_check0 = verify_base_frozen(c.base_snapshot, dict(pm.named_parameters()))
+    meta["base_frozen_check_at_wrap"] = base_check0
     trainable = [(n, p) for n, p in pm.named_parameters() if p.requires_grad]
     frozen = [(n, p) for n, p in pm.named_parameters() if not p.requires_grad]
     n_train = sum(p.numel() for _, p in trainable)
@@ -396,14 +545,15 @@ def stage_model(c: Ctx) -> dict:
         "bf16_params_present": any(p.dtype == torch.bfloat16 for p in pm.parameters()),
     })
     c.model_meta = meta
-    ok = (meta["counts_match"] and meta["trainable_all_lora"] and meta["frozen_has_no_lora"] and lora_b_zero
+    ok = (base_check0["ok"] and meta["counts_match"] and meta["trainable_all_lora"] and meta["frozen_has_no_lora"] and lora_b_zero
           and not meta["bf16_params_present"] and (not c.use_cuda or meta["trainable_dtypes"] == ["torch.float32"]))
     if not ok:
         raise AssertionError(f"model/LoRA verification failed: {json.dumps(meta, default=str)[:2000]}")
     return {k: meta[k] for k in ("total_params_base", "fp16_weight_gib_estimate", "trainable_params_counted",
                                  "trainable_params_peft_reported", "trainable_params_expected_from_modules",
                                  "counts_match", "trainable_pct", "trainable_dtypes", "base_dtypes",
-                                 "lora_B_zero_at_init", "load_seconds")}
+                                 "lora_B_zero_at_init", "load_seconds", "bf16_params_present")} | {
+        "base_frozen_check_at_wrap": base_check0, "revision_check": c.rev}
 
 
 def _train_step(c: Ctx, batch: dict) -> dict:
@@ -536,44 +686,54 @@ def stage_train(c: Ctx) -> dict:
         "natural_sequence_lengths": {"mean_tokens": round(sum(len(e["input_ids"]) for e in c.examples) / len(c.examples), 1),
                                      "max_tokens": max(len(e["input_ids"]) for e in c.examples)},
     }
-    # ---- worst case: micro_batch x max_len (padded-to-max) -> memory upper bound at this config
+    # ---- natural-length verdict (evaluated BEFORE the worst-case phase so it is attributable to it)
+    wrapped = dict(pm.named_parameters())
+    changed = sum(1 for n, p in wrapped.items() if p.requires_grad and not torch.equal(init[n], p.detach().cpu()))
+    lora_b_nonzero = any(float(p.detach().abs().max()) > 0 for n, p in wrapped.items() if p.requires_grad and "lora_B" in n)
+    base_nat = verify_base_frozen(c.base_snapshot, wrapped)
+    nat = config_verdict(warm + meas)
+    nat.update({"optimizer_step_updated_adapter": changed > 0 and lora_b_nonzero,
+                "adapter_tensors_changed": changed, "adapter_tensors_total": len(init),
+                "lora_B_nonzero": lora_b_nonzero, "base_frozen_check": base_nat})
+    nat["passed"] = bool(nat["passed"] and nat["optimizer_step_updated_adapter"] and base_nat["ok"])
+    res["verdict_natural"] = nat
+    # ---- max-length configuration (micro_batch x max_len, padded to max): SEPARATE verdict, never merged with natural
+    wc_recs: list[dict] = []
+    oom = False
+    wc: dict[str, Any] = {"config": {"micro_batch": a.micro_batch, "max_len": a.max_len,
+                                     "note": "synthetic filler tokens; every row exactly max_len"}}
     try:
-        wc = _worst_case_examples(c)
-        wgen = iter(lambda: collate(wc, c.pad_id, a.max_len), None)
+        w_rows = _worst_case_examples(c)
+        wgen = iter(lambda: collate(w_rows, c.pad_id, a.max_len), None)
         if c.use_cuda:
             torch.cuda.reset_peak_memory_stats()
-        _run_steps(c, wgen, 2, "warmup_worstcase")
+        wc_recs += _run_steps(c, wgen, 2, "warmup_worstcase")
         if c.use_cuda:
             torch.cuda.reset_peak_memory_stats()
         wmeas = _run_steps(c, wgen, a.measure_steps, "measured_worstcase")
-        res["worst_case_maxlen_measured"] = _summ(wmeas, c)
-        res["worst_case_maxlen_measured"]["note"] = "synthetic filler tokens, every row exactly max_len, micro_batch rows"
+        wc_recs += wmeas
+        wc["measured"] = _summ(wmeas, c)
     except torch.cuda.OutOfMemoryError as e:  # recorded honestly, then recover
-        res["worst_case_maxlen_measured"] = {"oom": True, "error": str(e)[:600],
-                                             "suggestion": "retry with --micro-batch 1 and/or --grad-ckpt"}
+        oom = True
+        wc["error"] = str(e)[:600]
+        wc["suggestion"] = "retry with --micro-batch 1 and/or --grad-ckpt (separate run)"
         c.opt.zero_grad(set_to_none=True)
         gc.collect()
         torch.cuda.empty_cache()
-    # ---- parameter-update / frozen-base verification
-    changed = sum(1 for n, p in pm.named_parameters() if p.requires_grad and not torch.equal(init[n], p.detach().cpu()))
-    lora_b_nonzero = any(float(p.detach().abs().max()) > 0 for n, p in pm.named_parameters() if p.requires_grad and "lora_B" in n)
-    pdict = dict(c.model.named_parameters())
-    base_unchanged = all(torch.equal(v, pdict[n].detach().cpu()) for n, v in c.base_snapshot.items() if n in pdict)
-    res["updates"] = {"trainable_tensors": len(init), "tensors_changed": changed, "lora_B_nonzero_after_training": lora_b_nonzero,
-                      "base_snapshot_tensors_checked": len(c.base_snapshot), "base_params_unchanged": bool(base_unchanged)}
-    all_meas = meas
-    res["verdict"] = {
-        "forward_loss_finite": all(r["loss_finite"] for r in warm + meas),
-        "backward_ok_and_grads_finite": all(r["grads_finite"] for r in warm + meas if not r["skipped_by_scaler"]),
-        "optimizer_step_updated_adapter": changed > 0 and lora_b_nonzero,
-        "base_unchanged": bool(base_unchanged),
-        "at_least_one_nonskipped_step": any(not r["skipped_by_scaler"] for r in warm + all_meas),
-    }
+    mx = config_verdict(wc_recs, oom)
+    mx["base_frozen_check_after"] = verify_base_frozen(c.base_snapshot, dict(pm.named_parameters()))
+    mx["passed"] = bool(mx["passed"] and mx["base_frozen_check_after"]["ok"])
+    wc["oom"] = oom
+    res["max_len_config"] = wc
+    res["verdict_max_len_config"] = mx
     c.loss_trace = [r["loss"] for r in warm + meas]
     res["loss_trace_natural"] = [round(x, 4) for x in c.loss_trace]
     res["estimate"] = _estimate(res, a)
-    if not all(res["verdict"].values()):
-        raise AssertionError(f"training verdict failed: {res['verdict']}")
+    if not nat["passed"]:
+        raise AssertionError(f"natural-length training verdict failed: {json.dumps(nat, default=str)[:1500]}")
+    if not mx["passed"]:
+        res["_status"] = "partial"  # natural feasibility OK, configured max-len NOT proven -> never reported as full success
+        LOG.warning("max-len configuration NOT feasible/verified: %s", json.dumps(mx, default=str)[:800])
     return res
 
 
@@ -586,8 +746,8 @@ def _estimate(res: dict, a) -> dict:
                 "does one optimizer step per 8 micro-batches, so optimizer cost here is a slight overestimate; "
                 "no eval/checkpoint time included"}}
     for key, label in (("natural_length_measured", "lower_bound_natural_lengths"),
-                       ("worst_case_maxlen_measured", "upper_bound_all_rows_padded_to_max_len")):
-        m = res.get(key, {})
+                       ("max_len_config", "upper_bound_all_rows_padded_to_max_len")):
+        m = res.get(key, {}) if key == "natural_length_measured" else res.get("max_len_config", {}).get("measured", {})
         if "mean_step_seconds" in m:
             steps = math.ceil(n_train / a.micro_batch) * epochs
             out[label] = {"micro_batch_steps": steps, "hours": round(steps * m["mean_step_seconds"] / 3600, 2)}
@@ -631,6 +791,15 @@ def stage_persistence(c: Ctx) -> dict:
     base = _build_model(c, for_reload=True)
     pm2 = PeftModel.from_pretrained(base, adir)
     pm2.eval()
+    from transformers import AutoTokenizer
+    tok2 = AutoTokenizer.from_pretrained(adir)  # the SAVED tokenizer config, not the hub copy
+    tok_cmp = compare_tokenizers(c.tok, tok2, DIAG_EXAMPLES, a.max_len)
+    try:
+        acfg = json.loads((adir / "adapter_config.json").read_text(encoding="utf-8"))
+        adapter_base = {"base_model_name_or_path": acfg.get("base_model_name_or_path"), "revision": acfg.get("revision"),
+                        "r": acfg.get("r"), "lora_alpha": acfg.get("lora_alpha")}
+    except Exception as e:  # noqa: BLE001
+        adapter_base = {"error": f"{type(e).__name__}: {e}"}
     logits_b, gen_b = fwd_and_gen(pm2)
     max_diff = float((logits_a - logits_b).abs().max())
     text = c.tok.decode(gen_b, skip_special_tokens=False)
@@ -638,8 +807,10 @@ def stage_persistence(c: Ctx) -> dict:
            "memory_after_release": mem_released, "logits_max_abs_diff": max_diff, "logits_tolerance": a.logit_tol,
            "logits_match": max_diff <= a.logit_tol, "generated_ids_identical": gen_a == gen_b,
            "generated_token_count": len(gen_b), "generated_text_untrained_diagnostic": text[:300],
+           "tokenizer_reload": tok_cmp, "adapter_config_base": adapter_base,
            "reloaded_adapter_dtypes": sorted({str(p.dtype) for n, p in pm2.named_parameters() if "lora_" in n})}
-    if not (res["logits_match"] and res["generated_ids_identical"]) or "adapter_model.safetensors" not in files:
+    if (not (res["logits_match"] and res["generated_ids_identical"] and tok_cmp["ok"])
+            or "adapter_model.safetensors" not in files):
         raise AssertionError(f"adapter persistence check failed: {res}")
     return res
 
@@ -649,7 +820,9 @@ def parse_args(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--model-id", default=DEFAULT_MODEL)
     p.add_argument("--revision", default=None, help="exact HF commit sha (recorded; required for acceptance runs)")
-    p.add_argument("--out-dir", default=str(REPO_ROOT / "artifacts" / "phase01"))
+    p.add_argument("--out-dir", default=str(REPO_ROOT / "artifacts" / "phase01"),
+                   help="base dir; each run writes to <out-dir>/runs/<utc-timestamp>_<model>/ (never overwritten)")
+    p.add_argument("--run-dir", default=None, help="exact, NEW (or empty) run directory; overrides --out-dir/runs/...")
     p.add_argument("--work-dir", default=None, help="scratch dir for the diagnostic adapter (never commit)")
     p.add_argument("--max-len", type=int, default=512)
     p.add_argument("--micro-batch", type=int, default=2)
@@ -674,24 +847,37 @@ def parse_args(argv=None):
     return a
 
 
+def make_run_dir(a) -> Path:
+    if a.run_dir:
+        return Path(a.run_dir)
+    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    slug = a.model_id.replace("\\", "/").rstrip("/").split("/")[-1].lower()
+    return Path(a.out_dir) / "runs" / f"{ts}_{slug}_mb{a.micro_batch}{'_gc' if a.grad_ckpt else ''}"
+
+
 def main(argv=None) -> int:
     a = parse_args(argv)
-    out = Path(a.out_dir)
+    out = make_run_dir(a)
+    if out.exists() and any(out.iterdir()):
+        print(f"REFUSING to reuse non-empty run dir (evidence is never overwritten): {out}", file=sys.stderr)
+        return 3
     out.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s",
                         handlers=[logging.StreamHandler(sys.stdout),
                                   logging.FileHandler(out / "smoke_test.log", mode="w", encoding="utf-8")])
+    LOG.info("RUN_DIR=%s", out)
     import numpy as np
     import torch
     random.seed(a.seed)
     np.random.seed(a.seed)
     torch.manual_seed(a.seed)
-    c = Ctx(a)
-    results: dict[str, Any] = {"started_utc": now(), "args": vars(a), "stages": {},
-                               "assignment_compliant_run": not a.debug_cpu_tiny and not a.allow_non_t4}
+    c = Ctx(a, out)
+    results: dict[str, Any] = {"run_id": out.name, "run_dir": str(out), "started_utc": now(), "args": vars(a),
+                               "overall": "incomplete", "stages": {}}
+    jdump(results, out / "smoke_test.json")  # an interrupted run stays visibly 'incomplete', never looks like success
     stages = [("env", stage_env), ("tokenizer", stage_tokenizer), ("model_lora", stage_model),
               ("train", stage_train), ("persistence", stage_persistence)]
-    failed = False
+    failed = partial = False
     for name, fn in stages:
         if failed:
             results["stages"][name] = {"status": "skipped", "reason": "earlier stage failed"}
@@ -700,7 +886,10 @@ def main(argv=None) -> int:
         t0 = time.time()
         try:
             r = fn(c)
-            results["stages"][name] = {"status": "pass", "seconds": round(time.time() - t0, 2), "result": r}
+            status = "pass"
+            if isinstance(r, dict) and r.pop("_status", None) == "partial":
+                status, partial = "partial", True
+            results["stages"][name] = {"status": status, "seconds": round(time.time() - t0, 2), "result": r}
         except Exception as e:  # noqa: BLE001 - recorded verbatim, never swallowed
             failed = True
             tb = traceback.format_exc()
@@ -709,24 +898,20 @@ def main(argv=None) -> int:
                                        "error": f"{type(e).__name__}: {e}"[:2000], "traceback": tb}
         jdump(results, out / "smoke_test.json")
     results["finished_utc"] = now()
-    results["overall"] = "pass" if not failed else "fail"
+    results["overall"] = "fail" if failed else ("partial" if partial else "pass")
+    results["compliance"] = compute_compliance(results["stages"], c.env_info, c.gpu_info, c.rev, a.debug_cpu_tiny)
     jdump(results, out / "smoke_test.json")
-    mm = {"requested_repo_id": a.model_id, "requested_revision": a.revision,
-          "resolved_commit_hash_from_loaded_config": c.revision_resolved, "timestamp_utc": now(),
-          "tokenizer": results["stages"].get("tokenizer", {}).get("result"), "model": c.model_meta,
-          "is_debug_tiny_model": a.debug_cpu_tiny}
-    try:
-        from huggingface_hub import model_info
-        if not a.debug_cpu_tiny:
-            mi = model_info(a.model_id, revision=a.revision)
-            mm["hub"] = {"sha": mi.sha, "license": (mi.card_data.to_dict() if mi.card_data else {}).get("license"),
-                         "gated": mi.gated, "last_modified": str(mi.last_modified),
-                         "safetensors_total_params": getattr(getattr(mi, "safetensors", None), "total", None)}
-    except Exception as e:  # noqa: BLE001
-        mm["hub_error"] = f"{type(e).__name__}: {e}"
+    mm = {"requested_repo_id": a.model_id, "requested_revision": a.revision, "revision_check": c.rev,
+          "resolved_commit_hash_from_loaded_config": c.revision_resolved, "hub": c.hub_meta,
+          "timestamp_utc": now(), "tokenizer": results["stages"].get("tokenizer", {}).get("result"),
+          "model": c.model_meta, "is_debug_tiny_model": a.debug_cpu_tiny}
     jdump(mm, out / "model_metadata.json")
-    LOG.info("OVERALL: %s  (artifacts in %s)", results["overall"].upper(), out)
-    return 0 if not failed else 1
+    LOG.info("OVERALL: %s | technical_gpu_feasibility(natural)=%s | assignment_compliance=%s | failed=%s unresolved=%s",
+             results["overall"].upper(), results["compliance"]["technical_gpu_feasibility_natural_length"],
+             results["compliance"]["assignment_compliance"], results["compliance"]["failed_checks"],
+             results["compliance"]["unresolved_checks"])
+    LOG.info("artifacts in %s", out)
+    return 1 if failed else (2 if partial else 0)
 
 
 if __name__ == "__main__":

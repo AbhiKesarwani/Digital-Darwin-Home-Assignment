@@ -1,6 +1,6 @@
 # PROGRESS
 
-**Current phase:** Phase 01 — **01A (local) complete; awaiting 01B (developer runs Colab notebook).** Phase 00 reviewed by user (Phase 01 requested). **Next:** 01C after Colab evidence; Phase 02 not approved.
+**Current phase:** Phase 01 — **01A corrections complete; awaiting 01B (developer runs corrected Colab notebook).** Phase 00 reviewed by user (Phase 01 requested). **Next:** 01C after Colab evidence; Phase 02 not approved.
 **Today:** 2026-12-10. **Deadline:** 2026-12-12 22:00 IST (whole assignment).
 
 ## Phase 00 log (2026-12-10)
@@ -77,3 +77,20 @@ Tracker: see `docs/IMPLEMENTATION_PLAN.md` ("PHASE 01 TASK TRACKER").
 2. Open `section_b/notebooks/phase01_gpu_verification.ipynb` in Colab (Upload or "Open from GitHub"), Runtime → T4 GPU, run all cells in order. If the repo is private, use `DRIVE_SRC` instead.
 3. Send back: `artifacts/phase01/` zip (or the Drive folder `dd_sectionb/phase01`) incl. `smoke_test.log`, and any red errors.
 4. If OOM: rerun cell 6 with `EXTRA='--micro-batch 1'`, then `EXTRA='--grad-ckpt'`. Do not edit code in Colab.
+
+
+## Phase 01A corrections log (2026-12-10) — after independent static review
+Tracker: IMPLEMENTATION_PLAN.md → "Phase 01A-CORR" (01A.C01–C12).
+
+| Command | Observed |
+|---|---|
+| `.venv/Scripts/python.exe scripts/gpu_smoke_test.py --debug-cpu-tiny --model-id <tokenizer dir> --run-dir <tmp> --work-dir <tmp> --measure-steps 3 --warmup-steps 1 --max-len 256` (first run after patch) | **crashed in `compute_compliance`** (`KeyError: bf16_params_present`) — json stayed `overall:"incomplete"` (as designed); fixed (summary now includes the key) |
+| same command, rerun | rc=0; OVERALL PASS; `technical_gpu_feasibility(natural)=False`, `assignment_compliance=incomplete`, failed=['real_gpu_run_not_debug','gpu_is_t4'], unresolved=['model_revision_verified'] (correct: debug run); base-frozen check 11/11 resolved incl. `…q_proj.base_layer.weight`; tokenizer reload ok; run dir contains environment/gpu_info/model_metadata/smoke_test.json/.log |
+| rerun with `--run-dir` pointing at the used dir | rc=3, refused, existing files untouched |
+| `pytest tests -q` | 17 passed (6 original + 11 regression tests) |
+| nbformat validate + `ast.parse` of notebook code cells | valid, 10 code cells, no `!`/magics left |
+| `ruff check scripts tests --select F,E9` | All checks passed |
+
+Changes of note: artifacts now land in `artifacts/phase01/runs/<RUN_ID>/` (one dir per run/retry) rather than flat `artifacts/phase01/`; `pip_freeze_colab.txt`, `console_output.txt`, `exit_code.json`, `git_commit.txt` are written into the same run dir. In 01C the chosen evidence will be promoted/referenced from the flat spec paths.
+Not changed: architecture, candidate pins, CLAUDE.md (no persistent-instruction change needed).
+Limits: the OOM/partial path, Hub revision call and bf16 report on real hardware are unit-tested only; they are exercised for real in 01B.
