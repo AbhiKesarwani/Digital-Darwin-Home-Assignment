@@ -1,0 +1,33 @@
+{
+  "run_id": "20261210T195131Z_qwen3-1.7b_2x8",
+  "exit_code": 1,
+  "command": [
+    "/content/venv311/bin/python",
+    "scripts/gpu_smoke_test.py",
+    "--run-dir",
+    "/content/dd_persist/phase01/runs/20261210T195131Z_qwen3-1.7b_2x8",
+    "--work-dir",
+    "/content/smoke_work/20261210T195131Z_qwen3-1.7b_2x8",
+    "--model-id",
+    "Qwen/Qwen3-1.7B",
+    "--revision",
+    "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+    "--max-len",
+    "768",
+    "--micro-batch",
+    "2",
+    "--grad-accum",
+    "8",
+    "--lr",
+    "0.0002",
+    "--lora-r",
+    "16",
+    "--lora-alpha",
+    "32",
+    "--lora-dropout",
+    "0.05",
+    "--seed",
+    "42"
+  ],
+  "profile": "2x8"
+}

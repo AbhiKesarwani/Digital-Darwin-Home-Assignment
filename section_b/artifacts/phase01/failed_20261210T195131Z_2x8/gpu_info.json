@@ -1,0 +1,22 @@
+{
+  "timestamp_utc": "2026-12-10T19:51:33+00:00",
+  "cuda_available": true,
+  "debug_cpu_tiny": false,
+  "gpu_name": "Tesla T4",
+  "gpu_total_memory_bytes": 15637086208,
+  "gpu_total_memory_gib": 14.563,
+  "compute_capability": [
+    7,
+    5
+  ],
+  "multi_processor_count": 40,
+  "device_count": 1,
+  "cuda_runtime_torch": "13.2",
+  "cudnn": 92600,
+  "bf16_native_hardware_capability_ge_8_0": false,
+  "bf16_supported_including_emulation": true,
+  "bf16_supported_excluding_emulation": false,
+  "bf16_used": false,
+  "is_t4": true,
+  "fp16_matmul_finite": true
+}

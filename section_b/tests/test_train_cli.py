@@ -73,7 +73,8 @@ def _smoke(tmp_path, cfg_over=None, **kw):
                    "max_len": t["max_seq_len"], "micro_batch": t["micro_batch_size"], "grad_accum": t["gradient_accumulation_steps"],
                    "grad_ckpt": t["gradient_checkpointing"], "lora_r": lo["r"], "lora_alpha": lo["alpha"], "lora_dropout": lo["dropout"]},
           "compliance": {"technical_gpu_feasibility_natural_length": True,
-                         "checks": {"fp16_only_no_bf16": True, "max_len_config_training_ok": True}}}
+                         "checks": {"fp16_only_no_bf16": True, "max_len_config_training_ok": True,
+                                                               "native_layers_no_hub_kernels": True, "adapter_save_reload_and_tokenizer_ok": True}}}
     st["args"].update(kw.get("args", {}))
     st["compliance"].update(kw.get("compliance", {}))
     d = tmp_path / f"smoke_{abs(hash(json.dumps(st, sort_keys=True)))}"   # distinct file per evidence variant

@@ -79,3 +79,22 @@ Truncation > 0 → raise `generation.max_new_tokens` in `configs/selected/baseli
 
 ## 4. After the run (local, not automatic)
 Download the archives → verify (`python scripts/train.py --verify-checkpoints <run dir>` on an extracted copy) → review the smoke/baseline/training numbers → update docs (statuses VERIFIED only with this evidence) → commit evidence (JSON/PNG/logs; **never** weights or checkpoints) → Phase 07.
+
+## 5. Applying a source patch to a live runtime (Phase 01B fix, no restart, no weight download)
+Build locally: `python scripts/make_source_zip.py --require-clean --patch-from dist/dd_sectionb_source_<base8>.zip` → `dist/dd_sectionb_patch_<base8>_to_<target8>.zip` (prints `patch_zip_sha256`, base and target commits). On Colab, in the **same** runtime (A0–A6 already ran, `REPO`, `PY`, `CS`, `PERSIST` defined), add a scratch cell:
+
+```python
+from google.colab import files
+import zipfile, subprocess, sys, pathlib
+BASE, TARGET, PATCH_SHA = '<base 40-hex>', '<target 40-hex>', '<patch_zip_sha256>'
+up = files.upload(); PATCH = pathlib.Path('/content/' + next(iter(up)))
+tool = pathlib.Path('/content/patch_tool'); tool.mkdir(exist_ok=True)
+zipfile.ZipFile(PATCH).extract('apply_source_patch.py', tool)
+rc = subprocess.run([sys.executable, '-I', str(tool / 'apply_source_patch.py'), '--patch', str(PATCH), '--root', str(REPO),
+                     '--expect-base', BASE, '--expect-target', TARGET, '--expect-zip-sha256', PATCH_SHA]).returncode
+assert rc == 0, 'patch refused - nothing was changed; see JSON above'
+rc = subprocess.run([sys.executable, 'scripts/colab_support.py', 'verify-source', '--root', str(REPO), '--expect-commit', TARGET]).returncode
+assert rc == 0, 'patched tree does not verify'
+print('patched source identity:', TARGET)
+```
+Then re-run **B1 → B2 → B3 → B4** (B2 writes a new run directory; the failed run stays untouched). The model weights stay in the runtime's Hugging Face cache, so nothing is downloaded again. If the apply step refuses (snapshot is not the base), upload the full source ZIP of the target commit, set `EXPECTED_ZIP_SHA256`, and re-run A3 then B1–B4 instead (A4–A6 are not needed if the venv still exists).

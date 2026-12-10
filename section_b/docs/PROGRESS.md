@@ -187,3 +187,6 @@ Closure tasks 05.C01–05.C07 (IMPLEMENTATION_PLAN.md; pytest 195 passed, ruff c
 
 ### GPU execution preparation (2026-12-11)
 Prepared `notebooks/master_gpu_execution.ipynb` (stages A–E), `scripts/make_source_zip.py`, `scripts/colab_support.py`, `scripts/build_master_notebook.py`, `docs/COLAB_RUNBOOK.md`; evaluate.py gained inference-speed metrics and an approval gate for the test split; training progress now logs s/step, ETA, projection, GPU memory. Verified locally by tests only; nothing executed on Colab/GPU. 01.10–01.15, 04.14, 04.15, 05.17 remain PENDING/DEFERRED. Local commits only.
+
+### Phase 01B smoke-test failure resolution (2026-12-11)
+First real T4 smoke run (2x8, 768) passed environment, tokenizer, LoRA and both training checks (peak 11.242 GiB) but failed adapter save/reload (logit diff 0.316). Root cause: transformers 5.27 Hub kernels were swapped into the trained model on `.train()/.eval()` but not into the freshly reloaded model. Fixed by native layers everywhere (+ guard), pinned revision in adapter_config, no unpinned Hub request on save; new compliance/gate check. Failed evidence kept in `artifacts/phase01/failed_20261210T195131Z_2x8/`. Patch ZIP tooling added. Not yet re-verified on T4.

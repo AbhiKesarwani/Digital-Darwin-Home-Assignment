@@ -1,0 +1,487 @@
+2026-12-10 19:51:31,509 INFO RUN_DIR=/content/dd_persist/phase01/runs/20261210T195131Z_qwen3-1.7b_2x8
+2026-12-10 19:51:33,169 INFO === stage: env
+2026-12-10 19:51:33,744 INFO === stage: tokenizer
+2026-12-10 19:51:35,134 INFO HTTP Request: GET https://huggingface.co/api/agent-harnesses "HTTP/1.1 200 OK"
+2026-12-10 19:51:35,221 INFO HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3-1.7B/resolve/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:51:35,222 WARNING Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+2026-12-10 19:51:35,236 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/models/Qwen/Qwen3-1.7B/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e/config.json?%2FQwen%2FQwen3-1.7B%2Fresolve%2F70d244cc86ccca08cf5af4e1e306ecf908b1ad5e%2Fconfig.json=&etag=%22044a86ecf7cb32238f3fae4184e55d354787edec%22 "HTTP/1.1 200 OK"
+2026-12-10 19:51:35,328 INFO HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3-1.7B/resolve/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:51:35,341 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/models/Qwen/Qwen3-1.7B/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e/tokenizer_config.json?%2FQwen%2FQwen3-1.7B%2Fresolve%2F70d244cc86ccca08cf5af4e1e306ecf908b1ad5e%2Ftokenizer_config.json=&etag=%22417d038a63fa3de29cfde265caedae14d1a58d92%22 "HTTP/1.1 200 OK"
+2026-12-10 19:51:35,437 INFO HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-1.7B/tree/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+2026-12-10 19:51:35,530 INFO HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-1.7B/tree/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-12-10 19:51:35,618 INFO HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3-1.7B/resolve/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e/vocab.json "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:51:35,634 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/models/Qwen/Qwen3-1.7B/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e/vocab.json?%2FQwen%2FQwen3-1.7B%2Fresolve%2F70d244cc86ccca08cf5af4e1e306ecf908b1ad5e%2Fvocab.json=&etag=%224783fe10ac3adce15ac8f358ef5462739852c569%22 "HTTP/1.1 200 OK"
+2026-12-10 19:51:35,771 INFO HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3-1.7B/resolve/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e/merges.txt "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:51:35,785 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/models/Qwen/Qwen3-1.7B/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e/merges.txt?%2FQwen%2FQwen3-1.7B%2Fresolve%2F70d244cc86ccca08cf5af4e1e306ecf908b1ad5e%2Fmerges.txt=&etag=%2231349551d90c7606f325fe0f11bbb8bd5fa0d7c7%22 "HTTP/1.1 200 OK"
+2026-12-10 19:51:35,911 INFO HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3-1.7B/resolve/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e/tokenizer.json "HTTP/1.1 302 Found"
+2026-12-10 19:51:36,004 INFO HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-1.7B/xet-read-token/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e "HTTP/1.1 200 OK"
+2026-12-10 19:51:36,686 INFO HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3-1.7B/resolve/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e/added_tokens.json "HTTP/1.1 404 Not Found"
+2026-12-10 19:51:36,774 INFO HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3-1.7B/resolve/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e/special_tokens_map.json "HTTP/1.1 404 Not Found"
+2026-12-10 19:51:36,860 INFO HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3-1.7B/resolve/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e/chat_template.jinja "HTTP/1.1 404 Not Found"
+2026-12-10 19:51:37,488 INFO HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-1.7B "HTTP/1.1 200 OK"
+2026-12-10 19:51:37,540 INFO === stage: model_lora
+2026-12-10 19:51:39,589 INFO HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3-1.7B/resolve/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e/adapter_config.json "HTTP/1.1 404 Not Found"
+2026-12-10 19:51:39,696 INFO HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3-1.7B/resolve/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e/model.safetensors "HTTP/1.1 404 Not Found"
+2026-12-10 19:51:39,785 INFO HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3-1.7B/resolve/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e/model.safetensors.index.json "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:51:39,799 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/models/Qwen/Qwen3-1.7B/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e/model.safetensors.index.json?%2FQwen%2FQwen3-1.7B%2Fresolve%2F70d244cc86ccca08cf5af4e1e306ecf908b1ad5e%2Fmodel.safetensors.index.json=&etag=%22986d7db875b47d21f68530f6baac038f1b297b39%22 "HTTP/1.1 200 OK"
+2026-12-10 19:51:39,893 INFO HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-1.7B/tree/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-12-10 19:52:15,631 INFO HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3-1.7B/resolve/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e/generation_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:15,647 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/models/Qwen/Qwen3-1.7B/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e/generation_config.json?%2FQwen%2FQwen3-1.7B%2Fresolve%2F70d244cc86ccca08cf5af4e1e306ecf908b1ad5e%2Fgeneration_config.json=&etag=%2220a8a9156fc8c3f25295ca067f61fdf120d517c5%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:16,667 INFO HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-1.7B/revision/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e "HTTP/1.1 200 OK"
+2026-12-10 19:52:16,668 INFO revision check: {'requested': '70d244cc86ccca08cf5af4e1e306ecf908b1ad5e', 'requested_is_symbolic_ref': False, 'hub_sha': '70d244cc86ccca08cf5af4e1e306ecf908b1ad5e', 'loaded_commit_hash': None, 'requested_matches_hub_sha': True, 'requested_matches_loaded': None, 'loaded_matches_hub_sha': None, 'ok': True}
+2026-12-10 19:52:19,981 INFO === stage: train
+2026-12-10 19:52:19,995 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:20,072 INFO HTTP Request: GET https://huggingface.co/api/organizations/kernels-community/overview "HTTP/1.1 200 OK"
+2026-12-10 19:52:20,146 INFO HTTP Request: GET https://huggingface.co/api/kernels/kernels-community/rotary/refs "HTTP/1.1 200 OK"
+2026-12-10 19:52:20,226 INFO HTTP Request: GET https://huggingface.co/api/kernels/kernels-community/rotary/tree/5c678aa6d49045821ce21046d161f6156cc221ab/build?recursive=false&expand=false "HTTP/1.1 200 OK"
+2026-12-10 19:52:20,304 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/rotary/resolve/5c678aa6d49045821ce21046d161f6156cc221ab/build/torch215-cu132-x86_64-linux/metadata.json "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:20,319 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/rotary/5c678aa6d49045821ce21046d161f6156cc221ab/build%2Ftorch215-cu132-x86_64-linux%2Fmetadata.json?%2Fkernels%2Fkernels-community%2Frotary%2Fresolve%2F5c678aa6d49045821ce21046d161f6156cc221ab%2Fbuild%2Ftorch215-cu132-x86_64-linux%2Fmetadata.json=&etag=%22ddfbdd4d7b22d274ef122dfc56eba47231f73cf4%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:20,432 INFO HTTP Request: GET https://huggingface.co/api/kernels/kernels-community/rotary/tree/5c678aa6d49045821ce21046d161f6156cc221ab?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-12-10 19:52:20,516 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/rotary/resolve/5c678aa6d49045821ce21046d161f6156cc221ab/build/torch215-cu132-x86_64-linux/_ops.py "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:20,531 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/rotary/5c678aa6d49045821ce21046d161f6156cc221ab/build%2Ftorch215-cu132-x86_64-linux%2F_ops.py?%2Fkernels%2Fkernels-community%2Frotary%2Fresolve%2F5c678aa6d49045821ce21046d161f6156cc221ab%2Fbuild%2Ftorch215-cu132-x86_64-linux%2F_ops.py=&etag=%22c2a43fa567b335223a3a6d2f02b3e5b1949334fa%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:20,550 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/rotary/resolve/5c678aa6d49045821ce21046d161f6156cc221ab/build/torch215-cu132-x86_64-linux/metadata.json.sigstore "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:20,553 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/rotary/resolve/5c678aa6d49045821ce21046d161f6156cc221ab/build/torch215-cu132-x86_64-linux/__init__.py "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:20,554 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/rotary/resolve/5c678aa6d49045821ce21046d161f6156cc221ab/build/torch215-cu132-x86_64-linux/symbols.json "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:20,555 INFO HTTP Request: GET https://huggingface.co/api/kernels/kernels-community/rotary/xet-read-token/5c678aa6d49045821ce21046d161f6156cc221ab "HTTP/1.1 200 OK"
+2026-12-10 19:52:20,560 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/rotary/resolve/5c678aa6d49045821ce21046d161f6156cc221ab/build/torch215-cu132-x86_64-linux/layers.py "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:20,566 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/rotary/5c678aa6d49045821ce21046d161f6156cc221ab/build%2Ftorch215-cu132-x86_64-linux%2Fmetadata.json.sigstore?%2Fkernels%2Fkernels-community%2Frotary%2Fresolve%2F5c678aa6d49045821ce21046d161f6156cc221ab%2Fbuild%2Ftorch215-cu132-x86_64-linux%2Fmetadata.json.sigstore=&etag=%2208b852826261dc244324a423767d84813001dd62%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:20,570 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/rotary/5c678aa6d49045821ce21046d161f6156cc221ab/build%2Ftorch215-cu132-x86_64-linux%2F__init__.py?%2Fkernels%2Fkernels-community%2Frotary%2Fresolve%2F5c678aa6d49045821ce21046d161f6156cc221ab%2Fbuild%2Ftorch215-cu132-x86_64-linux%2F__init__.py=&etag=%22d742b5406aff4d4bb5655e67c227a73333a9f039%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:20,574 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/rotary/5c678aa6d49045821ce21046d161f6156cc221ab/build%2Ftorch215-cu132-x86_64-linux%2Flayers.py?%2Fkernels%2Fkernels-community%2Frotary%2Fresolve%2F5c678aa6d49045821ce21046d161f6156cc221ab%2Fbuild%2Ftorch215-cu132-x86_64-linux%2Flayers.py=&etag=%22196f0c40d720ea8dd40815108da0e5becadf0ed2%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:20,576 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/rotary/5c678aa6d49045821ce21046d161f6156cc221ab/build%2Ftorch215-cu132-x86_64-linux%2Fsymbols.json?%2Fkernels%2Fkernels-community%2Frotary%2Fresolve%2F5c678aa6d49045821ce21046d161f6156cc221ab%2Fbuild%2Ftorch215-cu132-x86_64-linux%2Fsymbols.json=&etag=%2277e30c129e5ec123480295ae197156faeef677c3%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:21,145 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:21,220 INFO HTTP Request: GET https://huggingface.co/api/organizations/kernels-community/overview "HTTP/1.1 200 OK"
+2026-12-10 19:52:21,294 INFO HTTP Request: GET https://huggingface.co/api/kernels/kernels-community/liger-kernels/refs "HTTP/1.1 200 OK"
+2026-12-10 19:52:21,372 INFO HTTP Request: GET https://huggingface.co/api/kernels/kernels-community/liger-kernels/tree/2f438996e49be98739e35ed96eb6553683490ee9/build?recursive=false&expand=false "HTTP/1.1 200 OK"
+2026-12-10 19:52:21,447 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/liger-kernels/resolve/2f438996e49be98739e35ed96eb6553683490ee9/build/torch-cuda/metadata.json "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:21,462 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/liger-kernels/2f438996e49be98739e35ed96eb6553683490ee9/build%2Ftorch-cuda%2Fmetadata.json?%2Fkernels%2Fkernels-community%2Fliger-kernels%2Fresolve%2F2f438996e49be98739e35ed96eb6553683490ee9%2Fbuild%2Ftorch-cuda%2Fmetadata.json=&etag=%220c3eb5ca8dfe3e9c7ef2b3384afe1370eacb0b79%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:21,544 INFO HTTP Request: GET https://huggingface.co/api/kernels/kernels-community/liger-kernels/tree/2f438996e49be98739e35ed96eb6553683490ee9?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-12-10 19:52:21,628 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/liger-kernels/resolve/2f438996e49be98739e35ed96eb6553683490ee9/build/torch-cuda/__init__.py "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:21,635 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/liger-kernels/resolve/2f438996e49be98739e35ed96eb6553683490ee9/build/torch-cuda/_ops.py "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:21,639 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/liger-kernels/resolve/2f438996e49be98739e35ed96eb6553683490ee9/build/torch-cuda/dyt.py "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:21,640 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/liger-kernels/resolve/2f438996e49be98739e35ed96eb6553683490ee9/build/torch-cuda/fused_linear_cross_entropy.py "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:21,643 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/liger-kernels/2f438996e49be98739e35ed96eb6553683490ee9/build%2Ftorch-cuda%2F__init__.py?%2Fkernels%2Fkernels-community%2Fliger-kernels%2Fresolve%2F2f438996e49be98739e35ed96eb6553683490ee9%2Fbuild%2Ftorch-cuda%2F__init__.py=&etag=%222da566ad486370d9d985075cf05b858a1e7f7656%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:21,644 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/liger-kernels/resolve/2f438996e49be98739e35ed96eb6553683490ee9/build/torch-cuda/cross_entropy.py "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:21,649 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/liger-kernels/2f438996e49be98739e35ed96eb6553683490ee9/build%2Ftorch-cuda%2F_ops.py?%2Fkernels%2Fkernels-community%2Fliger-kernels%2Fresolve%2F2f438996e49be98739e35ed96eb6553683490ee9%2Fbuild%2Ftorch-cuda%2F_ops.py=&etag=%22be5d3576b1bc229d9bd377e5d9165c10abed0f9f%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:21,654 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/liger-kernels/2f438996e49be98739e35ed96eb6553683490ee9/build%2Ftorch-cuda%2Fdyt.py?%2Fkernels%2Fkernels-community%2Fliger-kernels%2Fresolve%2F2f438996e49be98739e35ed96eb6553683490ee9%2Fbuild%2Ftorch-cuda%2Fdyt.py=&etag=%223ab8606e188faa1658003ef5d2baac4f79347a4f%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:21,660 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/liger-kernels/2f438996e49be98739e35ed96eb6553683490ee9/build%2Ftorch-cuda%2Ffused_linear_cross_entropy.py?%2Fkernels%2Fkernels-community%2Fliger-kernels%2Fresolve%2F2f438996e49be98739e35ed96eb6553683490ee9%2Fbuild%2Ftorch-cuda%2Ffused_linear_cross_entropy.py=&etag=%2210c19bd539a4fedb6582abae7c2305542e7c8696%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:21,664 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/liger-kernels/2f438996e49be98739e35ed96eb6553683490ee9/build%2Ftorch-cuda%2Fcross_entropy.py?%2Fkernels%2Fkernels-community%2Fliger-kernels%2Fresolve%2F2f438996e49be98739e35ed96eb6553683490ee9%2Fbuild%2Ftorch-cuda%2Fcross_entropy.py=&etag=%22f3a130567199b3696c0a59f62e5085fe41fff1a1%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:21,664 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/liger-kernels/resolve/2f438996e49be98739e35ed96eb6553683490ee9/build/torch-cuda/geglu.py "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:21,677 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/liger-kernels/resolve/2f438996e49be98739e35ed96eb6553683490ee9/build/torch-cuda/jsd.py "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:21,679 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/liger-kernels/2f438996e49be98739e35ed96eb6553683490ee9/build%2Ftorch-cuda%2Fgeglu.py?%2Fkernels%2Fkernels-community%2Fliger-kernels%2Fresolve%2F2f438996e49be98739e35ed96eb6553683490ee9%2Fbuild%2Ftorch-cuda%2Fgeglu.py=&etag=%22cab9d8cd803b01e4a70ac100f62a346e4c813d2b%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:21,690 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/liger-kernels/2f438996e49be98739e35ed96eb6553683490ee9/build%2Ftorch-cuda%2Fjsd.py?%2Fkernels%2Fkernels-community%2Fliger-kernels%2Fresolve%2F2f438996e49be98739e35ed96eb6553683490ee9%2Fbuild%2Ftorch-cuda%2Fjsd.py=&etag=%22fc8939d6ca43b5a3bd6054c4695ea174eb7e3fe3%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:21,716 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/liger-kernels/resolve/2f438996e49be98739e35ed96eb6553683490ee9/build/torch-cuda/group_norm.py "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:21,728 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/liger-kernels/2f438996e49be98739e35ed96eb6553683490ee9/build%2Ftorch-cuda%2Fgroup_norm.py?%2Fkernels%2Fkernels-community%2Fliger-kernels%2Fresolve%2F2f438996e49be98739e35ed96eb6553683490ee9%2Fbuild%2Ftorch-cuda%2Fgroup_norm.py=&etag=%227b85363b941881da8a0106ed8cf7cad9828033a0%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:21,731 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/liger-kernels/resolve/2f438996e49be98739e35ed96eb6553683490ee9/build/torch-cuda/kl_div.py "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:21,735 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/liger-kernels/resolve/2f438996e49be98739e35ed96eb6553683490ee9/build/torch-cuda/metadata.json.sigstore "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:21,736 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/liger-kernels/resolve/2f438996e49be98739e35ed96eb6553683490ee9/build/torch-cuda/layer_norm.py "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:21,738 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/liger-kernels/resolve/2f438996e49be98739e35ed96eb6553683490ee9/build/torch-cuda/layers.py "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:21,742 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/liger-kernels/2f438996e49be98739e35ed96eb6553683490ee9/build%2Ftorch-cuda%2Fkl_div.py?%2Fkernels%2Fkernels-community%2Fliger-kernels%2Fresolve%2F2f438996e49be98739e35ed96eb6553683490ee9%2Fbuild%2Ftorch-cuda%2Fkl_div.py=&etag=%22f0c4c5e093e5f20cfeb364e0fba4961be356cdcb%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:21,749 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/liger-kernels/2f438996e49be98739e35ed96eb6553683490ee9/build%2Ftorch-cuda%2Fmetadata.json.sigstore?%2Fkernels%2Fkernels-community%2Fliger-kernels%2Fresolve%2F2f438996e49be98739e35ed96eb6553683490ee9%2Fbuild%2Ftorch-cuda%2Fmetadata.json.sigstore=&etag=%221dbecb5c55097a4a4b53bdbf97403df38e12abc3%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:21,752 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/liger-kernels/2f438996e49be98739e35ed96eb6553683490ee9/build%2Ftorch-cuda%2Flayer_norm.py?%2Fkernels%2Fkernels-community%2Fliger-kernels%2Fresolve%2F2f438996e49be98739e35ed96eb6553683490ee9%2Fbuild%2Ftorch-cuda%2Flayer_norm.py=&etag=%2290d7cbf2feb81bad3067c4b6b5805fd3ef11ed3e%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:21,753 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/liger-kernels/resolve/2f438996e49be98739e35ed96eb6553683490ee9/build/torch-cuda/qwen2vl_mrope.py "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:21,754 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/liger-kernels/2f438996e49be98739e35ed96eb6553683490ee9/build%2Ftorch-cuda%2Flayers.py?%2Fkernels%2Fkernels-community%2Fliger-kernels%2Fresolve%2F2f438996e49be98739e35ed96eb6553683490ee9%2Fbuild%2Ftorch-cuda%2Flayers.py=&etag=%22840d659e85049428a4138b674da628fb6edebdc5%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:21,765 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/liger-kernels/resolve/2f438996e49be98739e35ed96eb6553683490ee9/build/torch-cuda/rms_norm.py "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:21,768 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/liger-kernels/2f438996e49be98739e35ed96eb6553683490ee9/build%2Ftorch-cuda%2Fqwen2vl_mrope.py?%2Fkernels%2Fkernels-community%2Fliger-kernels%2Fresolve%2F2f438996e49be98739e35ed96eb6553683490ee9%2Fbuild%2Ftorch-cuda%2Fqwen2vl_mrope.py=&etag=%22cdbd7255add2d891bea1249040cba7f6ab1f60e4%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:21,775 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/liger-kernels/resolve/2f438996e49be98739e35ed96eb6553683490ee9/build/torch-cuda/rope.py "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:21,778 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/liger-kernels/2f438996e49be98739e35ed96eb6553683490ee9/build%2Ftorch-cuda%2Frms_norm.py?%2Fkernels%2Fkernels-community%2Fliger-kernels%2Fresolve%2F2f438996e49be98739e35ed96eb6553683490ee9%2Fbuild%2Ftorch-cuda%2Frms_norm.py=&etag=%220a76a5a581fb05744c8a804244455b4b9bce7a96%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:21,787 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/liger-kernels/2f438996e49be98739e35ed96eb6553683490ee9/build%2Ftorch-cuda%2Frope.py?%2Fkernels%2Fkernels-community%2Fliger-kernels%2Fresolve%2F2f438996e49be98739e35ed96eb6553683490ee9%2Fbuild%2Ftorch-cuda%2Frope.py=&etag=%22639ff81bc8d8ac0a5b9544da115d4c0d679277a7%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:21,812 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/liger-kernels/resolve/2f438996e49be98739e35ed96eb6553683490ee9/build/torch-cuda/swiglu.py "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:21,826 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/liger-kernels/2f438996e49be98739e35ed96eb6553683490ee9/build%2Ftorch-cuda%2Fswiglu.py?%2Fkernels%2Fkernels-community%2Fliger-kernels%2Fresolve%2F2f438996e49be98739e35ed96eb6553683490ee9%2Fbuild%2Ftorch-cuda%2Fswiglu.py=&etag=%229776e44ad3126ec338ecfcef5801f371839aaf90%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:21,827 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/liger-kernels/resolve/2f438996e49be98739e35ed96eb6553683490ee9/build/torch-cuda/symbols.json "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:21,828 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/liger-kernels/resolve/2f438996e49be98739e35ed96eb6553683490ee9/build/torch-cuda/tiled_mlp.py "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:21,841 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/liger-kernels/2f438996e49be98739e35ed96eb6553683490ee9/build%2Ftorch-cuda%2Ftiled_mlp.py?%2Fkernels%2Fkernels-community%2Fliger-kernels%2Fresolve%2F2f438996e49be98739e35ed96eb6553683490ee9%2Fbuild%2Ftorch-cuda%2Ftiled_mlp.py=&etag=%22ac7c127613f98aaaa3f9f0fd36b2dfdcd5dfb6c5%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:21,844 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/liger-kernels/2f438996e49be98739e35ed96eb6553683490ee9/build%2Ftorch-cuda%2Fsymbols.json?%2Fkernels%2Fkernels-community%2Fliger-kernels%2Fresolve%2F2f438996e49be98739e35ed96eb6553683490ee9%2Fbuild%2Ftorch-cuda%2Fsymbols.json=&etag=%22ad1ae9576b8482bfec8e266d895175cd989a58ef%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:21,844 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/liger-kernels/resolve/2f438996e49be98739e35ed96eb6553683490ee9/build/torch-cuda/tvd.py "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:21,850 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/liger-kernels/resolve/2f438996e49be98739e35ed96eb6553683490ee9/build/torch-cuda/utils.py "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:21,860 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/liger-kernels/2f438996e49be98739e35ed96eb6553683490ee9/build%2Ftorch-cuda%2Ftvd.py?%2Fkernels%2Fkernels-community%2Fliger-kernels%2Fresolve%2F2f438996e49be98739e35ed96eb6553683490ee9%2Fbuild%2Ftorch-cuda%2Ftvd.py=&etag=%22e6ed753ad5a7c392f5328cc73d1702fc88cd679a%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:21,862 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/liger-kernels/2f438996e49be98739e35ed96eb6553683490ee9/build%2Ftorch-cuda%2Futils.py?%2Fkernels%2Fkernels-community%2Fliger-kernels%2Fresolve%2F2f438996e49be98739e35ed96eb6553683490ee9%2Fbuild%2Ftorch-cuda%2Futils.py=&etag=%227288873e968b244caf404e53513f3d9f7aadd975%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:21,923 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:21,924 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:21,999 INFO HTTP Request: GET https://huggingface.co/api/organizations/kernels-community/overview "HTTP/1.1 200 OK"
+2026-12-10 19:52:22,085 INFO HTTP Request: GET https://huggingface.co/api/kernels/kernels-community/activation/refs "HTTP/1.1 200 OK"
+2026-12-10 19:52:22,165 INFO HTTP Request: GET https://huggingface.co/api/kernels/kernels-community/activation/tree/4f0a0db9ca95992e611290b1c22809ff9e261117/build?recursive=false&expand=false "HTTP/1.1 200 OK"
+2026-12-10 19:52:22,242 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/activation/resolve/4f0a0db9ca95992e611290b1c22809ff9e261117/build/torch-stable-abi210-cu132-x86_64-linux/metadata.json "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:22,256 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/activation/4f0a0db9ca95992e611290b1c22809ff9e261117/build%2Ftorch-stable-abi210-cu132-x86_64-linux%2Fmetadata.json?%2Fkernels%2Fkernels-community%2Factivation%2Fresolve%2F4f0a0db9ca95992e611290b1c22809ff9e261117%2Fbuild%2Ftorch-stable-abi210-cu132-x86_64-linux%2Fmetadata.json=&etag=%22e3e559fed3afbc353f751604e5f76353d73883ba%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:22,344 INFO HTTP Request: GET https://huggingface.co/api/kernels/kernels-community/activation/tree/4f0a0db9ca95992e611290b1c22809ff9e261117?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-12-10 19:52:22,449 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/activation/resolve/4f0a0db9ca95992e611290b1c22809ff9e261117/build/torch-stable-abi210-cu132-x86_64-linux/_ops.py "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:22,452 INFO HTTP Request: GET https://huggingface.co/api/kernels/kernels-community/activation/xet-read-token/4f0a0db9ca95992e611290b1c22809ff9e261117 "HTTP/1.1 200 OK"
+2026-12-10 19:52:22,453 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/activation/resolve/4f0a0db9ca95992e611290b1c22809ff9e261117/build/torch-stable-abi210-cu132-x86_64-linux/layers.py "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:22,455 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/activation/resolve/4f0a0db9ca95992e611290b1c22809ff9e261117/build/torch-stable-abi210-cu132-x86_64-linux/__init__.py "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:22,456 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/activation/resolve/4f0a0db9ca95992e611290b1c22809ff9e261117/build/torch-stable-abi210-cu132-x86_64-linux/_autograd.py "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:22,457 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/activation/resolve/4f0a0db9ca95992e611290b1c22809ff9e261117/build/torch-stable-abi210-cu132-x86_64-linux/metadata.json.sigstore "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:22,457 INFO HTTP Request: HEAD https://huggingface.co/kernels/kernels-community/activation/resolve/4f0a0db9ca95992e611290b1c22809ff9e261117/build/torch-stable-abi210-cu132-x86_64-linux/symbols.json "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:22,465 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/activation/4f0a0db9ca95992e611290b1c22809ff9e261117/build%2Ftorch-stable-abi210-cu132-x86_64-linux%2F_ops.py?%2Fkernels%2Fkernels-community%2Factivation%2Fresolve%2F4f0a0db9ca95992e611290b1c22809ff9e261117%2Fbuild%2Ftorch-stable-abi210-cu132-x86_64-linux%2F_ops.py=&etag=%222b3aed86f190b582711b5ccf46f63a4660decb52%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:22,474 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/activation/4f0a0db9ca95992e611290b1c22809ff9e261117/build%2Ftorch-stable-abi210-cu132-x86_64-linux%2Flayers.py?%2Fkernels%2Fkernels-community%2Factivation%2Fresolve%2F4f0a0db9ca95992e611290b1c22809ff9e261117%2Fbuild%2Ftorch-stable-abi210-cu132-x86_64-linux%2Flayers.py=&etag=%2207e57bd6a62336ba29de758220b94bbaedb16549%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:22,479 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/activation/4f0a0db9ca95992e611290b1c22809ff9e261117/build%2Ftorch-stable-abi210-cu132-x86_64-linux%2F__init__.py?%2Fkernels%2Fkernels-community%2Factivation%2Fresolve%2F4f0a0db9ca95992e611290b1c22809ff9e261117%2Fbuild%2Ftorch-stable-abi210-cu132-x86_64-linux%2F__init__.py=&etag=%22cfce59ba42c1f11608bb13f7da601812a79649a0%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:22,482 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/activation/4f0a0db9ca95992e611290b1c22809ff9e261117/build%2Ftorch-stable-abi210-cu132-x86_64-linux%2Fmetadata.json.sigstore?%2Fkernels%2Fkernels-community%2Factivation%2Fresolve%2F4f0a0db9ca95992e611290b1c22809ff9e261117%2Fbuild%2Ftorch-stable-abi210-cu132-x86_64-linux%2Fmetadata.json.sigstore=&etag=%22e9a08ce0ce1d401bc9dd54c997bcbccd647e63f3%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:22,482 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/activation/4f0a0db9ca95992e611290b1c22809ff9e261117/build%2Ftorch-stable-abi210-cu132-x86_64-linux%2F_autograd.py?%2Fkernels%2Fkernels-community%2Factivation%2Fresolve%2F4f0a0db9ca95992e611290b1c22809ff9e261117%2Fbuild%2Ftorch-stable-abi210-cu132-x86_64-linux%2F_autograd.py=&etag=%22381f3ceb9b971ce3fd24c79f7a1922af6f3c3325%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:22,484 INFO HTTP Request: GET https://huggingface.co/api/resolve-cache/kernels/kernels-community/activation/4f0a0db9ca95992e611290b1c22809ff9e261117/build%2Ftorch-stable-abi210-cu132-x86_64-linux%2Fsymbols.json?%2Fkernels%2Fkernels-community%2Factivation%2Fresolve%2F4f0a0db9ca95992e611290b1c22809ff9e261117%2Fbuild%2Ftorch-stable-abi210-cu132-x86_64-linux%2Fsymbols.json=&etag=%22aefd26645ebfc4f5396087d62becaeed524386c8%22 "HTTP/1.1 200 OK"
+2026-12-10 19:52:22,985 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,985 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,985 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:22,986 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,986 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,987 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:22,987 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,987 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,987 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:22,988 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,988 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,988 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:22,988 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,989 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,989 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:22,989 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,989 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,990 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:22,990 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,990 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,990 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:22,991 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,991 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,991 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:22,991 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,991 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,992 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:22,992 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,992 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,992 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:22,993 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,993 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,993 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:22,993 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,994 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,994 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:22,994 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,994 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,994 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:22,995 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,995 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,995 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:22,995 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,996 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,996 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:22,996 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,996 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,997 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:22,997 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,997 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,997 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:22,998 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,998 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,999 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:22,999 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,999 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:22,999 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:22,999 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,000 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,000 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:23,001 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,001 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,001 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:23,002 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,002 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,002 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:23,003 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,003 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,003 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:23,003 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,003 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,004 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:23,004 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,004 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,004 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:23,005 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,005 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,005 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:23,005 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,006 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,006 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:23,006 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,007 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,007 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:23,007 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,008 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,008 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:23,008 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,008 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,009 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:23,010 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,010 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,010 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:23,010 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,011 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,011 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:23,011 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,012 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,012 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:23,012 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,012 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,013 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:23,013 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,013 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,013 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:23,014 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,014 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,015 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:23,015 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,015 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,015 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:23,016 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,016 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,017 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:23,017 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,017 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,017 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:23,018 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,018 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,019 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:23,019 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,019 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,019 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:23,020 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,020 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,020 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:23,022 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,022 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,023 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:23,023 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,023 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,023 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:23,024 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,024 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,024 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:23,024 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,024 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,025 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:23,025 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,025 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,025 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:23,025 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,026 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,026 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:23,026 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,026 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,026 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:23,027 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,027 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,027 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:23,028 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,028 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,028 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:23,028 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,029 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,029 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:23,029 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,029 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,029 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:23,030 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,030 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,030 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:23,031 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,031 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:23,031 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:29,011 INFO warmup_natural step 1/3 loss=0.8268 gnorm=5.092 skipped=False 5.877s
+2026-12-10 19:52:29,410 INFO warmup_natural step 2/3 loss=0.2720 gnorm=2.949 skipped=False 0.398s
+2026-12-10 19:52:29,752 INFO warmup_natural step 3/3 loss=0.4124 gnorm=8.751 skipped=False 0.341s
+2026-12-10 19:52:30,095 INFO measured_natural step 1/8 loss=0.1960 gnorm=2.591 skipped=False 0.342s
+2026-12-10 19:52:30,466 INFO measured_natural step 2/8 loss=0.0837 gnorm=1.053 skipped=False 0.369s
+2026-12-10 19:52:30,808 INFO measured_natural step 3/8 loss=0.0368 gnorm=1.090 skipped=False 0.341s
+2026-12-10 19:52:31,155 INFO measured_natural step 4/8 loss=0.0378 gnorm=0.542 skipped=False 0.346s
+2026-12-10 19:52:31,519 INFO measured_natural step 5/8 loss=0.0366 gnorm=1.119 skipped=False 0.363s
+2026-12-10 19:52:31,854 INFO measured_natural step 6/8 loss=0.0127 gnorm=0.525 skipped=False 0.334s
+2026-12-10 19:52:32,203 INFO measured_natural step 7/8 loss=0.0068 gnorm=0.369 skipped=False 0.348s
+2026-12-10 19:52:32,560 INFO measured_natural step 8/8 loss=0.0149 gnorm=0.698 skipped=False 0.356s
+2026-12-10 19:52:35,650 INFO warmup_worstcase step 1/2 loss=1.9741 gnorm=6.503 skipped=False 1.016s
+2026-12-10 19:52:36,516 INFO warmup_worstcase step 2/2 loss=1.6683 gnorm=4.349 skipped=False 0.865s
+2026-12-10 19:52:37,367 INFO measured_worstcase step 1/8 loss=1.3590 gnorm=3.030 skipped=False 0.850s
+2026-12-10 19:52:38,222 INFO measured_worstcase step 2/8 loss=1.0884 gnorm=2.364 skipped=False 0.854s
+2026-12-10 19:52:39,089 INFO measured_worstcase step 3/8 loss=0.8875 gnorm=1.433 skipped=False 0.865s
+2026-12-10 19:52:39,927 INFO measured_worstcase step 4/8 loss=0.7381 gnorm=1.229 skipped=False 0.837s
+2026-12-10 19:52:40,766 INFO measured_worstcase step 5/8 loss=0.6008 gnorm=0.935 skipped=False 0.837s
+2026-12-10 19:52:41,606 INFO measured_worstcase step 6/8 loss=0.4922 gnorm=0.893 skipped=False 0.839s
+2026-12-10 19:52:42,448 INFO measured_worstcase step 7/8 loss=0.3838 gnorm=0.855 skipped=False 0.841s
+2026-12-10 19:52:43,286 INFO measured_worstcase step 8/8 loss=0.2941 gnorm=1.596 skipped=False 0.837s
+2026-12-10 19:52:45,309 INFO === stage: persistence
+2026-12-10 19:52:45,323 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:45,324 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,324 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,324 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:45,324 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,324 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,325 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:45,325 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,325 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,325 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:45,325 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,326 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,326 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:45,326 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,326 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,326 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:45,327 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,327 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,327 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:45,327 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,327 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,328 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:45,328 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,328 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,328 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:45,329 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,329 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,329 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:45,329 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,329 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,329 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:45,330 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,330 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,330 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:45,330 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,330 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,331 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:45,331 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,331 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,332 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:45,332 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,332 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,332 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:45,332 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,332 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,333 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:45,333 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,333 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,333 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:45,334 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,334 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,334 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:45,334 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,334 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,334 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:45,335 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,335 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,335 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:45,335 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,335 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,336 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:45,336 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,336 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,336 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:45,336 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,337 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,337 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:45,337 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,337 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,338 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:45,338 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,338 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,338 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:45,338 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,339 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,339 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:45,339 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,339 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,339 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:45,340 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,340 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,340 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:45,340 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,340 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,341 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:45,341 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,341 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,341 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:45,342 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,342 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,342 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:45,342 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,342 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,343 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:45,343 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,343 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,343 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:45,343 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,344 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,344 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:45,344 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,344 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,344 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:45,345 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,345 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,345 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:45,345 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,345 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,346 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:45,346 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,346 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,347 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:45,347 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,347 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,347 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:45,347 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,348 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,348 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:45,348 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,348 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,348 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:45,349 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,349 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,349 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:45,349 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,349 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,350 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:45,350 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,350 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,351 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:45,351 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,351 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,351 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:45,352 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,352 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,352 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:45,352 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,352 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,352 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:45,353 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,353 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,353 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:45,353 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,354 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,354 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:45,354 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,354 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,355 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:45,355 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,355 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,355 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:45,355 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,355 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,356 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:45,356 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,356 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,356 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:45,357 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,357 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,357 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:45,357 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,357 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,358 INFO Using function/layer from repo `kernels-community/rotary` (revision: version 2), layer `apply_rotary_transformers`
+2026-12-10 19:52:45,358 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,358 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,358 INFO Using function/layer from repo `kernels-community/activation` (revision: version 2), layer `Silu`
+2026-12-10 19:52:45,358 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,359 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:45,359 INFO Using function/layer from repo `kernels-community/liger-kernels` (revision: version 4), layer `LigerRMSNorm`
+2026-12-10 19:52:51,441 INFO HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3-1.7B/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-12-10 19:52:51,520 INFO HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-1.7B/revision/main "HTTP/1.1 200 OK"
+2026-12-10 19:53:18,185 ERROR stage persistence FAILED:
+Traceback (most recent call last):
+  File "/content/section_b/scripts/gpu_smoke_test.py", line 889, in main
+    r = fn(c)
+        ^^^^^
+  File "/content/section_b/scripts/gpu_smoke_test.py", line 814, in stage_persistence
+    raise AssertionError(f"adapter persistence check failed: {res}")
+AssertionError: adapter persistence check failed: {'adapter_dir_is_temporary': '/content/smoke_work/20261210T195131Z_qwen3-1.7b_2x8/adapter', 'adapter_files': ['README.md', 'adapter_config.json', 'adapter_model.safetensors', 'chat_template.jinja', 'tokenizer.json', 'tokenizer_config.json'], 'adapter_bytes': 81216275, 'memory_after_release': {'allocated_gib': 0.0, 'peak_allocated_gib': 11.242, 'peak_reserved_gib': 11.725}, 'logits_max_abs_diff': 0.31640625, 'logits_tolerance': 0.001, 'logits_match': False, 'generated_ids_identical': True, 'generated_token_count': 48, 'generated_text_untrained_diagnostic': '{"intent": "damaged_item", "sentiment": "negative", "order_id": "O7821", "product_name": "basmati rice", "city": "Lucknow", "amount_inr":', 'tokenizer_reload': {'eos_equal': True, 'pad_equal': True, 'vocab_equal': True, 'chat_template_equal': True, 'padding_side_equal': True, 'examples_identical': True, 'ok': True}, 'adapter_config_base': {'base_model_name_or_path': 'Qwen/Qwen3-1.7B', 'revision': None, 'r': 16, 'lora_alpha': 32}, 'reloaded_adapter_dtypes': ['torch.float32']}
+
+2026-12-10 19:53:18,305 INFO OVERALL: FAIL | technical_gpu_feasibility(natural)=False | assignment_compliance=incomplete | failed=['adapter_save_reload_and_tokenizer_ok'] unresolved=[]
+2026-12-10 19:53:18,305 INFO artifacts in /content/dd_persist/phase01/runs/20261210T195131Z_qwen3-1.7b_2x8

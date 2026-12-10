@@ -2,8 +2,38 @@
 from __future__ import annotations
 
 import hashlib
+import os
 from dataclasses import dataclass, field
 from typing import Any
+
+
+HUB_KERNELS_ENV = "USE_HUB_KERNELS"
+
+
+def disable_hub_kernels() -> None:
+    """Use native PyTorch layers everywhere (training, validation, reload checks, evaluation).
+
+    transformers 5.x depends on the `kernels` package and, by default, swaps RMSNorm/rotary/SiLU for layers downloaded at
+    runtime from the `kernels-community` Hub org, re-kernelizing on every train()/eval() mode switch. On the Phase 01B T4
+    run the trained model (kernelized by .train()/.eval()) was compared with a freshly loaded native model: logits
+    differed by 0.316 although the adapter was saved correctly. Unpinned remote code also breaks reproducibility.
+    Setting the variable is read by every later from_pretrained(); loaders additionally pass use_kernels=False."""
+    os.environ[HUB_KERNELS_ENV] = "NO"
+
+
+def hub_kernel_status(model) -> dict:
+    """Every transformers PreTrainedModel inside `model` (also inside a PEFT wrapper) must report use_kernels False."""
+    from transformers import PreTrainedModel
+    found = [name or "<root>" for name, mod in model.named_modules()
+             if isinstance(mod, PreTrainedModel) and getattr(mod, "use_kernels", False)]
+    return {"env": os.environ.get(HUB_KERNELS_ENV), "kernelized_models": found, "disabled": not found}
+
+
+def assert_no_hub_kernels(model, where: str) -> dict:
+    st = hub_kernel_status(model)
+    if not st["disabled"]:
+        raise RuntimeError(f"Hub kernels active ({where}): {st['kernelized_models']}; native layers are required")
+    return st
 
 
 def resolve_device(device: str = "auto") -> str:
@@ -54,21 +84,23 @@ def load_model(model_name: str, revision: str | None, dtype: str = "auto", devic
     import torch  # noqa: F401
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
+    disable_hub_kernels()
     dev = resolve_device(device)
     dt = resolve_dtype(dtype, dev)
     tok = AutoTokenizer.from_pretrained(tokenizer_name or model_name, revision=revision)
     tok.padding_side = "left"  # required for batched decoder-only generation
     if tok.pad_token_id is None:
         tok.pad_token = tok.eos_token
-    model = AutoModelForCausalLM.from_pretrained(model_name, revision=revision, dtype=dt)
+    model = AutoModelForCausalLM.from_pretrained(model_name, revision=revision, dtype=dt, use_kernels=False)
     if adapter_dir:
         from peft import PeftModel
         model = PeftModel.from_pretrained(model, adapter_dir)
     model.to(dev).eval()
+    kernels = assert_no_hub_kernels(model, "load_model")
     info = {"model_name": model_name, "requested_revision": revision,
             "resolved_commit": getattr(model.config, "_commit_hash", None), "adapter_dir": adapter_dir,
             "dtype": str(dt).replace("torch.", ""), "device": dev,
             "chat_template_sha256": chat_template_sha256(tok),
-            "eos_token_id": tok.eos_token_id, "pad_token_id": tok.pad_token_id,
+            "hub_kernels": kernels, "eos_token_id": tok.eos_token_id, "pad_token_id": tok.pad_token_id,
             "libraries": library_versions()}
     return LoadedModel(model, tok, dev, info["dtype"], info)

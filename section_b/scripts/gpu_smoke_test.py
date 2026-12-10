@@ -32,6 +32,9 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+from src.model_loader import assert_no_hub_kernels, disable_hub_kernels, hub_kernel_status  # noqa: E402  (no heavy imports)
 DEFAULT_MODEL = "Qwen/Qwen3-1.7B"
 TARGET_MODULES = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
 PACKAGES = ["torch", "transformers", "peft", "accelerate", "datasets", "huggingface_hub", "safetensors",
@@ -281,6 +284,9 @@ def compute_compliance(stages: dict, env: dict, gpu: dict, rev: dict | None, deb
         "natural_length_training_ok": bool(train and train["verdict_natural"]["passed"]),
         "max_len_config_training_ok": bool(train and train["verdict_max_len_config"]["passed"]),
         "adapter_save_reload_and_tokenizer_ok": pers is not None,
+        # training-time evidence (memory/speed) and the reload check must come from the native-layer code path
+        "native_layers_no_hub_kernels": bool(modl and train and modl.get("hub_kernels", {}).get("disabled")
+                                             and train.get("hub_kernels", {}).get("disabled")),
     }
     tech = bool(gpu.get("cuda_available")) and not debug and all(
         checks[k] for k in ("tokenizer_and_masking_ok", "natural_length_training_ok",
@@ -449,9 +455,10 @@ def _build_model(c: Ctx, for_reload: bool = False):
                                        eos_token_id=c.tok.eos_token_id, pad_token_id=c.pad_id)
             torch.manual_seed(a.seed)
             AutoModelForCausalLM.from_config(cfg).save_pretrained(path)
-        m = AutoModelForCausalLM.from_pretrained(path, dtype=dtype)
+        m = AutoModelForCausalLM.from_pretrained(path, dtype=dtype, use_kernels=False)
     else:
-        m = AutoModelForCausalLM.from_pretrained(a.model_id, revision=a.revision, dtype=dtype)
+        # native layers only (see src.model_loader.disable_hub_kernels): identical code path for training and reload
+        m = AutoModelForCausalLM.from_pretrained(a.model_id, revision=a.revision, dtype=dtype, use_kernels=False)
     m.to(c.device)
     return m
 
@@ -514,8 +521,10 @@ def stage_model(c: Ctx) -> dict:
         model.enable_input_require_grads()
     model.config.use_cache = False
     lcfg = LoraConfig(r=a.lora_r, lora_alpha=a.lora_alpha, lora_dropout=a.lora_dropout, bias="none",
-                      task_type="CAUSAL_LM", target_modules=TARGET_MODULES)
+                      task_type="CAUSAL_LM", target_modules=TARGET_MODULES,
+                      revision=None if a.debug_cpu_tiny else a.revision)  # pinned base recorded in adapter_config.json
     pm = get_peft_model(model, lcfg)
+    meta["hub_kernels"] = assert_no_hub_kernels(pm, "model load + LoRA wrap")
     c.model, c.peft_model = model, pm
     # PEFT renames wrapped projections (…q_proj.base_layer.weight, base_model.model. prefix): resolve, don't skip
     base_check0 = verify_base_frozen(c.base_snapshot, dict(pm.named_parameters()))
@@ -553,7 +562,7 @@ def stage_model(c: Ctx) -> dict:
                                  "trainable_params_peft_reported", "trainable_params_expected_from_modules",
                                  "counts_match", "trainable_pct", "trainable_dtypes", "base_dtypes",
                                  "lora_B_zero_at_init", "load_seconds", "bf16_params_present")} | {
-        "base_frozen_check_at_wrap": base_check0, "revision_check": c.rev}
+        "base_frozen_check_at_wrap": base_check0, "revision_check": c.rev, "hub_kernels": meta["hub_kernels"]}
 
 
 def _train_step(c: Ctx, batch: dict) -> dict:
@@ -661,6 +670,7 @@ def stage_train(c: Ctx) -> dict:
     a = c.args
     pm = c.peft_model
     pm.train()
+    hub_kernels_train = assert_no_hub_kernels(pm, "train mode")  # transformers re-kernelizes on mode switches if enabled
     params = [p for p in pm.parameters() if p.requires_grad]
     c.opt = torch.optim.AdamW(params, lr=a.lr, weight_decay=0.0)
     c.scaler = torch.amp.GradScaler("cuda") if c.use_cuda else None
@@ -679,6 +689,7 @@ def stage_train(c: Ctx) -> dict:
         "precision": {"autocast": "fp16" if c.use_cuda else "none(cpu fp32 debug)", "bf16": False,
                       "grad_scaler": bool(c.scaler), "base_weights": str(next(pm.parameters()).dtype),
                       "adapter_weights": sorted({str(p.dtype) for p in params})},
+        "hub_kernels": hub_kernels_train,
         "micro_batch": a.micro_batch, "max_len": a.max_len, "grad_checkpointing": bool(a.grad_ckpt),
         "warmup": {"steps": len(warm), "memory_after_warmup": mem_after_warm,
                    "mean_step_seconds": round(sum(r["seconds"] for r in warm) / len(warm), 4)},
@@ -761,6 +772,7 @@ def stage_persistence(c: Ctx) -> dict:
     pm = c.peft_model
     adir = c.work / "adapter"
     pm.eval()
+    kernels_a = assert_no_hub_kernels(pm, "persistence, original model")
     batch = {k: v.to(c.device) for k, v in collate(c.examples[: a.micro_batch], c.pad_id).items()}
     prompt_ids = c.tok(build_prompt_text(c.tok, DIAG_EXAMPLES[0][0]), add_special_tokens=False,
                        return_tensors="pt")["input_ids"].to(c.device)
@@ -775,7 +787,9 @@ def stage_persistence(c: Ctx) -> dict:
         return logits, gen[0, prompt_ids.shape[1]:].cpu().tolist()
 
     logits_a, gen_a = fwd_and_gen(pm)
-    pm.save_pretrained(adir)
+    # save_embedding_layers=False: PEFT's 'auto' mode downloads the base config from the UNPINNED `main` branch to compare
+    # vocab sizes; embeddings are never LoRA targets here, so nothing is lost and no unpinned request is made
+    pm.save_pretrained(adir, save_embedding_layers=False)
     c.tok.save_pretrained(adir)
     files = sorted(f.name for f in adir.iterdir())
     size = sum(f.stat().st_size for f in adir.iterdir())
@@ -791,6 +805,7 @@ def stage_persistence(c: Ctx) -> dict:
     base = _build_model(c, for_reload=True)
     pm2 = PeftModel.from_pretrained(base, adir)
     pm2.eval()
+    kernels_b = hub_kernel_status(pm2)
     from transformers import AutoTokenizer
     tok2 = AutoTokenizer.from_pretrained(adir)  # the SAVED tokenizer config, not the hub copy
     tok_cmp = compare_tokenizers(c.tok, tok2, DIAG_EXAMPLES, a.max_len)
@@ -808,8 +823,11 @@ def stage_persistence(c: Ctx) -> dict:
            "logits_match": max_diff <= a.logit_tol, "generated_ids_identical": gen_a == gen_b,
            "generated_token_count": len(gen_b), "generated_text_untrained_diagnostic": text[:300],
            "tokenizer_reload": tok_cmp, "adapter_config_base": adapter_base,
-           "reloaded_adapter_dtypes": sorted({str(p.dtype) for n, p in pm2.named_parameters() if "lora_" in n})}
-    if (not (res["logits_match"] and res["generated_ids_identical"] and tok_cmp["ok"])
+           "reloaded_adapter_dtypes": sorted({str(p.dtype) for n, p in pm2.named_parameters() if "lora_" in n}),
+           "hub_kernels": {"original": kernels_a, "reloaded": kernels_b},
+           "adapter_config_revision_pinned": a.debug_cpu_tiny or adapter_base.get("revision") == a.revision}
+    if (not (res["logits_match"] and res["generated_ids_identical"] and tok_cmp["ok"] and kernels_b["disabled"]
+             and res["adapter_config_revision_pinned"])
             or "adapter_model.safetensors" not in files):
         raise AssertionError(f"adapter persistence check failed: {res}")
     return res
@@ -867,6 +885,7 @@ def main(argv=None) -> int:
                         handlers=[logging.StreamHandler(sys.stdout),
                                   logging.FileHandler(out / "smoke_test.log", mode="w", encoding="utf-8")])
     LOG.info("RUN_DIR=%s", out)
+    disable_hub_kernels()  # before any model is built (see src.model_loader)
     import numpy as np
     import torch
     random.seed(a.seed)

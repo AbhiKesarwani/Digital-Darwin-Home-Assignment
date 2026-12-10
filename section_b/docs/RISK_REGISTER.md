@@ -56,3 +56,5 @@ Qualitative only (no unsupported probabilities). Severity/Likelihood: Low / Med 
 | RK-50 | Archive downloads are large (checkpoints ≈ 0.5 GB; reload_reference.pt ≈ 61 MB) | Low | Med | size caps, separate archives | E2 output | download from Drive | Open |
 | RK-51 | Smoke test's short diagnostic prompt understates natural-length step time | Med | Med | real ETA from training step 5 | `[projection]` log | switch profile/model with user approval | Open |
 | RK-52 | Phase 04/05 commits unpushed; only local copy | Low | High | ZIP route; user pushes when ready | git status | — | Open |
+| RK-53 | Disabling hub kernels changes step time/memory slightly vs the failed run (kernels were active during its training stages) | Low | Med | patched smoke run re-measures at the same shape; gate requires native-layer evidence | smoke train stage | fallback profiles | Open |
+| RK-54 | Colab snapshot may not be the expected base commit (evidence recorded git_commit null for ZIP runs) | Low | Low | apply script refuses unless SOURCE_MANIFEST commit + tree hash + every file match the base | apply output | re-upload full source ZIP (A3) | Open |

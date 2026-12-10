@@ -38,9 +38,9 @@ Subphase: **01A + 01A corrections done (local, approved); 01B (Colab T4 run) AWA
 | 01.08 | GPU smoke-test script | IMPLEMENTED (corrected, see 01A.C01–C12) | `scripts/gpu_smoke_test.py`; CPU-tiny debug run: all 5 stages pass (env, tokenizer, model_lora, train, persistence); pytest 6 passed | scripts/gpu_smoke_test.py, tests/test_smoke_helpers.py | Not GPU-validated |
 | 01.09 | Colab notebook | IMPLEMENTED | 19 cells, valid nbformat 4, code cells parse; default REPO_URL = developer repo | notebooks/phase01_gpu_verification.ipynb | Requires push of this work to GitHub first |
 | 01.10 | T4 environment verification | PENDING | awaiting Colab run | artifacts/phase01/{gpu_info,environment}.json | Developer |
-| 01.11 | FP16 LoRA training smoke test | PENDING | awaiting Colab run | artifacts/phase01/smoke_test.json | Developer |
+| 01.11 | FP16 LoRA training smoke test | PENDING | T4 run 20261210T195131Z (2x8) FAILED at persistence (GPU.F01); training stages passed; re-run with the patch | artifacts/phase01/smoke_test.json | Developer |
 | 01.12 | Memory/throughput/duration | PENDING | awaiting Colab run | same | Developer |
-| 01.13 | Adapter save/reload/inference | PENDING | awaiting Colab run | same | Developer |
+| 01.13 | Adapter save/reload/inference | PENDING | failed on T4 (logit diff 0.316, root cause hub kernels); fix implemented locally, awaiting T4 re-run | same | Developer |
 | 01.14 | QLoRA / fallback if needed | PENDING | decided only after 01.11–01.12 | — | — |
 | 01.15 | Finalize verified pins | PENDING | needs Colab freeze | requirements.txt | 01C |
 | 01.16 | Model + method recommendation | IMPLEMENTED (provisional) | MODEL_SELECTION §6 | docs/MODEL_SELECTION.md | Finalize in 01C |
@@ -351,3 +351,17 @@ Still PENDING/DEFERRED: 01.10–01.15 (Phase 01B/01C), 04.14, 04.15, 05.17 (Phas
 | GPU.10 | Artifact export and download | IMPLEMENTED | `colab_support export`: evidence / best-adapter / resume-checkpoint ZIPs with ARCHIVE_MANIFEST (SHA-256), per-archive size caps (full weights can never fit), secret scan, no caches/venv/nested exports; E2 downloads them; `restore` rejects tampering and path traversal |
 | GPU.11 | Validate notebook structure and commands | VERIFIED (local) | `tests/test_master_notebook.py` (12), `tests/test_colab_support.py` (25), `tests/test_make_source_zip.py` (8): structure, flags exist in scripts, orchestration-only, safe defaults, approval never pre-granted, test run only after approval, stage-flow simulation with a fake generator and fake evidence. NOT executed on Colab |
 | GPU.12 | Documentation and execution instructions | IMPLEMENTED | docs/COLAB_RUNBOOK.md, README, DECISIONS P-61..65, RISK RK-48..52 |
+
+### Phase 01B smoke-test failure resolution (2026-12-11)
+Evidence: `artifacts/phase01/failed_20261210T195131Z_2x8/` (T4, Python 3.11.18, torch 2.15.0+cu132, transformers 5.27.0, peft 0.22.0).
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| GPU.F01 | Inspect evidence, identify root cause | IMPLEMENTED | env/tokenizer/model/train stages passed (peak 11.242 GiB at 2×768); persistence failed: max logit diff 0.316 > 1e-3, greedy ids identical. Log: 420 `kernels-community` layer replacements (rotary, LigerRMSNorm, SiLU) on the trained model at `.train()` and `.eval()`, none for the reloaded model ⇒ the two forward passes used different implementations |
+| GPU.F02 | Investigate revision, adapter weights, dtype, eval mode, autocast, kernels | IMPLEMENTED | base weights: pinned revision for both loads (cached, no weight request at reload); adapter fp32 before/after; both eval + same fp16 autocast; **kernels differ** (transformers 5.27 depends on `kernels`, `use_kernels` defaults to True when `USE_HUB_KERNELS` is unset and re-kernelizes on mode switch; reproduced locally). Secondary: `adapter_config.json` revision None; PEFT `save_embedding_layers='auto'` fetched `Qwen/Qwen3-1.7B@main/config.json` (unpinned) |
+| GPU.F03 | Fix the persistence issue | IMPLEMENTED | native layers everywhere: `src.model_loader.disable_hub_kernels()` (USE_HUB_KERNELS=NO) + `use_kernels=False` on every load + `assert_no_hub_kernels` after load, LoRA wrap, train mode and in both reload checks; LoRA config records the pinned revision; adapters saved with `save_embedding_layers=False`. Tolerance unchanged (1e-3); new compliance check `native_layers_no_hub_kernels`, required by the production gate together with `adapter_save_reload_and_tokenizer_ok` |
+| GPU.F04 | Regression tests, pytest, ruff | VERIFIED (local) | `tests/test_hub_kernels.py` (default load is kernelized and detected; native across mode switches; pinned revision + no Hub request on save; tiny smoke run passes persistence with native layers; failed T4 evidence refused by the gate), compliance negative case, patch tests. CPU cannot reproduce the numeric gap itself |
+| GPU.F05 | Minimal patch ZIP + Colab commands | IMPLEMENTED | `scripts/make_source_zip.py --patch-from`, `scripts/apply_source_patch.py` (base identity + unmodified-base check, target-hash check, atomic replace, full re-verification); runbook §5 |
+| GPU.F06 | Update docs | IMPLEMENTED | this table, PROGRESS, DECISIONS P-66..P-68, RISK RK-53..RK-54 |
+
+T4 verification of the fix: **PENDING** (01.11/01.13 stay PENDING until the patched smoke test passes on T4).

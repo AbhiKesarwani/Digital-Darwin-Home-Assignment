@@ -185,13 +185,15 @@ def test_config_verdict_never_passes_on_oom_or_bad_numerics():  # corr #3
     assert smoke.config_verdict(good + [_rec(grads=False, skipped=True)])["passed"]  # skipped step may have inf grads
 
 
-def _stages(nat=True, mx=True):
+def _stages(nat=True, mx=True, native=True):
     def v(p):
         return {"passed": p}
+    k = {"disabled": native}
     return {"tokenizer": {"status": "pass", "result": {}},
-            "model_lora": {"status": "pass", "result": {"bf16_params_present": False}},
+            "model_lora": {"status": "pass", "result": {"bf16_params_present": False, "hub_kernels": k}},
             "train": {"status": "pass" if mx else "partial",
-                      "result": {"precision": {"bf16": False}, "verdict_natural": v(nat), "verdict_max_len_config": v(mx)}},
+                      "result": {"precision": {"bf16": False}, "verdict_natural": v(nat), "verdict_max_len_config": v(mx),
+                                 "hub_kernels": k}},
             "persistence": {"status": "pass", "result": {}}}
 
 
@@ -214,6 +216,8 @@ def test_compliance_separates_feasibility_from_assignment_compliance():  # corr 
     assert nat_fail["technical_gpu_feasibility_natural_length"] is False
     t4 = smoke.compute_compliance(_stages(), env, {"is_t4": False, "cuda_available": True}, {"ok": True}, False)
     assert t4["assignment_compliance"] == "incomplete" and "gpu_is_t4" in t4["failed_checks"]
+    kern = smoke.compute_compliance(_stages(native=False), env, gpu, {"ok": True}, False)   # Phase 01B T4 failure mode
+    assert kern["assignment_compliance"] == "incomplete" and "native_layers_no_hub_kernels" in kern["failed_checks"]
 
 
 def test_revision_check():  # corr #10

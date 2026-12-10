@@ -71,6 +71,10 @@ def check_gpu_evidence(cfg: dict) -> list[str]:
         errs.append("smoke test LoRA r/alpha/dropout differ from training")
     if (comp.get("checks") or {}).get("max_len_config_training_ok") is not True:
         errs.append("smoke test did not pass the worst-case (max_len) training check")
+    if (comp.get("checks") or {}).get("native_layers_no_hub_kernels") is not True:
+        errs.append("smoke test evidence was not produced with native layers (hub kernels disabled); re-run the smoke test")
+    if (comp.get("checks") or {}).get("adapter_save_reload_and_tokenizer_ok") is not True:
+        errs.append("smoke test adapter save/reload check did not pass")
     return errs
 
 
@@ -256,7 +260,7 @@ def main(argv: list[str] | None = None) -> int:
     if not a.tiny_model and resolved and resolved != cfg["model"]["revision"]:
         print(f"REFUSING: loaded revision {resolved} != pinned {cfg['model']['revision']}", file=sys.stderr)
         return 6
-    model, lora = attach_lora(base, cfg)
+    model, lora = attach_lora(base, cfg, revision=None if a.tiny_model else cfg["model"]["revision"])
     model.to(device)
     fp = config_fingerprint(cfg, {"train_sha256": split_sha256(layout.root, "train"),
                                   "validation_sha256": split_sha256(layout.root, "validation"),

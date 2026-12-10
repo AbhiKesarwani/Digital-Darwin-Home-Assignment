@@ -111,7 +111,7 @@ def target_linear_dims(model, targets: Sequence[str]) -> list[tuple[str, int, in
             if n.split(".")[-1] in targets and isinstance(m, torch.nn.Linear)]
 
 
-def attach_lora(model, cfg: dict) -> tuple[Any, dict]:
+def attach_lora(model, cfg: dict, revision: str | None = None) -> tuple[Any, dict]:
     """Verify target modules exist, snapshot base weights, wrap with LoRA, verify counts/freezing/dtypes/init."""
     import torch
     from peft import LoraConfig, get_peft_model
@@ -129,7 +129,10 @@ def attach_lora(model, cfg: dict) -> tuple[Any, dict]:
         model.enable_input_require_grads()
     model.config.use_cache = False
     pm = get_peft_model(model, LoraConfig(r=lo["r"], lora_alpha=lo["alpha"], lora_dropout=lo["dropout"], bias=lo["bias"],
-                                          task_type="CAUSAL_LM", target_modules=list(lo["target_modules"])))
+                                          task_type="CAUSAL_LM", target_modules=list(lo["target_modules"]),
+                                          revision=revision))  # recorded in adapter_config.json (pinned base)
+    from src.model_loader import assert_no_hub_kernels
+    hub_kernels = assert_no_hub_kernels(pm, "attach_lora")
     named = dict(pm.named_parameters())
     trainable = {n: p for n, p in named.items() if p.requires_grad}
     n_train = sum(p.numel() for p in trainable.values())
@@ -137,7 +140,7 @@ def attach_lora(model, cfg: dict) -> tuple[Any, dict]:
     expected = lora_expected_params(dims, lo["r"])
     rep = {"target_modules_found": found, "n_adapted_linears": len(dims), "trainable_params": n_train,
            "trainable_params_expected": expected, "all_params": n_all, "trainable_pct": round(100 * n_train / n_all, 4),
-           "peft_reported": list(pm.get_nb_trainable_parameters()),
+           "peft_reported": list(pm.get_nb_trainable_parameters()), "hub_kernels": hub_kernels,
            "trainable_all_lora": all("lora_" in n for n in trainable), "trainable_dtypes": sorted({str(p.dtype) for p in trainable.values()}),
            "base_dtypes": sorted({str(p.dtype) for n, p in named.items() if not p.requires_grad}),
            "bf16_params_present": any(p.dtype == torch.bfloat16 for p in named.values()),
@@ -422,7 +425,7 @@ def save_adapter(model, tok, path: Path, meta: dict, extras: dict | None = None)
     path = Path(path)
     tmp, old = path.with_name(path.name + ".tmp"), path.with_name(path.name + ".old")
     shutil.rmtree(tmp, ignore_errors=True)
-    model.save_pretrained(tmp)
+    model.save_pretrained(tmp, save_embedding_layers=False)
     tok.save_pretrained(tmp)
     (tmp / "adapter_metadata.json").write_text(json.dumps(meta, indent=1, default=str), encoding="utf-8")
     for name, obj in (extras or {}).items():
@@ -513,17 +516,20 @@ def verify_adapter_reload(base_factory: Callable[[], Any], adapter_dir: Path, ex
     from transformers import AutoTokenizer
     base = base_factory()
     m = PeftModel.from_pretrained(base, str(adapter_dir)).to(device)
+    from src.model_loader import hub_kernel_status
+    reloaded_kernels = hub_kernel_status(m)
     got = reference_logits(m, examples, collator, device, amp)
     diffs = [float((a - b).abs().max()) for a, b in zip(ref, got)]
     argmax = all(bool((a.argmax(-1) == b.argmax(-1)).all()) for a, b in zip(ref, got))
     rep = {"max_abs_logit_diff": max(diffs) if diffs else None, "tolerance": tol, "argmax_identical": argmax,
-           "n_examples": len(examples)}
+           "n_examples": len(examples), "hub_kernels_reloaded": reloaded_kernels}
     if tok is not None:
         t2 = AutoTokenizer.from_pretrained(str(adapter_dir))
         rep["tokenizer_identical"] = all(
             t2(tok.decode(e.input_ids), add_special_tokens=False)["input_ids"] == tok(tok.decode(e.input_ids), add_special_tokens=False)["input_ids"]
             for e in examples) and t2.chat_template == tok.chat_template and t2.eos_token_id == tok.eos_token_id
-    rep["ok"] = bool(diffs) and max(diffs) <= tol and argmax and rep.get("tokenizer_identical", True)
+    rep["ok"] = (bool(diffs) and max(diffs) <= tol and argmax and rep.get("tokenizer_identical", True)
+                 and reloaded_kernels["disabled"])
     del m, base
     return rep
 
@@ -607,6 +613,8 @@ def train(cfg: dict, model, tok, train_ex: Sequence[TrainExample], val_ex: Seque
     if state.finished:
         log("checkpoint says training already finished")
     model.train()
+    from src.model_loader import assert_no_hub_kernels
+    assert_no_hub_kernels(model, "train mode")
     if device.startswith("cuda"):
         torch.cuda.reset_peak_memory_stats()
     spe = steps_per_epoch(len(train_ex), t["micro_batch_size"], t["gradient_accumulation_steps"])

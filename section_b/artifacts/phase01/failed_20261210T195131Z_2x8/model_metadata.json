@@ -1,0 +1,222 @@
+{
+  "requested_repo_id": "Qwen/Qwen3-1.7B",
+  "requested_revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "revision_check": {
+    "requested": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+    "requested_is_symbolic_ref": false,
+    "hub_sha": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+    "loaded_commit_hash": null,
+    "requested_matches_hub_sha": true,
+    "requested_matches_loaded": null,
+    "loaded_matches_hub_sha": null,
+    "ok": true
+  },
+  "resolved_commit_hash_from_loaded_config": null,
+  "hub": {
+    "sha": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+    "license": "apache-2.0",
+    "gated": false,
+    "last_modified": "2025-07-26 03:46:32+00:00"
+  },
+  "timestamp_utc": "2026-12-10T19:53:18+00:00",
+  "tokenizer": {
+    "eos_token": "<|im_end|>",
+    "eos_token_id": 151645,
+    "pad_token": "<|endoftext|>",
+    "pad_token_id": 151643,
+    "padding_side": "right",
+    "vocab_size": 151669,
+    "generation_prompt_tail_nonthinking": "|>user\nx<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+    "nonthinking_prompt_ends_with_empty_think_block": true,
+    "default_prompt_tail_thinking_enabled": ">user\nx<|im_end|>\n<|im_start|>assistant\n",
+    "default_template_does_not_close_think": true,
+    "chat_template_sha256": "a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8",
+    "masking": {
+      "prompt_tokens_masked": true,
+      "all_target_tokens_supervised": true,
+      "eos_supervised_as_last_token": true,
+      "supervised_tokens_decode_to_target": true,
+      "padding_labels_ignored": true,
+      "pad_equals_eos_collision": false,
+      "no_truncation": true,
+      "token_boundary_consistent": true,
+      "passed": true
+    },
+    "diag_example_token_lengths": [
+      170,
+      145,
+      171,
+      124,
+      154,
+      154
+    ],
+    "diag_prompt_lengths": [
+      116,
+      99,
+      118,
+      85,
+      106,
+      101
+    ],
+    "diag_completion_lengths": [
+      54,
+      46,
+      53,
+      39,
+      48,
+      53
+    ],
+    "diag_words": [
+      34,
+      27,
+      26,
+      18,
+      24,
+      22
+    ],
+    "tokens_per_word_user_text": 1.636,
+    "system_prompt_tokens": 46,
+    "max_len": 768,
+    "sample_batch_shape": [
+      2,
+      170
+    ]
+  },
+  "model": {
+    "architecture": [
+      "Qwen3ForCausalLM"
+    ],
+    "model_type": "qwen3",
+    "load_seconds": 37.08,
+    "total_params_base": 1720574976,
+    "fp16_weight_bytes_estimate": 3441149952,
+    "fp16_weight_gib_estimate": 3.205,
+    "config": {
+      "hidden_size": 2048,
+      "num_hidden_layers": 28,
+      "num_attention_heads": 16,
+      "num_key_value_heads": 8,
+      "head_dim": 128,
+      "intermediate_size": 6144,
+      "vocab_size": 151936,
+      "tie_word_embeddings": true,
+      "max_position_embeddings": 40960
+    },
+    "target_modules_found": {
+      "q_proj": {
+        "count": 28,
+        "in": 2048,
+        "out": 2048,
+        "bias": false
+      },
+      "k_proj": {
+        "count": 28,
+        "in": 2048,
+        "out": 1024,
+        "bias": false
+      },
+      "v_proj": {
+        "count": 28,
+        "in": 2048,
+        "out": 1024,
+        "bias": false
+      },
+      "o_proj": {
+        "count": 28,
+        "in": 2048,
+        "out": 2048,
+        "bias": false
+      },
+      "gate_proj": {
+        "count": 28,
+        "in": 2048,
+        "out": 6144,
+        "bias": false
+      },
+      "up_proj": {
+        "count": 28,
+        "in": 2048,
+        "out": 6144,
+        "bias": false
+      },
+      "down_proj": {
+        "count": 28,
+        "in": 6144,
+        "out": 2048,
+        "bias": false
+      }
+    },
+    "target_modules_missing": [],
+    "base_dtypes": [
+      "torch.float16"
+    ],
+    "resolved_commit_hash": null,
+    "revision_check": {
+      "requested": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+      "requested_is_symbolic_ref": false,
+      "hub_sha": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+      "loaded_commit_hash": null,
+      "requested_matches_hub_sha": true,
+      "requested_matches_loaded": null,
+      "loaded_matches_hub_sha": null,
+      "ok": true
+    },
+    "attn_implementation": "sdpa",
+    "base_frozen_check_at_wrap": {
+      "expected": 11,
+      "checked": 11,
+      "missing": [],
+      "changed": [],
+      "not_frozen": [],
+      "ok": true,
+      "resolved_examples": {
+        "model.embed_tokens.weight": "base_model.model.model.embed_tokens.weight",
+        "model.layers.0.self_attn.q_proj.weight": "base_model.model.model.layers.0.self_attn.q_proj.base_layer.weight",
+        "model.layers.27.input_layernorm.weight": "base_model.model.model.layers.27.input_layernorm.weight",
+        "model.layers.27.post_attention_layernorm.weight": "base_model.model.model.layers.27.post_attention_layernorm.weight"
+      }
+    },
+    "lora": {
+      "r": 16,
+      "alpha": 32,
+      "dropout": 0.05,
+      "scaling_alpha_over_r": 2.0,
+      "targets": [
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj",
+        "gate_proj",
+        "up_proj",
+        "down_proj"
+      ]
+    },
+    "trainable_params_counted": 17432576,
+    "trainable_params_peft_reported": 17432576,
+    "all_params_after_peft": 1738007552,
+    "all_params_peft_reported": 1738007552,
+    "trainable_params_expected_from_modules": 17432576,
+    "trainable_params_expected_from_config": {
+      "per_layer": 622592,
+      "total": 17432576,
+      "per_layer.q_proj": 65536,
+      "per_layer.k_proj": 49152,
+      "per_layer.v_proj": 49152,
+      "per_layer.o_proj": 65536,
+      "per_layer.gate_proj": 131072,
+      "per_layer.up_proj": 131072,
+      "per_layer.down_proj": 131072
+    },
+    "counts_match": true,
+    "trainable_pct": 1.003,
+    "trainable_all_lora": true,
+    "frozen_has_no_lora": true,
+    "trainable_dtypes": [
+      "torch.float32"
+    ],
+    "lora_B_zero_at_init": true,
+    "grad_checkpointing": false,
+    "bf16_params_present": false
+  },
+  "is_debug_tiny_model": false
+}

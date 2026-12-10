@@ -134,7 +134,8 @@ def test_profile_config_smoke_args_and_gate_are_consistent(profile, tmp_path, ca
     a = sm.parse_args(["--run-dir", str(tmp_path / "run")] + sel["smoke_args"])
     cfg = load_yaml(Path(sel["training_config"]))
     evidence = {"args": vars(a), "compliance": {"technical_gpu_feasibility_natural_length": True,
-                                                 "checks": {"fp16_only_no_bf16": True, "max_len_config_training_ok": True}}}
+                                                 "checks": {"fp16_only_no_bf16": True, "max_len_config_training_ok": True,
+                                                               "native_layers_no_hub_kernels": True, "adapter_save_reload_and_tokenizer_ok": True}}}
     p = tmp_path / "smoke_test.json"
     p.write_text(json.dumps(evidence), encoding="utf-8")
     cfg["gates"]["gpu_smoke_test_json"] = str(p)
@@ -183,7 +184,8 @@ def fake_smoke(cfg, overall="pass", compliance="full", **args):
                                                 "verdict_natural": {"passed": True}, "verdict_max_len_config": {"passed": True}}},
         "persistence": {"status": "pass", "result": {"logits_match": True, "generated_ids_identical": True, "tokenizer_reload": {"ok": True}}}},
         "compliance": {"technical_gpu_feasibility_natural_length": True, "assignment_compliance": compliance, "failed_checks": [], "unresolved_checks": [],
-                       "checks": {"fp16_only_no_bf16": True, "max_len_config_training_ok": True}}}
+                       "checks": {"fp16_only_no_bf16": True, "max_len_config_training_ok": True,
+                                                               "native_layers_no_hub_kernels": True, "adapter_save_reload_and_tokenizer_ok": True}}}
 
 
 def test_check_smoke_gate(tmp_path, capsys):

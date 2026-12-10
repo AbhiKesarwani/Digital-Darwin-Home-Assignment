@@ -3,6 +3,9 @@
   python scripts/make_source_zip.py                       # -> dist/dd_sectionb_source_<commit8>.zip
   python scripts/make_source_zip.py --require-clean       # refuse if the working tree has uncommitted changes
   python scripts/make_source_zip.py --verify DIR          # re-check an extracted snapshot against its SOURCE_MANIFEST.json
+  python scripts/make_source_zip.py --require-clean --patch-from dist/dd_sectionb_source_<base8>.zip
+        # -> dist/dd_sectionb_patch_<base8>_to_<target8>.zip: only changed files + PATCH_MANIFEST.json (base and full target
+        #    manifests) + apply_source_patch.py; applied in place on Colab by scripts/apply_source_patch.py
 
 Contents = files git tracks (or would track: `git ls-files -co --exclude-standard`) minus a deny-list: virtual environments,
 caches, model weights/checkpoints, generated artifacts, secrets (.env, keys, tokens), the assignment .docx. Files are scanned for
@@ -113,7 +116,8 @@ def collect(root: Path) -> tuple[dict[str, bytes], list[str], list[str]]:
     return ship, skipped, secrets
 
 
-def build(root: Path, out_dir: Path, require_clean: bool = False) -> dict:
+def snapshot(root: Path, require_clean: bool = False) -> tuple[dict[str, bytes], dict, list[str]]:
+    """(files to ship, SOURCE_MANIFEST dict, skipped) for the current tree; refuses on secrets."""
     root = Path(root)
     commit = _git(["rev-parse", "HEAD"], root)
     dirty = bool(_git(["status", "--porcelain", "--", "."], root))
@@ -126,20 +130,54 @@ def build(root: Path, out_dir: Path, require_clean: bool = False) -> dict:
     manifest = {"schema": 1, "created_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "git_commit": commit,
                 "git_dirty": dirty, "n_files": len(files), "total_bytes": sum(len(b) for b in ship.values()),
                 "tree_sha256": tree_hash(files), "files": files}
+    return ship, manifest, skipped
+
+
+def _write(z: zipfile.ZipFile, name: str, data: bytes) -> None:
+    zi = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
+    zi.compress_type, zi.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
+    z.writestr(zi, data)
+
+
+def build(root: Path, out_dir: Path, require_clean: bool = False) -> dict:
+    ship, manifest, skipped = snapshot(root, require_clean)
+    commit, dirty, files = manifest["git_commit"], manifest["git_dirty"], manifest["files"]
     out_dir.mkdir(parents=True, exist_ok=True)
     name = f"dd_sectionb_source_{(commit or 'nogit')[:8]}{'_dirty' if dirty else ''}.zip"
     zpath = out_dir / name
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for rel in sorted(ship):
-            zi = zipfile.ZipInfo(f"{PREFIX}/{rel}", date_time=(2026, 1, 1, 0, 0, 0))
-            zi.compress_type, zi.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
-            z.writestr(zi, ship[rel])
-        zi = zipfile.ZipInfo(f"{PREFIX}/{MANIFEST_NAME}", date_time=(2026, 1, 1, 0, 0, 0))
-        zi.compress_type, zi.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
-        z.writestr(zi, json.dumps(manifest, indent=1))
+            _write(z, f"{PREFIX}/{rel}", ship[rel])
+        _write(z, f"{PREFIX}/{MANIFEST_NAME}", json.dumps(manifest, indent=1).encode())
     return {"zip": str(zpath), "zip_sha256": sha256_file(zpath), "zip_bytes": zpath.stat().st_size, "git_commit": commit,
             "git_dirty": dirty, "n_files": len(files), "tree_sha256": manifest["tree_sha256"], "skipped_count": len(skipped),
             "skipped_examples": skipped[:8]}
+
+
+def build_patch(root: Path, out_dir: Path, base_zip: Path) -> dict:
+    """Minimal patch from the full source ZIP that is already extracted on Colab (base) to the current clean commit."""
+    with zipfile.ZipFile(base_zip) as z:
+        base = json.loads(z.read(f"{PREFIX}/{MANIFEST_NAME}"))
+    if base.get("git_dirty"):
+        raise SourceError("base ZIP was built from a dirty tree; a patch needs a committed base")
+    ship, target, _ = snapshot(root, require_clean=True)
+    if target["git_commit"] == base["git_commit"]:
+        raise SourceError("nothing to patch: target commit == base commit")
+    changed = sorted(r for r, h in target["files"].items() if base["files"].get(r) != h)
+    deleted = sorted(r for r in base["files"] if r not in target["files"])
+    pm = {"schema": 1, "created_utc": target["created_utc"], "base": base, "target": target,
+          "changed": changed, "deleted": deleted}
+    out_dir.mkdir(parents=True, exist_ok=True)
+    zpath = out_dir / f"dd_sectionb_patch_{base['git_commit'][:8]}_to_{target['git_commit'][:8]}.zip"
+    with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for rel in changed:
+            _write(z, f"{PREFIX}/{rel}", ship[rel])
+        _write(z, "PATCH_MANIFEST.json", json.dumps(pm, indent=1).encode())
+        _write(z, "apply_source_patch.py", (Path(root) / "scripts" / "apply_source_patch.py").read_bytes())
+    return {"patch_zip": str(zpath), "patch_zip_sha256": sha256_file(zpath), "patch_zip_bytes": zpath.stat().st_size,
+            "base_commit": base["git_commit"], "base_tree_sha256": base["tree_sha256"],
+            "target_commit": target["git_commit"], "target_tree_sha256": target["tree_sha256"],
+            "changed": changed, "deleted": deleted}
 
 
 def verify_dir(root: Path) -> dict:
@@ -177,7 +215,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out-dir", default=str(ROOT / "dist"))
     ap.add_argument("--require-clean", action="store_true")
     ap.add_argument("--verify", metavar="DIR")
+    ap.add_argument("--patch-from", metavar="BASE_ZIP", help="build a minimal patch from this full source ZIP to HEAD")
     a = ap.parse_args(argv)
+    if a.patch_from:
+        try:
+            r = build_patch(ROOT, Path(a.out_dir), Path(a.patch_from))
+        except SourceError as e:
+            print(f"REFUSING: {e}", file=sys.stderr)
+            return 2
+        print(json.dumps(r, indent=1))
+        return 0
     if a.verify:
         r = verify_dir(Path(a.verify))
         print(json.dumps(r, indent=1))
