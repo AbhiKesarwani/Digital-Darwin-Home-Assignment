@@ -3,7 +3,7 @@
 Rule: phases do **not** advance automatically. Each ends at a **gate**: the user reviews the evidence and approves the next phase.
 Deadline: **2026-12-12 22:00 IST** (today at Phase 00 is 2026-12-10, ~2 days). Section A and C are out of scope here but share the same deadline, so the schedule below is aggressive; see RK-21 and "Compression options" at the end.
 
-Dependency graph: 00 → 01 → 02 → 03 → 04 → 05 → 06 → 07 → 11 → 12. Phase 08 needs 01 (+ a trained/adapter format from 05/06 for full testing). Phases 09 and 10 are independent of everything and can be parallelized **only with explicit approval**.
+Dependency graph: 00 → 01 → 02 → 03 → {04, 05 in parallel} → 06 (needs both 04 baseline run and 05 pipeline) → 07 → 11 → 12. Phase 05 *development* needs only 01 + the frozen dataset; only *running* training (06) waits for the real baseline (04.14). Phase 08 needs 01 (+ a trained/adapter format from 05/06 for full testing). Phases 09 and 10 are independent of everything and can be parallelized **only with explicit approval**.
 
 | Phase | Name | Depends on |
 |---|---|---|
@@ -261,7 +261,7 @@ Never compress by skipping baseline-first, manual inspection, or frozen-test dis
 |---|---|---|---|
 | 04.01 | Review requirements and existing implementation | IMPLEMENTED |  |
 | 04.02 | Verify frozen dataset integrity | VERIFIED | `evaluate.py --check-only` + test_dataset_hash_verification: 18 SHA-256 match manifest; tamper ⇒ refusal (exit 3) |
-| 04.03 | Finalize evaluation methodology | IMPLEMENTED | strict primary / normalized+recovered secondary; EVALUATION_SPEC §10; pending user gate approval |
+| 04.03 | Finalize evaluation methodology | VERIFIED | strict primary / normalized+recovered secondary; EVALUATION_SPEC §10; methodology approved by user 2026-12-10 (hand-computed metric tests pass) |
 | 04.04 | Reusable extraction prompt (`src/prompts.py`) | IMPLEMENTED |  |
 | 04.05 | Model and tokenizer loading (`src/model_loader.py`) | IMPLEMENTED | real-model loading (Qwen3-1.7B) UNTESTED until Colab |
 | 04.06 | Deterministic inference (`src/generation.py`) | IMPLEMENTED | tiny-CPU-model tested; real fp16 batching untested until Colab |
@@ -269,8 +269,10 @@ Never compress by skipping baseline-first, manual inspection, or frozen-test dis
 | 04.08 | Evaluation metrics (`evaluation/metrics.py`) | IMPLEMENTED |  |
 | 04.09 | Baseline evaluation CLI (`scripts/evaluate.py`, `configs/baseline.yaml`) | IMPLEMENTED |  |
 | 04.10 | Prediction / evaluation artifact storage | IMPLEMENTED |  |
-| 04.11 | Unit and integration tests | VERIFIED | pytest 124 passed; ruff F,E9 clean (CPU tiny random model; no real weights) |
+| 04.11 | Unit and integration tests | VERIFIED | pytest 133 passed; ruff F,E9 clean (CPU tiny random model; no real weights); local implementation approved 2026-12-10 |
 | 04.12 | Colab execution instructions | IMPLEMENTED |  |
 | 04.13 | Documentation and requirement traceability | IMPLEMENTED |  |
 | 04.14 | Actual GPU baseline execution | DEFERRED | needs Colab T4 (Phase 01B/01C also pending) |
 | 04.15 | Baseline results verification | PENDING | needs 04.14 |
+
+**Phase 04 closure hardening (2026-12-10, after user approval of local implementation):** (1) malformed predictions: FN for gold non-null fields, never FP, always in denominator — tested; (2) `run_fingerprint.json` per split dir (model name/revision, adapter, dtype, device, prompt version+SHA-256, split SHA-256, batch size, max_new_tokens, do_sample, enable_thinking): resume and `--rescore` refuse on any difference or on raw predictions without a fingerprint; (3) `generation_diagnostics` in metrics.json (EOS vs truncation counts/rates, truncated-but-valid, EOS-but-invalid, new-token mean/max); (4) `batch_size=8` and `max_new_tokens=128` remain provisional until validated on Colab; (5) dependency graph corrected: Phase 05 development depends only on 01 + frozen dataset (runs of 06 need both 04.14 baseline and 05). **Still PENDING/DEFERRED:** 01.10–01.15 (Phase 01B/01C), 04.14, 04.15. No Phase 05 work started.

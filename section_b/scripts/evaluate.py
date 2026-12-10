@@ -72,11 +72,55 @@ def score(records: list[dict], raws: list[str], languages: list[str | None]) -> 
     }, strict_p
 
 
+def build_fingerprint(cfg: dict, split: str, root: Path) -> dict:
+    """Everything that must be identical for raw predictions to be combined (resume / rescore)."""
+    m, g = cfg["model"], cfg["generation"]
+    man = json.loads((root / "DATASET_MANIFEST.json").read_text(encoding="utf-8")) if (root / "DATASET_MANIFEST.json").exists() else {}
+    return {"model_name": m["name"], "model_revision": m.get("revision"), "adapter_dir": m.get("adapter_dir"),
+            "dtype": m.get("dtype"), "device": m.get("device"), "prompt_version": PROMPT_VERSION, "prompt_sha256": prompt_sha256(),
+            "split": split, "split_sha256": man.get("sha256", {}).get(f"{split}.jsonl"),
+            "generation": {k: g.get(k) for k in ("batch_size", "max_new_tokens", "do_sample", "enable_thinking")}}
+
+
+def check_fingerprint(out_dir: Path, fp: dict | None, has_raw: bool) -> None:
+    """Refuse to mix predictions produced under different settings; first run records the fingerprint."""
+    if fp is None:
+        return
+    path = out_dir / "run_fingerprint.json"
+    if path.exists():
+        old = json.loads(path.read_text(encoding="utf-8"))
+        diff = sorted(k for k in set(old) | set(fp) if old.get(k) != fp.get(k))
+        if diff:
+            raise SystemExit(f"REFUSING to resume/rescore: settings differ from the saved raw predictions in {diff}. "
+                             f"Use a different --output-dir or delete {out_dir}.")
+    elif has_raw:
+        raise SystemExit(f"REFUSING: {out_dir} has raw predictions but no run_fingerprint.json (unknown provenance).")
+    else:
+        path.write_text(json.dumps(fp, indent=1, ensure_ascii=False), encoding="utf-8")
+
+
+def generation_diagnostics(raw_rows: list[dict], parsed: list) -> dict:
+    n = len(raw_rows)
+    fr: dict[str, int] = {}
+    for r in raw_rows:
+        fr[r["finish_reason"]] = fr.get(r["finish_reason"], 0) + 1
+    trunc = [i for i, r in enumerate(raw_rows) if r["finish_reason"] == "max_new_tokens"]
+    toks = [r["n_new_tokens"] for r in raw_rows]
+    return {"finish_reasons": fr, "eos_completion_rate": fr.get("eos", 0) / n if n else None,
+            "truncation_rate": len(trunc) / n if n else None, "generation_error_rate": fr.get("error", 0) / n if n else None,
+            "truncated_but_schema_valid": sum(parsed[i].schema_valid for i in trunc),
+            "eos_but_not_schema_valid": sum(r["finish_reason"] == "eos" and not p.schema_valid for r, p in zip(raw_rows, parsed)),
+            "new_tokens": {"mean": sum(toks) / n if n else None, "max": max(toks) if toks else None},
+            "note": "if truncation_rate > 0 on validation, max_new_tokens (provisional) must be reconsidered before any test run"}
+
+
 def evaluate_split(split: str, records: list[dict], languages: list[str | None], generate_fn: GenerateFn | None,
-                   out_dir: Path, *, rescore: bool = False, partial: bool = False, run_config: dict | None = None) -> dict:
+                   out_dir: Path, *, rescore: bool = False, partial: bool = False, run_config: dict | None = None,
+                   fingerprint: dict | None = None) -> dict:
     """Generate (resumable), parse, score and write all artifacts for one split. Records stay in input order."""
     out_dir.mkdir(parents=True, exist_ok=True)
     raw_path = out_dir / "raw_predictions.jsonl"
+    check_fingerprint(out_dir, fingerprint, raw_path.exists() and raw_path.stat().st_size > 0)
     done = {r["id"]: r for r in _read_jsonl(raw_path)}
     ids = [r["id"] for r in records]
     if rescore:
@@ -107,13 +151,11 @@ def evaluate_split(split: str, records: list[dict], languages: list[str | None],
               for rec, p, r in zip(records, parsed, raw_rows) if not p.schema_valid or r["finish_reason"] == "error"]
     _write_jsonl(out_dir / "failed_predictions.jsonl", failed)
     s = metrics["strict"]
-    fr = {}
-    for r in raw_rows:
-        fr[r["finish_reason"]] = fr.get(r["finish_reason"], 0) + 1
+    diag = generation_diagnostics(raw_rows, parsed)
     summary = {"split": split, "n_records": len(records), "partial_run": partial, "primary_view": "strict",
                "headline": {k: s[k] for k in ("valid_json_rate", "schema_valid_rate", "field_f1_micro", "exact_match",
                                               "intent_macro_f1", "sentiment_macro_f1")},
-               "finish_reasons": fr, "n_failed_records": len(failed), "metrics": metrics}
+               "generation_diagnostics": diag, "n_failed_records": len(failed), "metrics": metrics}
     (out_dir / "metrics.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False), encoding="utf-8")
     (out_dir / "per_field_metrics.json").write_text(json.dumps(
         {v: {"per_field": metrics[v]["per_field"], "null_vs_nonnull": metrics[v]["null_vs_nonnull"],
@@ -197,7 +239,8 @@ def main(argv: list[str] | None = None, generate_fn: GenerateFn | None = None) -
             log.parent.mkdir(parents=True, exist_ok=True)
             with open(log, "a", encoding="utf-8", newline="\n") as f:
                 f.write(json.dumps({k: rc[k] for k in ("utc", "git_commit", "prompt_sha256")} | {"run_name": cfg.get("run_name")}) + "\n")
-        s = evaluate_split(split, records, langs, fn, out_dir, rescore=a.rescore, partial=bool(a.limit), run_config=rc)
+        s = evaluate_split(split, records, langs, fn, out_dir, rescore=a.rescore, partial=bool(a.limit), run_config=rc,
+                           fingerprint=build_fingerprint(cfg, split, layout.root))
         print(json.dumps({"split": split, "n": s["n_records"], "partial": s["partial_run"], **s["headline"]}))
     return 0
 

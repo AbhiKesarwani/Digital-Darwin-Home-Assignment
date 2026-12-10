@@ -175,3 +175,6 @@ Commands/results: `prepare_manual_audit.py summarize --profile final --sheet dat
 
 ### Phase 04 — evaluation infrastructure (2026-12-10)
 Implemented locally (no GPU, no weights downloaded, no baseline run): `src/prompts.py`, `src/parsing.py`, `src/model_loader.py`, `src/generation.py`, `evaluation/metrics.py`, `scripts/evaluate.py`, `configs/baseline.yaml`; tests for each (tiny random CPU Qwen3 + char-level tokenizer in `tests/tiny_model.py`, fake generators). `pytest tests -q` 124 passed; ruff F,E9 clean; `evaluate.py --check-only` confirms all 18 dataset hashes. Metric definitions: EVALUATION_SPEC §10 (strict primary). Real model loading and fp16 batching are UNTESTED until Colab; 04.14/04.15 remain DEFERRED/PENDING; no baseline numbers exist. Phase 01B/01C untouched. Awaiting GPU baseline execution; Phase 05 not started.
+
+### Phase 04 closure (2026-12-10)
+User approved the local implementation and methodology. Hardening added: resume/rescore fingerprint guard, generation truncation/EOS diagnostics, explicit malformed-prediction tests; `pytest tests -q` 133 passed, ruff clean. Plan graph corrected so Phase 05 development is not blocked by 04.14. Still PENDING/DEFERRED: 01.10–01.15, 04.14, 04.15. No training started, frozen dataset untouched, no results fabricated. Waiting for the Phase 05 implementation prompt.

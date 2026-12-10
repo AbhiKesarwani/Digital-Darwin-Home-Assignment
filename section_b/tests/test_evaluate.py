@@ -113,3 +113,58 @@ def test_gold_not_used_by_generator_input():
     except KeyError:
         pass  # fake returned nothing; we only inspect what the generator received
     assert seen and all(set(vars(i)) == {"id", "text"} for i in seen)
+
+
+def test_malformed_penalized_and_kept_in_denominator(tmp_path):
+    good = {"r1": json.dumps(G1), "r2": json.dumps(G2)}
+    bad = {"r1": json.dumps(G1), "r2": "not json"}
+    a = ev.evaluate_split("validation", RECS, [None, None], fake(good), tmp_path / "a")
+    b = ev.evaluate_split("validation", RECS, [None, None], fake(bad), tmp_path / "b")
+    assert b["n_records"] == 2 and b["metrics"]["strict"]["n_records"] == 2
+    assert b["headline"]["field_f1_micro"] < a["headline"]["field_f1_micro"] == 1
+    assert b["metrics"]["strict"]["per_field"]["intent"]["fn"] == 1  # gold intent non-null, unparsable => FN
+
+
+def _fp(**kw):
+    cfg = {"model": {"name": "m", "revision": "r1", "adapter_dir": None, "dtype": "float16", "device": "auto"},
+           "generation": {"batch_size": 8, "max_new_tokens": 128, "do_sample": False, "enable_thinking": False}}
+    for k, v in kw.items():
+        sect = "generation" if k in cfg["generation"] else "model"
+        cfg[sect][k] = v
+    return ev.build_fingerprint(cfg, "validation", REAL_ROOT)
+
+
+@pytest.mark.parametrize("change", [{"revision": "r2"}, {"adapter_dir": "ckpt"}, {"max_new_tokens": 64}, {"batch_size": 1}, {"dtype": "float32"}])
+def test_resume_refuses_mixed_settings(tmp_path, change):
+    resp = {"r1": json.dumps(G1), "r2": json.dumps(G2)}
+    ev.evaluate_split("validation", RECS[:1], [None], fake(resp), tmp_path, fingerprint=_fp())
+    with pytest.raises(SystemExit):
+        ev.evaluate_split("validation", RECS, [None, None], fake(resp), tmp_path, fingerprint=_fp(**change))
+    with pytest.raises(SystemExit):
+        ev.evaluate_split("validation", RECS, [None, None], None, tmp_path, rescore=True, fingerprint=_fp(**change))
+    ev.evaluate_split("validation", RECS, [None, None], fake(resp), tmp_path, fingerprint=_fp())  # same settings resume fine
+
+
+def test_resume_refuses_dataset_or_prompt_change(tmp_path, monkeypatch):
+    resp = {"r1": json.dumps(G1), "r2": json.dumps(G2)}
+    ev.evaluate_split("validation", RECS[:1], [None], fake(resp), tmp_path, fingerprint=_fp())
+    fp = _fp()
+    for key in ("split_sha256", "prompt_sha256", "prompt_version"):
+        with pytest.raises(SystemExit):
+            ev.evaluate_split("validation", RECS, [None, None], fake(resp), tmp_path, fingerprint={**fp, key: "other"})
+
+
+def test_raw_without_fingerprint_refused(tmp_path):
+    (tmp_path / "raw_predictions.jsonl").write_text(json.dumps({"id": "r1", "raw_response": "{}", "n_prompt_tokens": 1, "n_new_tokens": 1, "finish_reason": "eos"}) + "\n")
+    with pytest.raises(SystemExit):
+        ev.evaluate_split("validation", RECS, [None, None], fake({}), tmp_path, fingerprint=_fp())
+
+
+def test_generation_diagnostics(tmp_path):
+    def fn(items, sink):
+        res = [GenerationResult("r1", json.dumps(G1), 5, 30, "eos"), GenerationResult("r2", '{"intent": "oth', 5, 128, "max_new_tokens")]
+        sink(res)
+        return res
+    d = ev.evaluate_split("validation", RECS, [None, None], fn, tmp_path)["generation_diagnostics"]
+    assert d["finish_reasons"] == {"eos": 1, "max_new_tokens": 1} and d["truncation_rate"] == 0.5 and d["eos_completion_rate"] == 0.5
+    assert d["truncated_but_schema_valid"] == 0 and d["new_tokens"]["max"] == 128
