@@ -120,8 +120,9 @@ Sentiment confusions: {"negative -> neutral": 4, "neutral -> negative": 2, "posi
 | positive | 3 | 26 | 11.5% |
 
 Subtype, code-mix level and length-bucket breakdowns are in `error_analysis.json` (cells are 1-12 records, too small for
-conclusions). With only 240 test records and 20 errors, differences of a few records between groups
-(e.g. Hinglish 11.5% vs English 6.2%) are within sampling noise.
+conclusions). With only 240 test records and 20 errors, the evidence about group differences is weak.
+Hinglish was wrong more often than English (11.5% vs 6.2% of records), and the base model shows the same ordering,
+but a two-sided Fisher exact test on 11/96 vs 9/144 gives p = 0.16, so a real language gap is plausible but **not established** by this test set.
 
 ### Recurring failure modes
 

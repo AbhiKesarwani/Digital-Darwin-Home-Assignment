@@ -101,6 +101,32 @@ These five were picked from the 20 incorrect test records to cover different fai
 * **Small test set** (240; ±~3.5 points at 91.7% exact match); one seed, one run; validation scores are optimistic because validation loss selected the checkpoint.
 * **Annotation ambiguity:** in 10 of the 20 errors I rate the gold label as moderately or highly ambiguous (e.g. two sentiments that a pre-freeze human audit flipped; labels were not changed after the fact).
 
+## Prediction CLI (`predict.py`, Phase 08)
+```bash
+python predict.py --model-dir <folder | Hugging Face repo id> --input test.jsonl --output preds.jsonl
+```
+* **Input:** JSONL, one object per line with string `id` and `input`. A gold `output` may be present or absent; it is never read.
+* **Output:** one line per input record, same order and ids: `{"id": "...", "output": {intent, sentiment, order_id, product_name, city, amount_inr}}`
+  (missing information is `null`, `amount_inr` is a JSON number).
+* **`--model-dir`** accepts (a) a local LoRA adapter folder (contains `adapter_config.json`; a parent folder holding `best_adapter/` also works) — the pinned base
+  `Qwen/Qwen3-1.7B@70d244cc86cc…` is downloaded from the Hub (no token needed) and the adapter applied; (b) a local merged/full model folder (`config.json`);
+  (c) a Hugging Face repo id `owner/name` holding either an adapter or a merged model (public repos need no key).
+* **Protocol** (identical to the evaluation): prompt `extract-v1`, greedy decoding, Qwen3 thinking off, ≤128 new tokens, only new tokens decoded, native layers (no Hub kernels).
+  `--device auto|cuda|cpu` (CUDA → float16, CPU → float32; a GPU is not required but CPU is slow), `--batch-size` (default 8), `--skip-invalid`, `--diagnostics FILE`, `--fail-on-fallback`.
+* **Malformed model output** (documented policy): a schema-valid answer is used as is; JSON wrapped in fences/prose is extracted and used (`model_recovered`);
+  anything else gets a **fallback object** (`other` / `neutral` / all entities `null` — nothing is invented). Fallback records are not model predictions: they are counted
+  and listed on stderr and, with `--diagnostics`, written with their raw model text. The strict evaluation metrics above never use this recovery.
+* **Failures:** invalid input (malformed JSON, missing `id`/`input`, duplicate ids) exits 3 with line numbers and writes nothing; model loading/generation failure exits 4;
+  the output file is written atomically, so a failed run never leaves a partial file (an existing output is kept).
+* Example: `python predict.py --model-dir artifacts/kaggle/best_adapter_20261211T074615Z/best_adapter --input examples/fresh_complaints.jsonl --output out.jsonl --device cpu`
+  (the adapter weights are not in Git; they are in the Kaggle archive / will be on Hugging Face in Phase 11).
+  Verified on CPU (float32, ≈4.5 min incl. model loading for 5 records): `examples/fresh_complaints.jsonl` → `artifacts/phase08/smoke_predictions.jsonl`. Loading from a Hub repo is implemented and unit-tested but untested against a real repo until Phase 11.
+
+## Attention from scratch (`scratch.py`, Phase 09) and written answers (`answers.md`, Phase 10)
+`scratch.py` implements `sdpa(q, k, v, causal=False, key_padding_mask=None)` in plain PyTorch (23 physical lines; masks, stable softmax, zero rows for fully masked queries, autograd).
+Tests (reference = PyTorch SDPA, test-only): `python -m pytest tests/test_scratch.py -q`. `answers.md` answers the four questions with derivations; every number is re-derived by
+`python scripts/verify_answers.py` (tests: `tests/test_answers.py`).
+
 ## Dataset tooling (Phase 02; dataset generated in Phase 03)
 Design: [`docs/DATASET_SPEC.md`](docs/DATASET_SPEC.md), labels: [`docs/ANNOTATION_GUIDELINES.md`](docs/ANNOTATION_GUIDELINES.md).
 ```bash

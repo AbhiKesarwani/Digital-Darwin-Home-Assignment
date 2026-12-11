@@ -482,3 +482,18 @@ def test_progress_eta_and_projection_logged(tmp_path):
 
 def test_hms():
     assert T._hms(3725) == "1:02:05" and T._hms(-5) == "0:00:00"
+
+
+def test_epochs_completed_counts_full_epochs_not_zero_based_index():
+    from src.training import epochs_completed
+    assert epochs_completed(2, 100, 100) == 3   # finished the last of 3 epochs (the Kaggle run reported 2 before the fix)
+    assert epochs_completed(1, 50, 100) == 1    # stopped half-way through the second epoch
+    assert epochs_completed(2, 0, 100) == 2     # just advanced into epoch index 2
+    assert epochs_completed(0, 100, 100) == 1
+
+
+def test_real_tiny_run_reports_full_epoch_count(tmp_path):
+    c = make_cfg()
+    _, _, s = run(c, tmp_path)
+    assert s["finished"] and s["epochs_completed"] == c["training"]["epochs"]
+    assert s["last_epoch_index_zero_based"] == c["training"]["epochs"] - 1

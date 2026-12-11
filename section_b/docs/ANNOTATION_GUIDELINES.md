@@ -80,7 +80,11 @@ Rules:
 ## 5. city
 - **C-1** The customer's/delivery city, copied as written (`Bengaluru` and `Bangalore` are both valid as written).
 - **C-2** Not the city: warehouse/origin ("shipped from Delhi"), transit hubs, a relative's city, travel mentions.
-  If only such a city is mentioned → null (generation never produces this ambiguous case).
+  If only such a city is mentioned → null. **Correction (Phase 07 follow-up):** this case *does* occur in the frozen data — the
+  generator's `only_other_city` edge tag marks 32 records (26 train, 4 validation, 2 test), all labelled `city: null`. It is a
+  genuinely ambiguous construction (a city named only as where the customer travelled / a relative lives can also be where the
+  parcel was delivered; see test-00175, where the model extracted the city). The labels were kept as frozen; the dataset and its
+  SHA-256 manifest were not changed.
 - **C-3** Localities, states, pin codes, landmarks are not cities ("Koramangala", "Maharashtra" → null).
 
 ## 6. amount_inr
@@ -113,8 +117,9 @@ Any entity not written in the message → `null`. Ambiguous spans that fail a ru
 | mixed_tone / sarcasm | 8% / 6% of negatives | S-1 / S-2 |
 | number_noise (dates, quantities) | 35% | A-4 |
 | hard-boundary subtypes | ~10–30% within affected intents | I-2, I-3, I-5 |
-Constructions we judged too ambiguous to label reliably (only a non-delivery city; two equal problems; several equal
-products) are **not generated**.
+Constructions we judged too ambiguous to label reliably (two equal problems; several equal products) are **not generated**.
+The third such construction (only a non-delivery city) was *not* fully excluded: 32 frozen records (26/4/2) contain it, labelled
+`city: null` per C-2 (see section 5).
 
 ## 9. Language
 - **L-1** Hinglish = Hindi in Roman script mixed with English (light/medium/heavy). Devanagari is not used in our data.

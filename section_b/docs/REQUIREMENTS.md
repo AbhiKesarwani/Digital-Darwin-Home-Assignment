@@ -26,19 +26,19 @@ Status values: NOT STARTED / IN PROGRESS / DONE / VERIFIED. All are NOT STARTED 
 | R16 | fp16 on T4, not bf16 | ASG §B | M | training config | `fp16=True`, `bf16=False`; logged | Config + log | VERIFIED (fp16 autocast + GradScaler; `amp_fp16: true` in training_summary.json; bf16 rejected by config validation) |
 | R17 | Loss curve saved | ASG §B | M | `artifacts/.../loss_curve.png` + raw log | Plot from actual trainer_state log | File inspection | VERIFIED (real curve from the 300-step history: `artifacts/analysis/phase07/loss_curve.png`; PNG valid, history = train log) |
 | R18 | Fine-tuned model or LoRA adapter on Hugging Face; link sent | ASG §B/Submission | M | HF repo | Repo public/accessible; loadable | Load via predict.py from HF id | NOT STARTED |
-| R19 | CLI `python predict.py --model-dir X --input I --output O` | ASG §B | M | `predict.py` | Exact flags; exit 0 on success | CLI integration test | NOT STARTED |
-| R20 | `--model-dir` accepts local folder or HF repo (incl. adapter) | ASG §B | M | `predict.py` | Both work | Tested both (local + HF) | NOT STARTED |
-| R21 | One output line per input row, same order, `{"id","output"}`; ids preserved | ASG §B | M | `predict.py` | N out lines for N in lines, order identical | Test | NOT STARTED |
-| R22 | Input `output` may be missing; never used as feature | ASG §B / PRM | M | `predict.py` | Works with/without gt; code path never reads gt | Test + code review | NOT STARTED |
-| R23 | Inference has no external LLM API dependency | PRM (implied by ASG) | M\* | predict.py | No network LLM calls (HF download only) | Code review | NOT STARTED |
-| R24 | `scratch.py` has `sdpa(q, k, v, causal=False, key_padding_mask=None)` exact name/signature | ASG §B | M | `scratch.py` | Importable; signature matches | Test (`inspect.signature`) | NOT STARTED |
-| R25 | Plain PyTorch, ≤50 lines; no `F.scaled_dot_product_attention` in implementation | ASG §B / PRM | M | `scratch.py` | Line count ≤50; no delegation | Line count + grep | NOT STARTED |
-| R26 | Shapes (B,H,Sq,D)/(B,H,Sk,D); mask (B,Sk) bool True=ignore; causal: query i sees keys 0..i; returns (B,H,Sq,D) | ASG §B | M | `scratch.py` | Matches torch reference within tolerance | `tests/test_scratch.py` | NOT STARTED |
-| R27 | Own tests for sdpa | ASG §B | M | `tests/test_scratch.py` | Pass; cover causal, padding, grads, stability | pytest | NOT STARTED |
-| R28 | Q1: LoRA params per layer and total (`answers.md`, with working) | ASG Q | M | `answers.md` | Correct arithmetic shown | Independent script check | NOT STARTED |
-| R29 | Q2: alpha/r and alpha/√r | ASG Q | M | `answers.md` | Both factors derived with working (to be computed and independently checked in Phase 10) | Check | NOT STARTED |
-| R30 | Q3: why divide by √d_k; std of q·k at head size 128 | ASG Q | M | `answers.md` | Variance argument; std = √128 ≈ 11.31 before scaling | Check | NOT STARTED |
-| R31 | Q4: why B=0 init; what `merge_and_unload()` does | ASG Q | M | `answers.md` | Correct explanation | Review | NOT STARTED |
+| R19 | CLI `python predict.py --model-dir X --input I --output O` | ASG §B | M | `predict.py` | Exact flags; exit 0 on success | CLI integration test | VERIFIED (33 tests + real CPU smoke test with the trained adapter on 5 fresh complaints, `artifacts/phase08/`) |
+| R20 | `--model-dir` accepts local folder or HF repo (incl. adapter) | ASG §B | M | `predict.py` | Both work | Tested both (local + HF) | IMPLEMENTED (local adapter/merged tested end-to-end on a tiny model; Hub path with a fake listing; real Hub repo only in Phase 11) |
+| R21 | One output line per input row, same order, `{"id","output"}`; ids preserved | ASG §B | M | `predict.py` | N out lines for N in lines, order identical | Test | VERIFIED (tests: order/id preservation over multiple batches) |
+| R22 | Input `output` may be missing; never used as feature | ASG §B / PRM | M | `predict.py` | Works with/without gt; code path never reads gt | Test + code review | VERIFIED (tests: gold canary never reaches the generator; works with/without `output`) |
+| R23 | Inference has no external LLM API dependency | PRM (implied by ASG) | M\* | predict.py | No network LLM calls (HF download only) | Code review | VERIFIED locally (no network LLM calls; only Hub downloads of the base model/adapter) |
+| R24 | `scratch.py` has `sdpa(q, k, v, causal=False, key_padding_mask=None)` exact name/signature | ASG §B | M | `scratch.py` | Importable; signature matches | Test (`inspect.signature`) | VERIFIED (`scratch.py`, signature test) |
+| R25 | Plain PyTorch, ≤50 lines; no `F.scaled_dot_product_attention` in implementation | ASG §B / PRM | M | `scratch.py` | Line count ≤50; no delegation | Line count + grep | VERIFIED (23 physical lines; source contains no torch attention helper; test) |
+| R26 | Shapes (B,H,Sq,D)/(B,H,Sk,D); mask (B,Sk) bool True=ignore; causal: query i sees keys 0..i; returns (B,H,Sq,D) | ASG §B | M | `scratch.py` | Matches torch reference within tolerance | `tests/test_scratch.py` | VERIFIED (`tests/test_scratch.py`: shapes, mask semantics, causal, vs torch reference) |
+| R27 | Own tests for sdpa | ASG §B | M | `tests/test_scratch.py` | Pass; cover causal, padding, grads, stability | pytest | VERIFIED (`tests/test_scratch.py`, 17 tests) |
+| R28 | Q1: LoRA params per layer and total (`answers.md`, with working) | ASG Q | M | `answers.md` | Correct arithmetic shown | Independent script check | VERIFIED (`answers.md` Q1, 17,432,576; scripts/verify_answers.py) |
+| R29 | Q2: alpha/r and alpha/√r | ASG Q | M | `answers.md` | Both factors derived with working (to be computed and independently checked in Phase 10) | Check | VERIFIED (`answers.md` Q2: 2 and 8) |
+| R30 | Q3: why divide by √d_k; std of q·k at head size 128 | ASG Q | M | `answers.md` | Variance argument; std = √128 ≈ 11.31 before scaling | Check | VERIFIED (`answers.md` Q3: var 128, std 11.3137) |
+| R31 | Q4: why B=0 init; what `merge_and_unload()` does | ASG Q | M | `answers.md` | Correct explanation | Review | VERIFIED (`answers.md` Q4) |
 | R32 | README table: base vs fine-tuned — share valid JSON, field F1, exact match | ASG §B | M | README | Real numbers from saved artifacts | Cross-check vs artifacts | IMPLEMENTED (README "Results (Phase 07)" generated from `artifacts/analysis/phase07/*.json`, recomputed from raw predictions; final README re-check in Phase 11/12) |
 | R33 | README explains how both models were tested + commands | ASG §B | M | README | Reproducible commands | Run them | NOT STARTED |
 | R34 | 5 genuine wrong-prediction examples with explanations | ASG §B | M | README, `artifacts/reports` | Real failures from test preds, unaltered | Trace to raw preds | IMPLEMENTED (5 of the 20 incorrect test records in README; full list in `docs/PHASE07_ERROR_ANALYSIS.md`; ids trace to raw_predictions.jsonl) |
@@ -46,7 +46,7 @@ Status values: NOT STARTED / IN PROGRESS / DONE / VERIFIED. All are NOT STARTED 
 | R36 | `section_b/README.md` with install, run, test | ASG Submission | M | README | Fresh-user instructions work | Clean-env run | NOT STARTED |
 | R37 | `requirements.txt` with exact versions, Python 3.11 | ASG Submission | M | requirements.txt | All `==`; installs on 3.11 | Clean venv install | IN PROGRESS (candidate `requirements.txt`; local 3.11.15 venv verified; Colab verification + torch pin pending) |
 | R38 | `.env.example` with names only | ASG Submission | M | `.env.example` | No values | Inspection | DONE (Phase 00; re-verify in Phase 12) |
-| R39 | `answers.md` in `section_b/` | ASG Submission | M | file | Present | ls | NOT STARTED |
+| R39 | `answers.md` in `section_b/` | ASG Submission | M | file | Present | ls | DONE (`answers.md` present; final packaging check in Phase 12) |
 | R40 | No venv, `.git`, keys, passwords, weights, caches in ZIP | ASG Submission | M | ZIP | Content audit clean | Scripted ZIP listing | NOT STARTED |
 | R41 | ZIP `YourName_code.zip` with `section_a/` and `section_b/` (overall); data may be excluded if >25 MB, stated in email | ASG Submission | M | ZIP | Size checked | Final audit | NOT STARTED |
 | R42 | GitHub link, same code + all data, openable; weights NOT on GitHub | ASG Submission | M | repo | Accessible logged-out | Browser check | NOT STARTED |

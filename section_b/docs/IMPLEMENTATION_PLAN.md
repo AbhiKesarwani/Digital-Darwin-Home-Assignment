@@ -411,3 +411,38 @@ Inputs: `artifacts/kaggle/{dd_evidence,dd_best_adapter,dd_resume_checkpoints}_20
 | P7.05 | Five README failure examples + base-vs-fine-tuned table + limitations | VERIFIED | README "Results (Phase 07)" generated from the same JSON |
 | P7.06 | Tests + lint | VERIFIED (local) | `tests/test_phase07.py`; full result in PROGRESS.md |
 | P7.07 | User approval of Phase 07 results; Phase 08 | PENDING | not started |
+
+### Phase 08 tracker (2026-12-11) — `predict.py`
+| ID | Task | Status | Evidence |
+|---|---|---|---|
+| P8.01 | CLI `--model-dir/--input/--output` (+ `--device`, `--batch-size`, `--skip-invalid`, `--diagnostics`, `--fail-on-fallback`), help text | VERIFIED (local) | `tests/test_predict.py` (33) |
+| P8.02 | Model sources: local adapter (also parent of `best_adapter/`), local merged, Hub repo id (adapter or merged by file list); pinned base revision | VERIFIED (local; Hub path with fake listing + loader spy; real Hub download of the base model only) | resolver + loader-argument tests |
+| P8.03 | Reuse loader/prompt/generation/parsing/schema; approved protocol; no gold leakage; ids/order; atomic output; input validation | VERIFIED (local) | canary test shows gold text never reaches the generator; ordering with 19 records / 3 batches; failure tests leave no partial file |
+| P8.04 | Malformed-output policy (decision P-80) | VERIFIED (local) | parametrized policy tests; fallback labelled/reported |
+| P8.05 | CPU/CUDA device policy | VERIFIED (local, CPU only hardware: torch is the CPU build) | `choose_device` tests; CUDA path exercised only on Kaggle for the evaluation |
+| P8.06 | Real inference smoke test with the verified best adapter on fresh non-test complaints | VERIFIED (CPU float32, real Qwen3-1.7B@70d244cc + step-200 adapter) | 5 hand-written complaints (`examples/fresh_complaints.jsonl`), 5/5 `model_strict`, all EOS, 4 m 22 s total on CPU; `artifacts/phase08/` (CUDA path not run locally: torch here is the CPU build) |
+| P8.07 | README usage | IMPLEMENTED | README "Prediction CLI" |
+
+### Phase 09 tracker (2026-12-11) — `scratch.py`
+| ID | Task | Status | Evidence |
+|---|---|---|---|
+| P9.01 | `sdpa(q, k, v, causal=False, key_padding_mask=None)` ≤50 lines, plain PyTorch, no torch attention helper | VERIFIED | 23 physical lines; test greps the source for forbidden names |
+| P9.02 | Hand-computed values, causal, padding, combined, fully-masked rows (finite zero, finite grads), multi batch/heads, rectangular, fp32/fp64/fp16/bf16, large logits, gradcheck, reference comparison | VERIFIED | `tests/test_scratch.py` (17); `python -m pytest tests/test_scratch.py -q` |
+| P9.03 | Device preservation | VERIFIED (CPU) / NOT TESTED (CUDA: no CUDA torch locally; the code only uses device-agnostic ops) | |
+
+### Phase 10 tracker (2026-12-11) — `answers.md`
+| ID | Task | Status | Evidence |
+|---|---|---|---|
+| P10.01 | Q1 per-projection / per-layer / total (65,536; 49,152; 49,152; 65,536; 131,072×3; 622,592; 17,432,576) | VERIFIED | closed form = PEFT on a meta-device Qwen3 with the real dimensions = 17,432,576 recorded by the real training run |
+| P10.02 | Q2 scaling 2 and 8 | VERIFIED | PEFT layer `.scaling` with and without `use_rslora` |
+| P10.03 | Q3 variance 128, std √128 = 11.3137, softmax saturation/gradients | VERIFIED | Monte Carlo + autograd Jacobian |
+| P10.04 | Q4 B=0, A≠0 gradients, merge_and_unload semantics | VERIFIED | autograd on a PEFT layer, real `merge_and_unload()` equals W + s·B·A |
+| P10.05 | `scripts/verify_answers.py`, `tests/test_answers.py` | VERIFIED | |
+
+### Phase 07 follow-up tracker (2026-12-11)
+| ID | Task | Status | Evidence |
+|---|---|---|---|
+| F7.01 | Guideline corrected for the 32 `only_other_city` records (data/hashes untouched) | DONE | docs/ANNOTATION_GUIDELINES.md §5, §8 |
+| F7.02 | Epoch count: `epochs_completed` counts full epochs (+ `last_epoch_index_zero_based`); regression tests; original evidence unchanged | DONE | tests/test_training.py |
+| F7.03 | Language-gap wording → "suggestive, not established" (p = 0.16) | DONE | PHASE07_ERROR_ANALYSIS.md |
+| F7.04 | Git/publication audit | DONE | RK-65..RK-68, DECISIONS P-86 |

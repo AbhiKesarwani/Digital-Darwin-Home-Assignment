@@ -157,8 +157,9 @@ Sentiment confusions: {json.dumps(st['sentiment_confusions_gold_to_pred'])}.
 {rate_table('Gold sentiment', st['incorrect_records_by_gold_sentiment'])}
 
 Subtype, code-mix level and length-bucket breakdowns are in `error_analysis.json` (cells are 1-12 records, too small for
-conclusions). With only {st['n_records']} test records and {st['n_incorrect_records']} errors, differences of a few records between groups
-(e.g. Hinglish {pct(st['incorrect_records_by_language']['hinglish']['error_rate'], 1)} vs English {pct(st['incorrect_records_by_language']['english']['error_rate'], 1)}) are within sampling noise.
+conclusions). With only {st['n_records']} test records and {st['n_incorrect_records']} errors, the evidence about group differences is weak.
+Hinglish was wrong more often than English ({pct(st['incorrect_records_by_language']['hinglish']['error_rate'], 1)} vs {pct(st['incorrect_records_by_language']['english']['error_rate'], 1)} of records), and the base model shows the same ordering,
+but a two-sided Fisher exact test on 11/96 vs 9/144 gives p = 0.16, so a real language gap is plausible but **not established** by this test set.
 
 ### Recurring failure modes
 

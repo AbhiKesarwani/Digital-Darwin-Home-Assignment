@@ -86,6 +86,13 @@ def validate_config(cfg: dict) -> list[str]:
     return errs
 
 
+def epochs_completed(epoch_index: int, step_in_epoch: int, steps_in_epoch: int) -> int:
+    """Number of FULLY completed epochs. `epoch_index` is the 0-based epoch being worked on; it is only advanced when a
+    following epoch starts, so after the last optimizer step of the last epoch it still points at that epoch while
+    step_in_epoch == steps_in_epoch (Kaggle run 20261211: 300 steps, 3 x 100, reported epochs_completed=2 before this fix)."""
+    return epoch_index + (1 if step_in_epoch >= steps_in_epoch else 0)
+
+
 def steps_per_epoch(n_examples: int, micro_batch: int, accum: int) -> int:
     return math.ceil(math.ceil(n_examples / micro_batch) / accum)
 
@@ -757,7 +764,8 @@ def train(cfg: dict, model, tok, train_ex: Sequence[TrainExample], val_ex: Seque
     wall = time.perf_counter() - t_start
     if device.startswith("cuda"):
         state.peak_gpu_gib = max(state.peak_gpu_gib or 0.0, round(torch.cuda.max_memory_allocated() / 2**30, 3))
-    summary = {"global_step": state.global_step, "epochs_completed": state.epoch, "finished": state.finished,
+    summary = {"global_step": state.global_step, "epochs_completed": epochs_completed(state.epoch, state.step_in_epoch, spe),
+               "last_epoch_index_zero_based": state.epoch, "finished": state.finished,
                "early_stopped": state.early_stopped, "best_val_loss": state.best_val_loss, "best_step": state.best_step,
                "skipped_steps": state.skipped_steps, "nonfinite_losses": state.nonfinite_losses,
                "train_seconds_total": round(state.train_seconds, 2), "wall_seconds_this_session": round(wall, 2),
