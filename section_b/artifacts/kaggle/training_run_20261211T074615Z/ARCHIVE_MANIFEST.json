@@ -1,0 +1,66 @@
+{
+ "kind": "adapter",
+ "created_utc": "2026-12-11T07:46:35Z",
+ "files": {
+  "best_adapter/COMPLETE": {
+   "size": 64,
+   "sha256": "ec7a14a79d774d7813672f4f69f3daaaadcccc40ceffc93c0a11493106248f2f"
+  },
+  "best_adapter/MANIFEST.json": {
+   "size": 1055,
+   "sha256": "87985c8a6259b5da48b6aa16d3318a3e7c985957856194b44db7a47c51139488"
+  },
+  "best_adapter/README.md": {
+   "size": 5184,
+   "sha256": "9ee5f0e9779933c91cfa8b8d7602b5b6d2a171b81bf9933921f2ba52e0ff78d0"
+  },
+  "best_adapter/adapter_config.json": {
+   "size": 1233,
+   "sha256": "6862e56202ccc0f8d8f08c62303e0e22c310159fda2fa3cf32ff31bc46c1a694"
+  },
+  "best_adapter/adapter_metadata.json": {
+   "size": 1725,
+   "sha256": "13f89fab047e5c01e5f81965b043eed77223804377bb409cf9da59aa2d697b16"
+  },
+  "best_adapter/adapter_model.safetensors": {
+   "size": 69782384,
+   "sha256": "8a932f6124acd0c28b1709fb704d74c0cf301c03235cc5cf5b3a1b40a26d8c74"
+  },
+  "best_adapter/chat_template.jinja": {
+   "size": 4168,
+   "sha256": "a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8"
+  },
+  "best_adapter/reload_reference.pt": {
+   "size": 66245997,
+   "sha256": "2d5f3a9b97b49d9f9853005b51ab8644f804f74b3380da4f850aacc084b70ef4"
+  },
+  "best_adapter/tokenizer.json": {
+   "size": 11422650,
+   "sha256": "be75606093db2094d7cd20f3c2f385c212750648bd6ea4fb2bf507a6a4c55506"
+  },
+  "best_adapter/tokenizer_config.json": {
+   "size": 694,
+   "sha256": "04b1682c59acbd057f4c9072297faa73d56fc9de053094c659cdb4c464f58f86"
+  },
+  "run/training_summary.json": {
+   "size": 1123,
+   "sha256": "9ed30eda90e4c112a6f1176bcfaee6a07904164c98a0f5374fecf78f03525f3a"
+  },
+  "run/loss_curve.png": {
+   "size": 68131,
+   "sha256": "2c9f3bc53dff804c2bcc822338e72bf10567a9b69369a9860b76f334f4c8c48d"
+  },
+  "run/loss_history.json": {
+   "size": 99015,
+   "sha256": "e2358507aa3246ed08636e27172196c8f457b4b2f0cebbb3d72a2028d22b0098"
+  },
+  "run/run_metadata.json": {
+   "size": 7181,
+   "sha256": "ffced5fc23176b2349fc9d25333db1eb08cfa762926ad4d03478fdce4b199a14"
+  },
+  "run/trainable_parameters.json": {
+   "size": 1177,
+   "sha256": "e49fd84af60bb1ca53f4be2d1b2600ee2b3757ffb43b2c043697ae2e054e4fa1"
+  }
+ }
+}

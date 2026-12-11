@@ -1,0 +1,36 @@
+{
+ "files": {
+  "README.md": {
+   "size": 5184,
+   "sha256": "9ee5f0e9779933c91cfa8b8d7602b5b6d2a171b81bf9933921f2ba52e0ff78d0"
+  },
+  "adapter_config.json": {
+   "size": 1233,
+   "sha256": "6862e56202ccc0f8d8f08c62303e0e22c310159fda2fa3cf32ff31bc46c1a694"
+  },
+  "adapter_metadata.json": {
+   "size": 1725,
+   "sha256": "13f89fab047e5c01e5f81965b043eed77223804377bb409cf9da59aa2d697b16"
+  },
+  "adapter_model.safetensors": {
+   "size": 69782384,
+   "sha256": "8a932f6124acd0c28b1709fb704d74c0cf301c03235cc5cf5b3a1b40a26d8c74"
+  },
+  "chat_template.jinja": {
+   "size": 4168,
+   "sha256": "a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8"
+  },
+  "reload_reference.pt": {
+   "size": 66245997,
+   "sha256": "2d5f3a9b97b49d9f9853005b51ab8644f804f74b3380da4f850aacc084b70ef4"
+  },
+  "tokenizer.json": {
+   "size": 11422650,
+   "sha256": "be75606093db2094d7cd20f3c2f385c212750648bd6ea4fb2bf507a6a4c55506"
+  },
+  "tokenizer_config.json": {
+   "size": 694,
+   "sha256": "04b1682c59acbd057f4c9072297faa73d56fc9de053094c659cdb4c464f58f86"
+  }
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "model_name": "Qwen/Qwen3-1.7B",
+ "model_revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+ "adapter_dir": null,
+ "dtype": "float16",
+ "device": "auto",
+ "prompt_version": "extract-v1",
+ "prompt_sha256": "8d07c60df21b3cf8a0bfc6048648114d9c8772a27b25ca30f627c07ca3aa3763",
+ "split": "test",
+ "split_sha256": "852175ecf13c9469fb3d2da4061def7ff375334446b5524712669f97a4489a19",
+ "generation": {
+  "batch_size": 8,
+  "max_new_tokens": 128,
+  "do_sample": false,
+  "enable_thinking": false
+ }
+}

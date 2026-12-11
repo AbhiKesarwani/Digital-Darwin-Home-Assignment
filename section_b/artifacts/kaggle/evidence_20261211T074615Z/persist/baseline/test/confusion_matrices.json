@@ -1,0 +1,749 @@
+{
+ "strict": {
+  "intent": {
+   "labels": [
+    "late_delivery",
+    "missing_item",
+    "damaged_item",
+    "wrong_item",
+    "refund_status",
+    "payment_issue",
+    "cancel_order",
+    "other"
+   ],
+   "matrix": {
+    "late_delivery": {
+     "late_delivery": 27,
+     "missing_item": 0,
+     "damaged_item": 0,
+     "wrong_item": 0,
+     "refund_status": 0,
+     "payment_issue": 0,
+     "cancel_order": 0,
+     "other": 3,
+     "<invalid_or_missing>": 0
+    },
+    "missing_item": {
+     "late_delivery": 4,
+     "missing_item": 21,
+     "damaged_item": 0,
+     "wrong_item": 4,
+     "refund_status": 0,
+     "payment_issue": 0,
+     "cancel_order": 1,
+     "other": 0,
+     "<invalid_or_missing>": 0
+    },
+    "damaged_item": {
+     "late_delivery": 2,
+     "missing_item": 1,
+     "damaged_item": 19,
+     "wrong_item": 6,
+     "refund_status": 2,
+     "payment_issue": 0,
+     "cancel_order": 0,
+     "other": 0,
+     "<invalid_or_missing>": 0
+    },
+    "wrong_item": {
+     "late_delivery": 0,
+     "missing_item": 0,
+     "damaged_item": 0,
+     "wrong_item": 30,
+     "refund_status": 0,
+     "payment_issue": 0,
+     "cancel_order": 0,
+     "other": 0,
+     "<invalid_or_missing>": 0
+    },
+    "refund_status": {
+     "late_delivery": 1,
+     "missing_item": 0,
+     "damaged_item": 0,
+     "wrong_item": 0,
+     "refund_status": 29,
+     "payment_issue": 0,
+     "cancel_order": 0,
+     "other": 0,
+     "<invalid_or_missing>": 0
+    },
+    "payment_issue": {
+     "late_delivery": 0,
+     "missing_item": 0,
+     "damaged_item": 0,
+     "wrong_item": 0,
+     "refund_status": 2,
+     "payment_issue": 26,
+     "cancel_order": 0,
+     "other": 2,
+     "<invalid_or_missing>": 0
+    },
+    "cancel_order": {
+     "late_delivery": 0,
+     "missing_item": 0,
+     "damaged_item": 0,
+     "wrong_item": 0,
+     "refund_status": 0,
+     "payment_issue": 0,
+     "cancel_order": 30,
+     "other": 0,
+     "<invalid_or_missing>": 0
+    },
+    "other": {
+     "late_delivery": 5,
+     "missing_item": 1,
+     "damaged_item": 0,
+     "wrong_item": 0,
+     "refund_status": 1,
+     "payment_issue": 0,
+     "cancel_order": 0,
+     "other": 23,
+     "<invalid_or_missing>": 0
+    }
+   },
+   "per_label": {
+    "late_delivery": {
+     "tp": 27,
+     "fp": 12,
+     "fn": 3,
+     "precision": 0.6923076923076923,
+     "recall": 0.9,
+     "f1": 0.782608695652174,
+     "support": 30,
+     "f1_for_macro": 0.782608695652174
+    },
+    "missing_item": {
+     "tp": 21,
+     "fp": 2,
+     "fn": 9,
+     "precision": 0.9130434782608695,
+     "recall": 0.7,
+     "f1": 0.7924528301886793,
+     "support": 30,
+     "f1_for_macro": 0.7924528301886793
+    },
+    "damaged_item": {
+     "tp": 19,
+     "fp": 0,
+     "fn": 11,
+     "precision": 1.0,
+     "recall": 0.6333333333333333,
+     "f1": 0.7755102040816326,
+     "support": 30,
+     "f1_for_macro": 0.7755102040816326
+    },
+    "wrong_item": {
+     "tp": 30,
+     "fp": 10,
+     "fn": 0,
+     "precision": 0.75,
+     "recall": 1.0,
+     "f1": 0.8571428571428571,
+     "support": 30,
+     "f1_for_macro": 0.8571428571428571
+    },
+    "refund_status": {
+     "tp": 29,
+     "fp": 5,
+     "fn": 1,
+     "precision": 0.8529411764705882,
+     "recall": 0.9666666666666667,
+     "f1": 0.90625,
+     "support": 30,
+     "f1_for_macro": 0.90625
+    },
+    "payment_issue": {
+     "tp": 26,
+     "fp": 0,
+     "fn": 4,
+     "precision": 1.0,
+     "recall": 0.8666666666666667,
+     "f1": 0.9285714285714286,
+     "support": 30,
+     "f1_for_macro": 0.9285714285714286
+    },
+    "cancel_order": {
+     "tp": 30,
+     "fp": 1,
+     "fn": 0,
+     "precision": 0.967741935483871,
+     "recall": 1.0,
+     "f1": 0.9836065573770492,
+     "support": 30,
+     "f1_for_macro": 0.9836065573770492
+    },
+    "other": {
+     "tp": 23,
+     "fp": 5,
+     "fn": 7,
+     "precision": 0.8214285714285714,
+     "recall": 0.7666666666666667,
+     "f1": 0.7931034482758621,
+     "support": 30,
+     "f1_for_macro": 0.7931034482758621
+    }
+   },
+   "accuracy": 0.8541666666666666,
+   "macro_f1": 0.8524057526612104
+  },
+  "sentiment": {
+   "labels": [
+    "positive",
+    "neutral",
+    "negative"
+   ],
+   "matrix": {
+    "positive": {
+     "positive": 8,
+     "neutral": 10,
+     "negative": 8,
+     "<invalid_or_missing>": 0
+    },
+    "neutral": {
+     "positive": 0,
+     "neutral": 13,
+     "negative": 56,
+     "<invalid_or_missing>": 0
+    },
+    "negative": {
+     "positive": 0,
+     "neutral": 0,
+     "negative": 145,
+     "<invalid_or_missing>": 0
+    }
+   },
+   "per_label": {
+    "positive": {
+     "tp": 8,
+     "fp": 0,
+     "fn": 18,
+     "precision": 1.0,
+     "recall": 0.3076923076923077,
+     "f1": 0.47058823529411764,
+     "support": 26,
+     "f1_for_macro": 0.47058823529411764
+    },
+    "neutral": {
+     "tp": 13,
+     "fp": 10,
+     "fn": 56,
+     "precision": 0.5652173913043478,
+     "recall": 0.18840579710144928,
+     "f1": 0.2826086956521739,
+     "support": 69,
+     "f1_for_macro": 0.2826086956521739
+    },
+    "negative": {
+     "tp": 145,
+     "fp": 64,
+     "fn": 0,
+     "precision": 0.69377990430622,
+     "recall": 1.0,
+     "f1": 0.8192090395480226,
+     "support": 145,
+     "f1_for_macro": 0.8192090395480226
+    }
+   },
+   "accuracy": 0.6916666666666667,
+   "macro_f1": 0.5241353234981047
+  }
+ },
+ "normalized": {
+  "intent": {
+   "labels": [
+    "late_delivery",
+    "missing_item",
+    "damaged_item",
+    "wrong_item",
+    "refund_status",
+    "payment_issue",
+    "cancel_order",
+    "other"
+   ],
+   "matrix": {
+    "late_delivery": {
+     "late_delivery": 27,
+     "missing_item": 0,
+     "damaged_item": 0,
+     "wrong_item": 0,
+     "refund_status": 0,
+     "payment_issue": 0,
+     "cancel_order": 0,
+     "other": 3,
+     "<invalid_or_missing>": 0
+    },
+    "missing_item": {
+     "late_delivery": 4,
+     "missing_item": 21,
+     "damaged_item": 0,
+     "wrong_item": 4,
+     "refund_status": 0,
+     "payment_issue": 0,
+     "cancel_order": 1,
+     "other": 0,
+     "<invalid_or_missing>": 0
+    },
+    "damaged_item": {
+     "late_delivery": 2,
+     "missing_item": 1,
+     "damaged_item": 19,
+     "wrong_item": 6,
+     "refund_status": 2,
+     "payment_issue": 0,
+     "cancel_order": 0,
+     "other": 0,
+     "<invalid_or_missing>": 0
+    },
+    "wrong_item": {
+     "late_delivery": 0,
+     "missing_item": 0,
+     "damaged_item": 0,
+     "wrong_item": 30,
+     "refund_status": 0,
+     "payment_issue": 0,
+     "cancel_order": 0,
+     "other": 0,
+     "<invalid_or_missing>": 0
+    },
+    "refund_status": {
+     "late_delivery": 1,
+     "missing_item": 0,
+     "damaged_item": 0,
+     "wrong_item": 0,
+     "refund_status": 29,
+     "payment_issue": 0,
+     "cancel_order": 0,
+     "other": 0,
+     "<invalid_or_missing>": 0
+    },
+    "payment_issue": {
+     "late_delivery": 0,
+     "missing_item": 0,
+     "damaged_item": 0,
+     "wrong_item": 0,
+     "refund_status": 2,
+     "payment_issue": 26,
+     "cancel_order": 0,
+     "other": 2,
+     "<invalid_or_missing>": 0
+    },
+    "cancel_order": {
+     "late_delivery": 0,
+     "missing_item": 0,
+     "damaged_item": 0,
+     "wrong_item": 0,
+     "refund_status": 0,
+     "payment_issue": 0,
+     "cancel_order": 30,
+     "other": 0,
+     "<invalid_or_missing>": 0
+    },
+    "other": {
+     "late_delivery": 5,
+     "missing_item": 1,
+     "damaged_item": 0,
+     "wrong_item": 0,
+     "refund_status": 1,
+     "payment_issue": 0,
+     "cancel_order": 0,
+     "other": 23,
+     "<invalid_or_missing>": 0
+    }
+   },
+   "per_label": {
+    "late_delivery": {
+     "tp": 27,
+     "fp": 12,
+     "fn": 3,
+     "precision": 0.6923076923076923,
+     "recall": 0.9,
+     "f1": 0.782608695652174,
+     "support": 30,
+     "f1_for_macro": 0.782608695652174
+    },
+    "missing_item": {
+     "tp": 21,
+     "fp": 2,
+     "fn": 9,
+     "precision": 0.9130434782608695,
+     "recall": 0.7,
+     "f1": 0.7924528301886793,
+     "support": 30,
+     "f1_for_macro": 0.7924528301886793
+    },
+    "damaged_item": {
+     "tp": 19,
+     "fp": 0,
+     "fn": 11,
+     "precision": 1.0,
+     "recall": 0.6333333333333333,
+     "f1": 0.7755102040816326,
+     "support": 30,
+     "f1_for_macro": 0.7755102040816326
+    },
+    "wrong_item": {
+     "tp": 30,
+     "fp": 10,
+     "fn": 0,
+     "precision": 0.75,
+     "recall": 1.0,
+     "f1": 0.8571428571428571,
+     "support": 30,
+     "f1_for_macro": 0.8571428571428571
+    },
+    "refund_status": {
+     "tp": 29,
+     "fp": 5,
+     "fn": 1,
+     "precision": 0.8529411764705882,
+     "recall": 0.9666666666666667,
+     "f1": 0.90625,
+     "support": 30,
+     "f1_for_macro": 0.90625
+    },
+    "payment_issue": {
+     "tp": 26,
+     "fp": 0,
+     "fn": 4,
+     "precision": 1.0,
+     "recall": 0.8666666666666667,
+     "f1": 0.9285714285714286,
+     "support": 30,
+     "f1_for_macro": 0.9285714285714286
+    },
+    "cancel_order": {
+     "tp": 30,
+     "fp": 1,
+     "fn": 0,
+     "precision": 0.967741935483871,
+     "recall": 1.0,
+     "f1": 0.9836065573770492,
+     "support": 30,
+     "f1_for_macro": 0.9836065573770492
+    },
+    "other": {
+     "tp": 23,
+     "fp": 5,
+     "fn": 7,
+     "precision": 0.8214285714285714,
+     "recall": 0.7666666666666667,
+     "f1": 0.7931034482758621,
+     "support": 30,
+     "f1_for_macro": 0.7931034482758621
+    }
+   },
+   "accuracy": 0.8541666666666666,
+   "macro_f1": 0.8524057526612104
+  },
+  "sentiment": {
+   "labels": [
+    "positive",
+    "neutral",
+    "negative"
+   ],
+   "matrix": {
+    "positive": {
+     "positive": 8,
+     "neutral": 10,
+     "negative": 8,
+     "<invalid_or_missing>": 0
+    },
+    "neutral": {
+     "positive": 0,
+     "neutral": 13,
+     "negative": 56,
+     "<invalid_or_missing>": 0
+    },
+    "negative": {
+     "positive": 0,
+     "neutral": 0,
+     "negative": 145,
+     "<invalid_or_missing>": 0
+    }
+   },
+   "per_label": {
+    "positive": {
+     "tp": 8,
+     "fp": 0,
+     "fn": 18,
+     "precision": 1.0,
+     "recall": 0.3076923076923077,
+     "f1": 0.47058823529411764,
+     "support": 26,
+     "f1_for_macro": 0.47058823529411764
+    },
+    "neutral": {
+     "tp": 13,
+     "fp": 10,
+     "fn": 56,
+     "precision": 0.5652173913043478,
+     "recall": 0.18840579710144928,
+     "f1": 0.2826086956521739,
+     "support": 69,
+     "f1_for_macro": 0.2826086956521739
+    },
+    "negative": {
+     "tp": 145,
+     "fp": 64,
+     "fn": 0,
+     "precision": 0.69377990430622,
+     "recall": 1.0,
+     "f1": 0.8192090395480226,
+     "support": 145,
+     "f1_for_macro": 0.8192090395480226
+    }
+   },
+   "accuracy": 0.6916666666666667,
+   "macro_f1": 0.5241353234981047
+  }
+ },
+ "recovered_normalized": {
+  "intent": {
+   "labels": [
+    "late_delivery",
+    "missing_item",
+    "damaged_item",
+    "wrong_item",
+    "refund_status",
+    "payment_issue",
+    "cancel_order",
+    "other"
+   ],
+   "matrix": {
+    "late_delivery": {
+     "late_delivery": 27,
+     "missing_item": 0,
+     "damaged_item": 0,
+     "wrong_item": 0,
+     "refund_status": 0,
+     "payment_issue": 0,
+     "cancel_order": 0,
+     "other": 3,
+     "<invalid_or_missing>": 0
+    },
+    "missing_item": {
+     "late_delivery": 4,
+     "missing_item": 21,
+     "damaged_item": 0,
+     "wrong_item": 4,
+     "refund_status": 0,
+     "payment_issue": 0,
+     "cancel_order": 1,
+     "other": 0,
+     "<invalid_or_missing>": 0
+    },
+    "damaged_item": {
+     "late_delivery": 2,
+     "missing_item": 1,
+     "damaged_item": 19,
+     "wrong_item": 6,
+     "refund_status": 2,
+     "payment_issue": 0,
+     "cancel_order": 0,
+     "other": 0,
+     "<invalid_or_missing>": 0
+    },
+    "wrong_item": {
+     "late_delivery": 0,
+     "missing_item": 0,
+     "damaged_item": 0,
+     "wrong_item": 30,
+     "refund_status": 0,
+     "payment_issue": 0,
+     "cancel_order": 0,
+     "other": 0,
+     "<invalid_or_missing>": 0
+    },
+    "refund_status": {
+     "late_delivery": 1,
+     "missing_item": 0,
+     "damaged_item": 0,
+     "wrong_item": 0,
+     "refund_status": 29,
+     "payment_issue": 0,
+     "cancel_order": 0,
+     "other": 0,
+     "<invalid_or_missing>": 0
+    },
+    "payment_issue": {
+     "late_delivery": 0,
+     "missing_item": 0,
+     "damaged_item": 0,
+     "wrong_item": 0,
+     "refund_status": 2,
+     "payment_issue": 26,
+     "cancel_order": 0,
+     "other": 2,
+     "<invalid_or_missing>": 0
+    },
+    "cancel_order": {
+     "late_delivery": 0,
+     "missing_item": 0,
+     "damaged_item": 0,
+     "wrong_item": 0,
+     "refund_status": 0,
+     "payment_issue": 0,
+     "cancel_order": 30,
+     "other": 0,
+     "<invalid_or_missing>": 0
+    },
+    "other": {
+     "late_delivery": 5,
+     "missing_item": 1,
+     "damaged_item": 0,
+     "wrong_item": 0,
+     "refund_status": 1,
+     "payment_issue": 0,
+     "cancel_order": 0,
+     "other": 23,
+     "<invalid_or_missing>": 0
+    }
+   },
+   "per_label": {
+    "late_delivery": {
+     "tp": 27,
+     "fp": 12,
+     "fn": 3,
+     "precision": 0.6923076923076923,
+     "recall": 0.9,
+     "f1": 0.782608695652174,
+     "support": 30,
+     "f1_for_macro": 0.782608695652174
+    },
+    "missing_item": {
+     "tp": 21,
+     "fp": 2,
+     "fn": 9,
+     "precision": 0.9130434782608695,
+     "recall": 0.7,
+     "f1": 0.7924528301886793,
+     "support": 30,
+     "f1_for_macro": 0.7924528301886793
+    },
+    "damaged_item": {
+     "tp": 19,
+     "fp": 0,
+     "fn": 11,
+     "precision": 1.0,
+     "recall": 0.6333333333333333,
+     "f1": 0.7755102040816326,
+     "support": 30,
+     "f1_for_macro": 0.7755102040816326
+    },
+    "wrong_item": {
+     "tp": 30,
+     "fp": 10,
+     "fn": 0,
+     "precision": 0.75,
+     "recall": 1.0,
+     "f1": 0.8571428571428571,
+     "support": 30,
+     "f1_for_macro": 0.8571428571428571
+    },
+    "refund_status": {
+     "tp": 29,
+     "fp": 5,
+     "fn": 1,
+     "precision": 0.8529411764705882,
+     "recall": 0.9666666666666667,
+     "f1": 0.90625,
+     "support": 30,
+     "f1_for_macro": 0.90625
+    },
+    "payment_issue": {
+     "tp": 26,
+     "fp": 0,
+     "fn": 4,
+     "precision": 1.0,
+     "recall": 0.8666666666666667,
+     "f1": 0.9285714285714286,
+     "support": 30,
+     "f1_for_macro": 0.9285714285714286
+    },
+    "cancel_order": {
+     "tp": 30,
+     "fp": 1,
+     "fn": 0,
+     "precision": 0.967741935483871,
+     "recall": 1.0,
+     "f1": 0.9836065573770492,
+     "support": 30,
+     "f1_for_macro": 0.9836065573770492
+    },
+    "other": {
+     "tp": 23,
+     "fp": 5,
+     "fn": 7,
+     "precision": 0.8214285714285714,
+     "recall": 0.7666666666666667,
+     "f1": 0.7931034482758621,
+     "support": 30,
+     "f1_for_macro": 0.7931034482758621
+    }
+   },
+   "accuracy": 0.8541666666666666,
+   "macro_f1": 0.8524057526612104
+  },
+  "sentiment": {
+   "labels": [
+    "positive",
+    "neutral",
+    "negative"
+   ],
+   "matrix": {
+    "positive": {
+     "positive": 8,
+     "neutral": 10,
+     "negative": 8,
+     "<invalid_or_missing>": 0
+    },
+    "neutral": {
+     "positive": 0,
+     "neutral": 13,
+     "negative": 56,
+     "<invalid_or_missing>": 0
+    },
+    "negative": {
+     "positive": 0,
+     "neutral": 0,
+     "negative": 145,
+     "<invalid_or_missing>": 0
+    }
+   },
+   "per_label": {
+    "positive": {
+     "tp": 8,
+     "fp": 0,
+     "fn": 18,
+     "precision": 1.0,
+     "recall": 0.3076923076923077,
+     "f1": 0.47058823529411764,
+     "support": 26,
+     "f1_for_macro": 0.47058823529411764
+    },
+    "neutral": {
+     "tp": 13,
+     "fp": 10,
+     "fn": 56,
+     "precision": 0.5652173913043478,
+     "recall": 0.18840579710144928,
+     "f1": 0.2826086956521739,
+     "support": 69,
+     "f1_for_macro": 0.2826086956521739
+    },
+    "negative": {
+     "tp": 145,
+     "fp": 64,
+     "fn": 0,
+     "precision": 0.69377990430622,
+     "recall": 1.0,
+     "f1": 0.8192090395480226,
+     "support": 145,
+     "f1_for_macro": 0.8192090395480226
+    }
+   },
+   "accuracy": 0.6916666666666667,
+   "macro_f1": 0.5241353234981047
+  }
+ }
+}

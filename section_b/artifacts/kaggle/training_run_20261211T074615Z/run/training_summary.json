@@ -1,0 +1,51 @@
+{
+ "global_step": 300,
+ "epochs_completed": 2,
+ "finished": true,
+ "early_stopped": false,
+ "best_val_loss": 0.007208919964531853,
+ "best_step": 200,
+ "skipped_steps": 0,
+ "nonfinite_losses": 0,
+ "train_seconds_total": 2117.24,
+ "wall_seconds_this_session": 0.0,
+ "tokens_seen": 2843982,
+ "examples_seen": 4800,
+ "tokens_per_second": 1343.25,
+ "examples_per_second": 2.267,
+ "peak_gpu_memory_gib": 9.86,
+ "finalize_only_session": false,
+ "steps_per_epoch": 100,
+ "total_steps": 300,
+ "warmup_steps": 15,
+ "amp_fp16": true,
+ "device": "cuda",
+ "effective_batch_size": 16,
+ "n_train": 1600,
+ "n_validation": 240,
+ "finalization": {
+  "status": "complete",
+  "loss_curve": {
+   "ok": true,
+   "path": "loss_curve.png",
+   "bytes": 68131
+  },
+  "adapter_reload_check": true
+ },
+ "complete": true,
+ "best_adapter_integrity_errors": [],
+ "adapter_reload_check": {
+  "max_abs_logit_diff": 0.0,
+  "tolerance": 0.05,
+  "argmax_identical": true,
+  "n_examples": 2,
+  "hub_kernels_reloaded": {
+   "env": "NO",
+   "kernelized_models": [],
+   "disabled": true
+  },
+  "tokenizer_identical": true,
+  "ok": true
+ },
+ "mode": "production"
+}

@@ -1,0 +1,93 @@
+{
+ "note": "strict metrics (EVALUATION_SPEC section 10); same frozen inference settings and prompt for both models",
+ "splits": {
+  "validation": {
+   "n_records": 240,
+   "same_protocol": true,
+   "base": {
+    "valid_json_rate": 1.0,
+    "schema_valid_rate": 0.9958333333333333,
+    "field_f1_micro": 0.8134362233318202,
+    "exact_match": 0.275,
+    "intent_macro_f1": 0.8411966426056386,
+    "sentiment_macro_f1": 0.4374735075018361
+   },
+   "finetuned": {
+    "valid_json_rate": 1.0,
+    "schema_valid_rate": 1.0,
+    "field_f1_micro": 0.9756330625895844,
+    "exact_match": 0.8958333333333334,
+    "intent_macro_f1": 1.0,
+    "sentiment_macro_f1": 0.9060503634077746
+   },
+   "delta": {
+    "valid_json_rate": 0.0,
+    "schema_valid_rate": 0.004167,
+    "field_f1_micro": 0.162197,
+    "exact_match": 0.620833,
+    "intent_macro_f1": 0.158803,
+    "sentiment_macro_f1": 0.468577
+   },
+   "exact_match_by_language": {
+    "base": {
+     "english": 0.3125,
+     "hinglish": 0.21875
+    },
+    "finetuned": {
+     "english": 0.8819444444444444,
+     "hinglish": 0.9166666666666666
+    }
+   },
+   "finetuned_generation": {
+    "truncation_rate": 0.0,
+    "eos_completion_rate": 1.0,
+    "generation_error_rate": 0.0
+   }
+  },
+  "test": {
+   "n_records": 240,
+   "same_protocol": true,
+   "base": {
+    "valid_json_rate": 1.0,
+    "schema_valid_rate": 0.9958333333333333,
+    "field_f1_micro": 0.8208616780045351,
+    "exact_match": 0.3333333333333333,
+    "intent_macro_f1": 0.8524057526612104,
+    "sentiment_macro_f1": 0.5241353234981047
+   },
+   "finetuned": {
+    "valid_json_rate": 1.0,
+    "schema_valid_rate": 1.0,
+    "field_f1_micro": 0.9799235181644359,
+    "exact_match": 0.9166666666666666,
+    "intent_macro_f1": 0.9705630329554762,
+    "sentiment_macro_f1": 0.9699711444861632
+   },
+   "delta": {
+    "valid_json_rate": 0.0,
+    "schema_valid_rate": 0.004167,
+    "field_f1_micro": 0.159062,
+    "exact_match": 0.583333,
+    "intent_macro_f1": 0.118157,
+    "sentiment_macro_f1": 0.445836
+   },
+   "exact_match_by_language": {
+    "base": {
+     "english": 0.3680555555555556,
+     "hinglish": 0.28125
+    },
+    "finetuned": {
+     "english": 0.9375,
+     "hinglish": 0.8854166666666666
+    }
+   },
+   "finetuned_generation": {
+    "truncation_rate": 0.0,
+    "eos_completion_rate": 1.0,
+    "generation_error_rate": 0.0
+   }
+  }
+ },
+ "problems": [],
+ "ok": true
+}

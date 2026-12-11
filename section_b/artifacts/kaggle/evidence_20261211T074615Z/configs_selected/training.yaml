@@ -1,0 +1,66 @@
+run_name: qwen3-1.7b-lora-r16-mb2
+model:
+  name: Qwen/Qwen3-1.7B
+  revision: 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e
+  dtype: float16
+  device: auto
+data:
+  profile: final
+  train_split: train
+  validation_split: validation
+prompt:
+  enable_thinking: false
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  bias: none
+  target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - gate_proj
+  - up_proj
+  - down_proj
+training:
+  epochs: 3
+  max_steps: null
+  micro_batch_size: 2
+  gradient_accumulation_steps: 8
+  learning_rate: 0.0002
+  weight_decay: 0.0
+  adam_betas:
+  - 0.9
+  - 0.999
+  adam_eps: 1.0e-08
+  optimizer: adamw
+  scheduler: cosine
+  warmup_ratio: 0.05
+  max_grad_norm: 1.0
+  max_seq_len: 768
+  seed: 42
+  fp16: true
+  gradient_checkpointing: false
+logging_steps: 10
+evaluation:
+  eval_steps: 25
+  eval_each_epoch: true
+  eval_batch_size: 8
+  early_stopping_patience: null
+  early_stopping_min_delta: 0.0
+  reload_logit_tolerance: 0.05
+checkpointing:
+  save_steps: 25
+  save_total_limit: 2
+safety:
+  max_consecutive_skipped_steps: 10
+  max_nonfinite_losses: 5
+gates:
+  gpu_smoke_test_json: /kaggle/working/dd_persist/phase01/runs/20261210T203816Z_qwen3-1.7b_2x8/smoke_test.json
+  baseline_dir: /kaggle/working/dd_persist/baseline
+  required_baseline_splits:
+  - validation
+  - test
+  min_python: '3.11'
+output_dir: /kaggle/working/dd_persist/training

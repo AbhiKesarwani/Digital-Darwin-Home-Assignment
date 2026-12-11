@@ -1,0 +1,49 @@
+{
+ "target_modules_found": [
+  "down_proj",
+  "gate_proj",
+  "k_proj",
+  "o_proj",
+  "q_proj",
+  "up_proj",
+  "v_proj"
+ ],
+ "n_adapted_linears": 196,
+ "trainable_params": 17432576,
+ "trainable_params_expected": 17432576,
+ "all_params": 1738007552,
+ "trainable_pct": 1.003,
+ "peft_reported": [
+  17432576,
+  1738007552
+ ],
+ "hub_kernels": {
+  "env": "NO",
+  "kernelized_models": [],
+  "disabled": true
+ },
+ "trainable_all_lora": true,
+ "trainable_dtypes": [
+  "torch.float32"
+ ],
+ "base_dtypes": [
+  "torch.float16"
+ ],
+ "bf16_params_present": false,
+ "lora_B_zero_at_init": true,
+ "base_frozen_at_wrap": {
+  "expected": 11,
+  "checked": 11,
+  "missing": [],
+  "changed": [],
+  "not_frozen": [],
+  "ok": true,
+  "resolved_examples": {
+   "model.embed_tokens.weight": "base_model.model.model.embed_tokens.weight",
+   "model.layers.0.self_attn.q_proj.weight": "base_model.model.model.layers.0.self_attn.q_proj.base_layer.weight",
+   "model.layers.27.input_layernorm.weight": "base_model.model.model.layers.27.input_layernorm.weight",
+   "model.layers.27.post_attention_layernorm.weight": "base_model.model.model.layers.27.post_attention_layernorm.weight"
+  }
+ },
+ "problems": []
+}

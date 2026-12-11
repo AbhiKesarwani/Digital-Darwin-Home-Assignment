@@ -1,0 +1,24 @@
+{
+ "zip": "_evidence_phase01.zip",
+ "kind": "phase01",
+ "dest": "/kaggle/working/dd_persist/phase01",
+ "zip_sha256": "dbd3d08c315adc75b059d0e152c7e707f13c6e0c5ef8e01de8787548c4866ba8",
+ "status": "already_restored_identical",
+ "utc": "2026-12-11T07:41:51Z",
+ "files": {
+  "environment_lock.json": "e7d140f05c43cea6cdc7c9750dbdc0a69ec078ba5cfb14be606569637693af27",
+  "pip_freeze_colab.txt": "1aa1828e3ecb25841f043bc6aab4ad78d5daf264285763065ed81704f1eadf90",
+  "runs/20261210T195131Z_qwen3-1.7b_2x8/environment.json": "208585876905d828843d2046f9b67bbc11c9a6b0f3eecc8792f514d394add9bd",
+  "runs/20261210T195131Z_qwen3-1.7b_2x8/exit_code.json": "81dcbec81f50d7b6ed3d084092b4b83433d5ada60605e628351a865dff8b9e11",
+  "runs/20261210T195131Z_qwen3-1.7b_2x8/gpu_info.json": "817ddfb9e97160a773aa8d9d20d6874599a8572b39fd385e26dcc0bc9f2217aa",
+  "runs/20261210T195131Z_qwen3-1.7b_2x8/model_metadata.json": "ecdda92d76620f3587892bf8455082391bf805f638195fd1c0220d5f8dcd9e70",
+  "runs/20261210T195131Z_qwen3-1.7b_2x8/smoke_test.json": "9b17af30351c77c1c44ad0e673d2f3a2d66b687746020c14bdd71ac315b8da1a",
+  "runs/20261210T195131Z_qwen3-1.7b_2x8/smoke_test.log": "ae6a00fdf13c0911542bfd98fdd431e1c8b5f1e156c74965fd03206a6cfafed5",
+  "runs/20261210T203816Z_qwen3-1.7b_2x8/environment.json": "1fb49427622e3b068d5865f07960f8508a900e895732ff8246b1629fbe504629",
+  "runs/20261210T203816Z_qwen3-1.7b_2x8/exit_code.json": "ffaa682e252fdbdcef22c8db7c9ce9b2f0fe408ba1b0debaebcd660f623da640",
+  "runs/20261210T203816Z_qwen3-1.7b_2x8/gpu_info.json": "b9a36d93574c501afb861636e0bbe97d30a44fd920f7ecc29d21475d44df04ae",
+  "runs/20261210T203816Z_qwen3-1.7b_2x8/model_metadata.json": "a05a3c79aa4dc1af3d1fded8dfbf85a1fa620a5096bf4ec5b9b3419f6ebb0385",
+  "runs/20261210T203816Z_qwen3-1.7b_2x8/smoke_test.json": "4e8ac6e4c77255dbd9037460218d9089e573d9409171123929bcd3f2a2db3cfd",
+  "runs/20261210T203816Z_qwen3-1.7b_2x8/smoke_test.log": "e2a7a8966d34bbfbb4910afcc4f6e9ecbb24c66c770f93163fa875315b900605"
+ }
+}

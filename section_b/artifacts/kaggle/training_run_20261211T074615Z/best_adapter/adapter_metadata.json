@@ -1,0 +1,71 @@
+{
+ "step": 200,
+ "epoch": 1,
+ "val_loss": 0.007208919964531853,
+ "fingerprint": {
+  "config": {
+   "model": {
+    "name": "Qwen/Qwen3-1.7B",
+    "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+    "dtype": "float16",
+    "device": "auto"
+   },
+   "data": {
+    "profile": "final",
+    "train_split": "train",
+    "validation_split": "validation"
+   },
+   "lora": {
+    "r": 16,
+    "alpha": 32,
+    "dropout": 0.05,
+    "bias": "none",
+    "target_modules": [
+     "q_proj",
+     "k_proj",
+     "v_proj",
+     "o_proj",
+     "gate_proj",
+     "up_proj",
+     "down_proj"
+    ]
+   },
+   "training": {
+    "epochs": 3,
+    "max_steps": null,
+    "micro_batch_size": 2,
+    "gradient_accumulation_steps": 8,
+    "learning_rate": 0.0002,
+    "weight_decay": 0.0,
+    "adam_betas": [
+     0.9,
+     0.999
+    ],
+    "adam_eps": 1e-08,
+    "optimizer": "adamw",
+    "scheduler": "cosine",
+    "warmup_ratio": 0.05,
+    "max_grad_norm": 1.0,
+    "max_seq_len": 768,
+    "seed": 42,
+    "fp16": true,
+    "gradient_checkpointing": false
+   },
+   "prompt": {
+    "enable_thinking": false
+   }
+  },
+  "train_sha256": "42fa81206a12aaa3c709e3c74db3188385fc81b4dd3e8b42c43dd7aaea2f4593",
+  "validation_sha256": "9f9cc659829403a52077d9887695bcf01346c2754137cf1c884d0495dc1068b4",
+  "prompt_version": "extract-v1",
+  "prompt_sha256": "8d07c60df21b3cf8a0bfc6048648114d9c8772a27b25ca30f627c07ca3aa3763",
+  "chat_template_sha256": "a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8",
+  "vocab_size": 151669,
+  "n_train": 1600,
+  "n_validation": 240,
+  "mode": "production",
+  "tiny_model": false,
+  "sha256": "4de35216b2a71116a76d5b85417ce4376cba698f477a5235add068ceae2f7b27"
+ },
+ "selection": "lowest validation loss"
+}

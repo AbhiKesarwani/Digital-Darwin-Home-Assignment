@@ -1,0 +1,314 @@
+{
+ "dataset_verified_against_manifest": true,
+ "prompt_sha256_current": "8d07c60df21b3cf8a0bfc6048648114d9c8772a27b25ca30f627c07ca3aa3763",
+ "splits": {
+  "validation": {
+   "n_records": 240,
+   "split_sha256": "9f9cc659829403a52077d9887695bcf01346c2754137cf1c884d0495dc1068b4",
+   "baseline": {
+    "strict_headline": {
+     "valid_json_rate": 1.0,
+     "schema_valid_rate": 0.9958333333333333,
+     "field_f1_micro": 0.8134362233318202,
+     "exact_match": 0.275,
+     "intent_macro_f1": 0.8411966426056386,
+     "sentiment_macro_f1": 0.4374735075018361
+    },
+    "checks": {
+     "n_raw_rows": 240,
+     "ids_in_frozen_order": true,
+     "finish_reasons": {
+      "eos": 240
+     },
+     "generation_errors": 0,
+     "recomputed_equals_saved_metrics_json": true,
+     "n_differences_vs_saved": 0,
+     "fingerprint_split_sha_matches_manifest": true,
+     "fingerprint_prompt_sha_matches_current": true
+    },
+    "exact_match_by_language": {
+     "english": 0.3125,
+     "hinglish": 0.21875
+    },
+    "field_f1_by_language": {
+     "english": 0.8324407039020658,
+     "hinglish": 0.7857142857142857
+    },
+    "n_by_language": {
+     "english": 144,
+     "hinglish": 96
+    },
+    "per_field_f1": {
+     "intent": 0.8416666666666667,
+     "sentiment": 0.6666666666666666,
+     "order_id": 0.9695121951219512,
+     "product_name": 0.7988980716253443,
+     "city": 0.7986577181208053,
+     "amount_inr": 0.8740157480314961
+    }
+   },
+   "finetuned": {
+    "strict_headline": {
+     "valid_json_rate": 1.0,
+     "schema_valid_rate": 1.0,
+     "field_f1_micro": 0.9756330625895844,
+     "exact_match": 0.8958333333333334,
+     "intent_macro_f1": 1.0,
+     "sentiment_macro_f1": 0.9060503634077746
+    },
+    "checks": {
+     "n_raw_rows": 240,
+     "ids_in_frozen_order": true,
+     "finish_reasons": {
+      "eos": 240
+     },
+     "generation_errors": 0,
+     "recomputed_equals_saved_metrics_json": true,
+     "n_differences_vs_saved": 0,
+     "fingerprint_split_sha_matches_manifest": true,
+     "fingerprint_prompt_sha_matches_current": true
+    },
+    "exact_match_by_language": {
+     "english": 0.8819444444444444,
+     "hinglish": 0.9166666666666666
+    },
+    "field_f1_by_language": {
+     "english": 0.9720223820943246,
+     "hinglish": 0.9809976247030879
+    },
+    "n_by_language": {
+     "english": 144,
+     "hinglish": 96
+    },
+    "per_field_f1": {
+     "intent": 1.0,
+     "sentiment": 0.9291666666666667,
+     "order_id": 1.0,
+     "product_name": 0.9589905362776026,
+     "city": 0.9875518672199171,
+     "amount_inr": 0.9959514170040485
+    }
+   }
+  },
+  "test": {
+   "n_records": 240,
+   "split_sha256": "852175ecf13c9469fb3d2da4061def7ff375334446b5524712669f97a4489a19",
+   "baseline": {
+    "strict_headline": {
+     "valid_json_rate": 1.0,
+     "schema_valid_rate": 0.9958333333333333,
+     "field_f1_micro": 0.8208616780045351,
+     "exact_match": 0.3333333333333333,
+     "intent_macro_f1": 0.8524057526612104,
+     "sentiment_macro_f1": 0.5241353234981047
+    },
+    "checks": {
+     "n_raw_rows": 240,
+     "ids_in_frozen_order": true,
+     "finish_reasons": {
+      "eos": 240
+     },
+     "generation_errors": 0,
+     "recomputed_equals_saved_metrics_json": true,
+     "n_differences_vs_saved": 0,
+     "fingerprint_split_sha_matches_manifest": true,
+     "fingerprint_prompt_sha_matches_current": true
+    },
+    "exact_match_by_language": {
+     "english": 0.3680555555555556,
+     "hinglish": 0.28125
+    },
+    "field_f1_by_language": {
+     "english": 0.8521607278241091,
+     "hinglish": 0.7742663656884876
+    },
+    "n_by_language": {
+     "english": 144,
+     "hinglish": 96
+    },
+    "per_field_f1": {
+     "intent": 0.8541666666666666,
+     "sentiment": 0.6916666666666667,
+     "order_id": 0.9819277108433735,
+     "product_name": 0.8154269972451791,
+     "city": 0.7876712328767124,
+     "amount_inr": 0.8372093023255814
+    }
+   },
+   "finetuned": {
+    "strict_headline": {
+     "valid_json_rate": 1.0,
+     "schema_valid_rate": 1.0,
+     "field_f1_micro": 0.9799235181644359,
+     "exact_match": 0.9166666666666666,
+     "intent_macro_f1": 0.9705630329554762,
+     "sentiment_macro_f1": 0.9699711444861632
+    },
+    "checks": {
+     "n_raw_rows": 240,
+     "ids_in_frozen_order": true,
+     "finish_reasons": {
+      "eos": 240
+     },
+     "generation_errors": 0,
+     "recomputed_equals_saved_metrics_json": true,
+     "n_differences_vs_saved": 0,
+     "fingerprint_split_sha_matches_manifest": true,
+     "fingerprint_prompt_sha_matches_current": true
+    },
+    "exact_match_by_language": {
+     "english": 0.9375,
+     "hinglish": 0.8854166666666666
+    },
+    "field_f1_by_language": {
+     "english": 0.9872408293460925,
+     "hinglish": 0.9689737470167065
+    },
+    "n_by_language": {
+     "english": 144,
+     "hinglish": 96
+    },
+    "per_field_f1": {
+     "intent": 0.9708333333333333,
+     "sentiment": 0.9708333333333333,
+     "order_id": 1.0,
+     "product_name": 0.9652996845425867,
+     "city": 0.99581589958159,
+     "amount_inr": 0.9919354838709677
+    }
+   }
+  }
+ },
+ "protocol": {
+  "validation": {
+   "differing_fields": [
+    "adapter_dir"
+   ],
+   "only_adapter_differs": true,
+   "model": "Qwen/Qwen3-1.7B",
+   "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+   "dtype": "float16",
+   "generation": {
+    "batch_size": 8,
+    "max_new_tokens": 128,
+    "do_sample": false,
+    "enable_thinking": false
+   },
+   "prompt_version": "extract-v1"
+  },
+  "test": {
+   "differing_fields": [
+    "adapter_dir"
+   ],
+   "only_adapter_differs": true,
+   "model": "Qwen/Qwen3-1.7B",
+   "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+   "dtype": "float16",
+   "generation": {
+    "batch_size": 8,
+    "max_new_tokens": 128,
+    "do_sample": false,
+    "enable_thinking": false
+   },
+   "prompt_version": "extract-v1"
+  }
+ },
+ "problems": [],
+ "adapter": {
+  "best_step": 200,
+  "val_loss": 0.007208919964531853,
+  "revision_in_training_fingerprint": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "train_sha256": "42fa81206a12aaa3c709e3c74db3188385fc81b4dd3e8b42c43dd7aaea2f4593",
+  "validation_sha256": "9f9cc659829403a52077d9887695bcf01346c2754137cf1c884d0495dc1068b4",
+  "train_sha_matches_manifest": true,
+  "validation_sha_matches_manifest": true,
+  "prompt_sha_matches": true
+ },
+ "comparison_json_equals_recomputed": true,
+ "matches_brief_expected_test_numbers": true,
+ "brief_discrepancies": {},
+ "training": {
+  "optimizer_steps": 300,
+  "steps_contiguous_1_to_300": true,
+  "steps_per_epoch": {
+   "0": 100,
+   "1": 100,
+   "2": 100
+  },
+  "train_log_equals_loss_history": true,
+  "skipped_steps_in_history": 0,
+  "nonfinite_losses_in_history": 0,
+  "all_grads_finite": true,
+  "validation_points": [
+   25,
+   50,
+   75,
+   100,
+   125,
+   150,
+   175,
+   200,
+   225,
+   250,
+   275,
+   300
+  ],
+  "best_validation_step": 200,
+  "best_validation_loss": 0.007208919964531853,
+  "best_matches_summary_and_adapter": true,
+  "validation_loss_after_best": [
+   0.007502838712208569,
+   0.007422337490430358,
+   0.007356450984854963,
+   0.007324228803847115
+  ],
+  "first_train_loss": 0.2153860477391135,
+  "last_train_loss": 0.0033559681503989155,
+  "summary": {
+   "global_step": 300,
+   "total_steps": 300,
+   "finished": true,
+   "complete": true,
+   "early_stopped": false,
+   "skipped_steps": 0,
+   "nonfinite_losses": 0,
+   "train_seconds_total": 2117.24,
+   "peak_gpu_memory_gib": 9.86,
+   "tokens_per_second": 1343.25,
+   "examples_seen": 4800,
+   "effective_batch_size": 16,
+   "n_train": 1600,
+   "n_validation": 240
+  },
+  "summary_epochs_completed_field": 2,
+  "epochs_note": "summary 'epochs_completed' is the 0-based index of the last epoch (2); the history shows 3 epochs x 100 steps",
+  "adapter_reload_check": {
+   "max_abs_logit_diff": 0.0,
+   "tolerance": 0.05,
+   "argmax_identical": true,
+   "n_examples": 2,
+   "hub_kernels_reloaded": {
+    "env": "NO",
+    "kernelized_models": [],
+    "disabled": true
+   },
+   "tokenizer_identical": true,
+   "ok": true
+  },
+  "finalization": {
+   "status": "complete",
+   "loss_curve": {
+    "ok": true,
+    "path": "loss_curve.png",
+    "bytes": 68131
+   },
+   "adapter_reload_check": true
+  },
+  "loss_curve_png": {
+   "bytes": 68131,
+   "is_png": true
+  },
+  "ok": true
+ },
+ "ok": true
+}

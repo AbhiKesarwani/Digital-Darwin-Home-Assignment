@@ -1,0 +1,18 @@
+run_name: finetuned-qwen3-1.7b
+model:
+  name: Qwen/Qwen3-1.7B
+  revision: 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e
+  adapter_dir: /tmp/train_runs/qwen3-1.7b-lora-r16-mb2/best_adapter
+  dtype: float16
+  device: auto
+generation:
+  batch_size: 8
+  max_new_tokens: 128
+  do_sample: false
+  enable_thinking: false
+data:
+  profile: final
+  splits:
+  - validation
+  - test
+output_dir: /kaggle/working/dd_persist/finetuned

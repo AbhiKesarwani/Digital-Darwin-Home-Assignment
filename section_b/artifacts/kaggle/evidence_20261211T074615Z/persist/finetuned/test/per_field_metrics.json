@@ -1,0 +1,566 @@
+{
+ "strict": {
+  "per_field": {
+   "intent": {
+    "tp": 233,
+    "fp": 7,
+    "fn": 7,
+    "precision": 0.9708333333333333,
+    "recall": 0.9708333333333333,
+    "f1": 0.9708333333333333,
+    "accuracy": 0.9708333333333333
+   },
+   "sentiment": {
+    "tp": 233,
+    "fp": 7,
+    "fn": 7,
+    "precision": 0.9708333333333333,
+    "recall": 0.9708333333333333,
+    "f1": 0.9708333333333333,
+    "accuracy": 0.9708333333333333
+   },
+   "order_id": {
+    "tp": 164,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "accuracy": 1.0
+   },
+   "product_name": {
+    "tp": 153,
+    "fp": 5,
+    "fn": 6,
+    "precision": 0.9683544303797469,
+    "recall": 0.9622641509433962,
+    "f1": 0.9652996845425867,
+    "accuracy": 0.975
+   },
+   "city": {
+    "tp": 119,
+    "fp": 1,
+    "fn": 0,
+    "precision": 0.9916666666666667,
+    "recall": 1.0,
+    "f1": 0.99581589958159,
+    "accuracy": 0.9958333333333333
+   },
+   "amount_inr": {
+    "tp": 123,
+    "fp": 1,
+    "fn": 1,
+    "precision": 0.9919354838709677,
+    "recall": 0.9919354838709677,
+    "f1": 0.9919354838709677,
+    "accuracy": 0.9958333333333333
+   }
+  },
+  "null_vs_nonnull": {
+   "order_id": {
+    "gold_null": 76,
+    "gold_null_predicted_null": 76,
+    "gold_null_false_value": 0,
+    "gold_null_missing_or_malformed": 0,
+    "gold_nonnull": 164,
+    "gold_nonnull_correct": 164,
+    "gold_nonnull_wrong_value": 0,
+    "gold_nonnull_false_null": 0,
+    "gold_nonnull_missing_or_malformed": 0,
+    "null_accuracy": 1.0,
+    "nonnull_accuracy": 1.0
+   },
+   "product_name": {
+    "gold_null": 81,
+    "gold_null_predicted_null": 81,
+    "gold_null_false_value": 0,
+    "gold_null_missing_or_malformed": 0,
+    "gold_nonnull": 159,
+    "gold_nonnull_correct": 153,
+    "gold_nonnull_wrong_value": 5,
+    "gold_nonnull_false_null": 1,
+    "gold_nonnull_missing_or_malformed": 0,
+    "null_accuracy": 1.0,
+    "nonnull_accuracy": 0.9622641509433962
+   },
+   "city": {
+    "gold_null": 121,
+    "gold_null_predicted_null": 120,
+    "gold_null_false_value": 1,
+    "gold_null_missing_or_malformed": 0,
+    "gold_nonnull": 119,
+    "gold_nonnull_correct": 119,
+    "gold_nonnull_wrong_value": 0,
+    "gold_nonnull_false_null": 0,
+    "gold_nonnull_missing_or_malformed": 0,
+    "null_accuracy": 0.9917355371900827,
+    "nonnull_accuracy": 1.0
+   },
+   "amount_inr": {
+    "gold_null": 116,
+    "gold_null_predicted_null": 116,
+    "gold_null_false_value": 0,
+    "gold_null_missing_or_malformed": 0,
+    "gold_nonnull": 124,
+    "gold_nonnull_correct": 123,
+    "gold_nonnull_wrong_value": 1,
+    "gold_nonnull_false_null": 0,
+    "gold_nonnull_missing_or_malformed": 0,
+    "null_accuracy": 1.0,
+    "nonnull_accuracy": 0.9919354838709677
+   }
+  },
+  "ungrounded_entity_predictions": {
+   "order_id": {
+    "non_null_predictions": 164,
+    "ungrounded": 0,
+    "rate": 0.0
+   },
+   "product_name": {
+    "non_null_predictions": 158,
+    "ungrounded": 0,
+    "rate": 0.0
+   },
+   "city": {
+    "non_null_predictions": 120,
+    "ungrounded": 0,
+    "rate": 0.0
+   },
+   "amount_inr": {
+    "non_null_predictions": 124,
+    "ungrounded": 0,
+    "rate": 0.0
+   }
+  },
+  "by_language": {
+   "english": {
+    "n_records": 144,
+    "valid_json_rate": 1.0,
+    "schema_valid_rate": 1.0,
+    "exact_match": 0.9375,
+    "field_f1_micro": 0.9872408293460925,
+    "intent_macro_f1": 0.993050193050193,
+    "sentiment_macro_f1": 0.9882756132756133,
+    "mean_field_accuracy": 0.9895833333333334,
+    "per_field_accuracy": {
+     "intent": 0.9930555555555556,
+     "sentiment": 0.9861111111111112,
+     "order_id": 1.0,
+     "product_name": 0.9722222222222222,
+     "city": 0.9930555555555556,
+     "amount_inr": 0.9930555555555556
+    },
+    "per_field_f1": {
+     "intent": 0.9930555555555556,
+     "sentiment": 0.9861111111111112,
+     "order_id": 1.0,
+     "product_name": 0.9637305699481865,
+     "city": 0.9932885906040269,
+     "amount_inr": 0.9857142857142858
+    }
+   },
+   "hinglish": {
+    "n_records": 96,
+    "valid_json_rate": 1.0,
+    "schema_valid_rate": 1.0,
+    "exact_match": 0.8854166666666666,
+    "field_f1_micro": 0.9689737470167065,
+    "intent_macro_f1": 0.9365148378191857,
+    "sentiment_macro_f1": 0.9443627183901784,
+    "mean_field_accuracy": 0.9774305555555555,
+    "per_field_accuracy": {
+     "intent": 0.9375,
+     "sentiment": 0.9479166666666666,
+     "order_id": 1.0,
+     "product_name": 0.9791666666666666,
+     "city": 1.0,
+     "amount_inr": 1.0
+    },
+    "per_field_f1": {
+     "intent": 0.9375,
+     "sentiment": 0.9479166666666666,
+     "order_id": 1.0,
+     "product_name": 0.967741935483871,
+     "city": 1.0,
+     "amount_inr": 1.0
+    }
+   }
+  }
+ },
+ "normalized": {
+  "per_field": {
+   "intent": {
+    "tp": 233,
+    "fp": 7,
+    "fn": 7,
+    "precision": 0.9708333333333333,
+    "recall": 0.9708333333333333,
+    "f1": 0.9708333333333333,
+    "accuracy": 0.9708333333333333
+   },
+   "sentiment": {
+    "tp": 233,
+    "fp": 7,
+    "fn": 7,
+    "precision": 0.9708333333333333,
+    "recall": 0.9708333333333333,
+    "f1": 0.9708333333333333,
+    "accuracy": 0.9708333333333333
+   },
+   "order_id": {
+    "tp": 164,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "accuracy": 1.0
+   },
+   "product_name": {
+    "tp": 153,
+    "fp": 5,
+    "fn": 6,
+    "precision": 0.9683544303797469,
+    "recall": 0.9622641509433962,
+    "f1": 0.9652996845425867,
+    "accuracy": 0.975
+   },
+   "city": {
+    "tp": 119,
+    "fp": 1,
+    "fn": 0,
+    "precision": 0.9916666666666667,
+    "recall": 1.0,
+    "f1": 0.99581589958159,
+    "accuracy": 0.9958333333333333
+   },
+   "amount_inr": {
+    "tp": 123,
+    "fp": 1,
+    "fn": 1,
+    "precision": 0.9919354838709677,
+    "recall": 0.9919354838709677,
+    "f1": 0.9919354838709677,
+    "accuracy": 0.9958333333333333
+   }
+  },
+  "null_vs_nonnull": {
+   "order_id": {
+    "gold_null": 76,
+    "gold_null_predicted_null": 76,
+    "gold_null_false_value": 0,
+    "gold_null_missing_or_malformed": 0,
+    "gold_nonnull": 164,
+    "gold_nonnull_correct": 164,
+    "gold_nonnull_wrong_value": 0,
+    "gold_nonnull_false_null": 0,
+    "gold_nonnull_missing_or_malformed": 0,
+    "null_accuracy": 1.0,
+    "nonnull_accuracy": 1.0
+   },
+   "product_name": {
+    "gold_null": 81,
+    "gold_null_predicted_null": 81,
+    "gold_null_false_value": 0,
+    "gold_null_missing_or_malformed": 0,
+    "gold_nonnull": 159,
+    "gold_nonnull_correct": 153,
+    "gold_nonnull_wrong_value": 5,
+    "gold_nonnull_false_null": 1,
+    "gold_nonnull_missing_or_malformed": 0,
+    "null_accuracy": 1.0,
+    "nonnull_accuracy": 0.9622641509433962
+   },
+   "city": {
+    "gold_null": 121,
+    "gold_null_predicted_null": 120,
+    "gold_null_false_value": 1,
+    "gold_null_missing_or_malformed": 0,
+    "gold_nonnull": 119,
+    "gold_nonnull_correct": 119,
+    "gold_nonnull_wrong_value": 0,
+    "gold_nonnull_false_null": 0,
+    "gold_nonnull_missing_or_malformed": 0,
+    "null_accuracy": 0.9917355371900827,
+    "nonnull_accuracy": 1.0
+   },
+   "amount_inr": {
+    "gold_null": 116,
+    "gold_null_predicted_null": 116,
+    "gold_null_false_value": 0,
+    "gold_null_missing_or_malformed": 0,
+    "gold_nonnull": 124,
+    "gold_nonnull_correct": 123,
+    "gold_nonnull_wrong_value": 1,
+    "gold_nonnull_false_null": 0,
+    "gold_nonnull_missing_or_malformed": 0,
+    "null_accuracy": 1.0,
+    "nonnull_accuracy": 0.9919354838709677
+   }
+  },
+  "ungrounded_entity_predictions": {
+   "order_id": {
+    "non_null_predictions": 164,
+    "ungrounded": 0,
+    "rate": 0.0
+   },
+   "product_name": {
+    "non_null_predictions": 158,
+    "ungrounded": 0,
+    "rate": 0.0
+   },
+   "city": {
+    "non_null_predictions": 120,
+    "ungrounded": 0,
+    "rate": 0.0
+   },
+   "amount_inr": {
+    "non_null_predictions": 124,
+    "ungrounded": 0,
+    "rate": 0.0
+   }
+  },
+  "by_language": {
+   "english": {
+    "n_records": 144,
+    "valid_json_rate": 1.0,
+    "schema_valid_rate": 1.0,
+    "exact_match": 0.9375,
+    "field_f1_micro": 0.9872408293460925,
+    "intent_macro_f1": 0.993050193050193,
+    "sentiment_macro_f1": 0.9882756132756133,
+    "mean_field_accuracy": 0.9895833333333334,
+    "per_field_accuracy": {
+     "intent": 0.9930555555555556,
+     "sentiment": 0.9861111111111112,
+     "order_id": 1.0,
+     "product_name": 0.9722222222222222,
+     "city": 0.9930555555555556,
+     "amount_inr": 0.9930555555555556
+    },
+    "per_field_f1": {
+     "intent": 0.9930555555555556,
+     "sentiment": 0.9861111111111112,
+     "order_id": 1.0,
+     "product_name": 0.9637305699481865,
+     "city": 0.9932885906040269,
+     "amount_inr": 0.9857142857142858
+    }
+   },
+   "hinglish": {
+    "n_records": 96,
+    "valid_json_rate": 1.0,
+    "schema_valid_rate": 1.0,
+    "exact_match": 0.8854166666666666,
+    "field_f1_micro": 0.9689737470167065,
+    "intent_macro_f1": 0.9365148378191857,
+    "sentiment_macro_f1": 0.9443627183901784,
+    "mean_field_accuracy": 0.9774305555555555,
+    "per_field_accuracy": {
+     "intent": 0.9375,
+     "sentiment": 0.9479166666666666,
+     "order_id": 1.0,
+     "product_name": 0.9791666666666666,
+     "city": 1.0,
+     "amount_inr": 1.0
+    },
+    "per_field_f1": {
+     "intent": 0.9375,
+     "sentiment": 0.9479166666666666,
+     "order_id": 1.0,
+     "product_name": 0.967741935483871,
+     "city": 1.0,
+     "amount_inr": 1.0
+    }
+   }
+  }
+ },
+ "recovered_normalized": {
+  "per_field": {
+   "intent": {
+    "tp": 233,
+    "fp": 7,
+    "fn": 7,
+    "precision": 0.9708333333333333,
+    "recall": 0.9708333333333333,
+    "f1": 0.9708333333333333,
+    "accuracy": 0.9708333333333333
+   },
+   "sentiment": {
+    "tp": 233,
+    "fp": 7,
+    "fn": 7,
+    "precision": 0.9708333333333333,
+    "recall": 0.9708333333333333,
+    "f1": 0.9708333333333333,
+    "accuracy": 0.9708333333333333
+   },
+   "order_id": {
+    "tp": 164,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "accuracy": 1.0
+   },
+   "product_name": {
+    "tp": 153,
+    "fp": 5,
+    "fn": 6,
+    "precision": 0.9683544303797469,
+    "recall": 0.9622641509433962,
+    "f1": 0.9652996845425867,
+    "accuracy": 0.975
+   },
+   "city": {
+    "tp": 119,
+    "fp": 1,
+    "fn": 0,
+    "precision": 0.9916666666666667,
+    "recall": 1.0,
+    "f1": 0.99581589958159,
+    "accuracy": 0.9958333333333333
+   },
+   "amount_inr": {
+    "tp": 123,
+    "fp": 1,
+    "fn": 1,
+    "precision": 0.9919354838709677,
+    "recall": 0.9919354838709677,
+    "f1": 0.9919354838709677,
+    "accuracy": 0.9958333333333333
+   }
+  },
+  "null_vs_nonnull": {
+   "order_id": {
+    "gold_null": 76,
+    "gold_null_predicted_null": 76,
+    "gold_null_false_value": 0,
+    "gold_null_missing_or_malformed": 0,
+    "gold_nonnull": 164,
+    "gold_nonnull_correct": 164,
+    "gold_nonnull_wrong_value": 0,
+    "gold_nonnull_false_null": 0,
+    "gold_nonnull_missing_or_malformed": 0,
+    "null_accuracy": 1.0,
+    "nonnull_accuracy": 1.0
+   },
+   "product_name": {
+    "gold_null": 81,
+    "gold_null_predicted_null": 81,
+    "gold_null_false_value": 0,
+    "gold_null_missing_or_malformed": 0,
+    "gold_nonnull": 159,
+    "gold_nonnull_correct": 153,
+    "gold_nonnull_wrong_value": 5,
+    "gold_nonnull_false_null": 1,
+    "gold_nonnull_missing_or_malformed": 0,
+    "null_accuracy": 1.0,
+    "nonnull_accuracy": 0.9622641509433962
+   },
+   "city": {
+    "gold_null": 121,
+    "gold_null_predicted_null": 120,
+    "gold_null_false_value": 1,
+    "gold_null_missing_or_malformed": 0,
+    "gold_nonnull": 119,
+    "gold_nonnull_correct": 119,
+    "gold_nonnull_wrong_value": 0,
+    "gold_nonnull_false_null": 0,
+    "gold_nonnull_missing_or_malformed": 0,
+    "null_accuracy": 0.9917355371900827,
+    "nonnull_accuracy": 1.0
+   },
+   "amount_inr": {
+    "gold_null": 116,
+    "gold_null_predicted_null": 116,
+    "gold_null_false_value": 0,
+    "gold_null_missing_or_malformed": 0,
+    "gold_nonnull": 124,
+    "gold_nonnull_correct": 123,
+    "gold_nonnull_wrong_value": 1,
+    "gold_nonnull_false_null": 0,
+    "gold_nonnull_missing_or_malformed": 0,
+    "null_accuracy": 1.0,
+    "nonnull_accuracy": 0.9919354838709677
+   }
+  },
+  "ungrounded_entity_predictions": {
+   "order_id": {
+    "non_null_predictions": 164,
+    "ungrounded": 0,
+    "rate": 0.0
+   },
+   "product_name": {
+    "non_null_predictions": 158,
+    "ungrounded": 0,
+    "rate": 0.0
+   },
+   "city": {
+    "non_null_predictions": 120,
+    "ungrounded": 0,
+    "rate": 0.0
+   },
+   "amount_inr": {
+    "non_null_predictions": 124,
+    "ungrounded": 0,
+    "rate": 0.0
+   }
+  },
+  "by_language": {
+   "english": {
+    "n_records": 144,
+    "valid_json_rate": 1.0,
+    "schema_valid_rate": 1.0,
+    "exact_match": 0.9375,
+    "field_f1_micro": 0.9872408293460925,
+    "intent_macro_f1": 0.993050193050193,
+    "sentiment_macro_f1": 0.9882756132756133,
+    "mean_field_accuracy": 0.9895833333333334,
+    "per_field_accuracy": {
+     "intent": 0.9930555555555556,
+     "sentiment": 0.9861111111111112,
+     "order_id": 1.0,
+     "product_name": 0.9722222222222222,
+     "city": 0.9930555555555556,
+     "amount_inr": 0.9930555555555556
+    },
+    "per_field_f1": {
+     "intent": 0.9930555555555556,
+     "sentiment": 0.9861111111111112,
+     "order_id": 1.0,
+     "product_name": 0.9637305699481865,
+     "city": 0.9932885906040269,
+     "amount_inr": 0.9857142857142858
+    }
+   },
+   "hinglish": {
+    "n_records": 96,
+    "valid_json_rate": 1.0,
+    "schema_valid_rate": 1.0,
+    "exact_match": 0.8854166666666666,
+    "field_f1_micro": 0.9689737470167065,
+    "intent_macro_f1": 0.9365148378191857,
+    "sentiment_macro_f1": 0.9443627183901784,
+    "mean_field_accuracy": 0.9774305555555555,
+    "per_field_accuracy": {
+     "intent": 0.9375,
+     "sentiment": 0.9479166666666666,
+     "order_id": 1.0,
+     "product_name": 0.9791666666666666,
+     "city": 1.0,
+     "amount_inr": 1.0
+    },
+    "per_field_f1": {
+     "intent": 0.9375,
+     "sentiment": 0.9479166666666666,
+     "order_id": 1.0,
+     "product_name": 0.967741935483871,
+     "city": 1.0,
+     "amount_inr": 1.0
+    }
+   }
+  }
+ }
+}

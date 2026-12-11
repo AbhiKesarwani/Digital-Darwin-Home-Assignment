@@ -1,0 +1,10 @@
+{
+ "steps_per_epoch": 100,
+ "total_steps": 300,
+ "warmup_steps": 15,
+ "amp_fp16": true,
+ "device": "cuda",
+ "effective_batch_size": 16,
+ "n_train": 1600,
+ "n_validation": 240
+}

@@ -1,0 +1,110 @@
+{
+ "stamp": "20261211T074615Z",
+ "utc": "2026-12-11T08:05:14Z",
+ "ok": true,
+ "originals_unmodified": true,
+ "archives": {
+  "evidence": {
+   "file": "dd_evidence_20261211T074615Z.zip",
+   "kind": "evidence",
+   "errors": [],
+   "bytes": 140443,
+   "sha256": "e8c2d281e9f6976cc4885a1ec6089cb9e44bf4d3d4de9d488c60a45b9752e148",
+   "notebook_sha256": "e8c2d281e9f6976cc4885a1ec6089cb9e44bf4d3d4de9d488c60a45b9752e148",
+   "sha256_matches_notebook": true,
+   "crc_ok": true,
+   "n_members": 61,
+   "manifest_kind": "evidence",
+   "manifest_entries_verified": 60,
+   "required_missing": [],
+   "weight_like_members": [],
+   "ok": true
+  },
+  "adapter": {
+   "file": "dd_best_adapter_20261211T074615Z.zip",
+   "kind": "adapter",
+   "errors": [],
+   "bytes": 103808277,
+   "sha256": "f86a8b09341fe1f0ed6b4fae8a14d8b53ef2b6195334602ae2c153f94ca3c086",
+   "notebook_sha256": "f86a8b09341fe1f0ed6b4fae8a14d8b53ef2b6195334602ae2c153f94ca3c086",
+   "sha256_matches_notebook": true,
+   "crc_ok": true,
+   "n_members": 16,
+   "manifest_kind": "adapter",
+   "manifest_entries_verified": 15,
+   "required_missing": [],
+   "weight_like_members": [
+    "best_adapter/adapter_model.safetensors",
+    "best_adapter/reload_reference.pt"
+   ],
+   "ok": true
+  },
+  "checkpoints": {
+   "file": "dd_resume_checkpoints_20261211T074615Z.zip",
+   "kind": "checkpoints",
+   "errors": [],
+   "bytes": 490417936,
+   "sha256": "16d1999186b397db9703d7ffc40d3196d1a6ce456f3cddef91ee1dfb786d2008",
+   "notebook_sha256": "16d1999186b397db9703d7ffc40d3196d1a6ce456f3cddef91ee1dfb786d2008",
+   "sha256_matches_notebook": true,
+   "crc_ok": true,
+   "n_members": 23,
+   "manifest_kind": "checkpoints",
+   "manifest_entries_verified": 22,
+   "required_missing": [],
+   "weight_like_members": [
+    "best_adapter/adapter_model.safetensors",
+    "best_adapter/reload_reference.pt",
+    "checkpoints/step-000275/training_state.pt",
+    "checkpoints/step-000300/training_state.pt"
+   ],
+   "ok": true
+  }
+ },
+ "cross_checks": {
+  "best_adapter_files_compared": 10,
+  "best_adapter_identical_in_both_archives": true,
+  "best_adapter_matches_own_MANIFEST": true,
+  "training_state_checkpoint_manifest": {
+   "files": {
+    "trainer_state.json": {
+     "size": 92472,
+     "sha256": "7af8ad18aca459beb0c3608a902c002bb30d7abc94829643ecd854dfa94754bc"
+    },
+    "training_state.pt": {
+     "size": 209680141,
+     "sha256": "7043fcd196bd781e6bb626ce5e5cd8f3ba096449b769e8f2e12894e3b05b43cf"
+    }
+   }
+  }
+ },
+ "notebook": {
+  "file": "kaggle_gpu_execution_executed.ipynb",
+  "sha256": "7a1d6bad5563940375a0c3482ca3e1a723d4ab53fe79b8540495a621c09177bd",
+  "n_cells": 38,
+  "secret_scan_findings": [],
+  "cells_with_error_output": []
+ },
+ "extraction": {
+  "evidence": {
+   "written": 61,
+   "already_identical": 0
+  },
+  "training_run": {
+   "adapter_zip_small": {
+    "written": 10,
+    "already_identical": 0
+   },
+   "checkpoints_zip_small": {
+    "written": 8,
+    "already_identical": 0
+   }
+  },
+  "best_adapter_weights_ignored_by_git": {
+   "written": 10,
+   "already_identical": 0
+  },
+  "extracted_adapter_matches_manifest": true,
+  "secret_scan_extracted_evidence": []
+ }
+}

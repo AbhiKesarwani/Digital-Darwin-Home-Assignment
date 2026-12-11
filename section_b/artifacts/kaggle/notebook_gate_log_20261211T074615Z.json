@@ -1,0 +1,261 @@
+{
+ "note": "redacted extract of the executed notebook (gate/exit lines only); full notebook kept local, not committed",
+ "notebook_secret_scan": "no credential-like strings",
+ "n_cells": 38,
+ "stages": [
+  {
+   "cell": 2,
+   "title": "A0. SETTINGS",
+   "has_error_output": false,
+   "key_lines": []
+  },
+  {
+   "cell": 3,
+   "title": "A1. Detect GPU / driver / Python (inline: the repository is not imported yet)",
+   "has_error_output": false,
+   "key_lines": [
+    "GATE PASSED: a GPU is attached",
+    "GATE PASSED: GPU is a T4",
+    "GATE PASSED: internet is enabled (model download, uv, Hugging Face backup)"
+   ]
+  },
+  {
+   "cell": 4,
+   "title": "A2. External storage: PRIVATE Hugging Face repo (token from the Kaggle secret). NO silent ",
+   "has_error_output": false,
+   "key_lines": [
+    "GATE PASSED: external storage selected for production training"
+   ]
+  },
+  {
+   "cell": 5,
+   "title": "A3. Import the source from a Kaggle dataset (ZIP or already-extracted) and verify its iden",
+   "has_error_output": false,
+   "key_lines": [
+    "GATE PASSED: source snapshot found under /kaggle/input",
+    "GATE PASSED: source directory ready",
+    "\"errors\": [],",
+    "GATE PASSED: source identity + frozen dataset hashes verified"
+   ]
+  },
+  {
+   "cell": 6,
+   "title": "A4. Python 3.11 virtual environment (independent of the platform's default Python)",
+   "has_error_output": false,
+   "key_lines": [
+    "GATE PASSED: Python 3.11 interpreter ready"
+   ]
+  },
+  {
+   "cell": 7,
+   "title": "A5. Install pinned dependencies into the 3.11 venv (every later command uses PY)",
+   "has_error_output": false,
+   "key_lines": []
+  },
+  {
+   "cell": 8,
+   "title": "A6. GATE A: real CUDA work on the T4 (compute capability 7.5), configuration + dataset re-",
+   "has_error_output": false,
+   "key_lines": [
+    "\"errors\": [],",
+    "GATE PASSED: torch CUDA works on the T4 (fp16 matmul, autocast+GradScaler step, sm_75 kernels)",
+    "GATE PASSED: config valid, dataset hashes verified, no train/val/test leakage"
+   ]
+  },
+  {
+   "cell": 9,
+   "title": "A7. GATE A-storage: real write -> read-back -> hash on the EXTERNAL backup destination",
+   "has_error_output": false,
+   "key_lines": [
+    "GATE PASSED: external backup storage verified (write -> read back -> hash)"
+   ]
+  },
+  {
+   "cell": 11,
+   "title": "B1. Select the configuration profile (writes configs/selected/{training,baseline}.yaml)",
+   "has_error_output": false,
+   "key_lines": [
+    "GATE PASSED: profile 2x8 selected and its training config validates"
+   ]
+  },
+  {
+   "cell": 12,
+   "title": "R1. Restore the earlier T4 evidence (phase01 smoke + env lock, phase04 baseline). Never ov",
+   "has_error_output": false,
+   "key_lines": [
+    "GATE PASSED: phase01 evidence found under /kaggle/input",
+    "GATE PASSED: phase01 evidence restored and verified (identical re-restore is fine; different evidence is refused)",
+    "GATE PASSED: baseline evidence found under /kaggle/input",
+    "GATE PASSED: baseline evidence restored and verified (identical re-restore is fine; different evidence is refused)"
+   ]
+  },
+  {
+   "cell": 13,
+   "title": "R2. Compatibility decision: may the restored evidence be REUSED here? (no gate is weakened",
+   "has_error_output": false,
+   "key_lines": [
+    "\"smoke_gate_errors\": [],",
+    "\"baseline_gate_errors\": [],",
+    "\"approval_errors\": [],",
+    "\"reuse_smoke\": true,",
+    "\"reuse_baseline\": true,",
+    "REUSE_SMOKE = True | REUSE_BASELINE = True -> cells B2-B4 / C1-C5 run only for what cannot be reused"
+   ]
+  },
+  {
+   "cell": 14,
+   "title": "B2. Phase 01B smoke test with the SELECTED shape -- SKIPPED when R2 verified the restored ",
+   "has_error_output": false,
+   "key_lines": []
+  },
+  {
+   "cell": 15,
+   "title": "B3. GATE B: smoke evidence must be a FULL pass and match the training configuration (also ",
+   "has_error_output": false,
+   "key_lines": [
+    "\"errors\": [],",
+    "GATE PASSED: smoke test fully passed for the selected training shape (memory, finite loss/grads, params, adapter reload)"
+   ]
+  },
+  {
+   "cell": 16,
+   "title": "B4. Phase 01C environment record for THIS runtime (new folder; the restored lock is never ",
+   "has_error_output": false,
+   "key_lines": [
+    "GATE PASSED: environment frozen; every requirements.txt pin matches the installed version; Python is 3.11"
+   ]
+  },
+  {
+   "cell": 18,
+   "title": "C1. Validation pilot (16 records, separate output dir; a smoke check of the real model + p",
+   "has_error_output": false,
+   "key_lines": []
+  },
+  {
+   "cell": 19,
+   "title": "C2. Full validation baseline (240 records; resumable - re-run this cell after a disconnect",
+   "has_error_output": false,
+   "key_lines": []
+  },
+  {
+   "cell": 20,
+   "title": "C3. Report: JSON validity, schema validity, truncation, EOS completion, inference speed",
+   "has_error_output": false,
+   "key_lines": [
+    "\"generation_error_rate\": 0.0,"
+   ]
+  },
+  {
+   "cell": 21,
+   "title": "C4. MANUAL APPROVAL GATE: freeze the inference settings (decided on VALIDATION results onl",
+   "has_error_output": false,
+   "key_lines": []
+  },
+  {
+   "cell": 22,
+   "title": "C5. Frozen TEST baseline (240 records; runs once; refuses unless the approval matches thes",
+   "has_error_output": false,
+   "key_lines": []
+  },
+  {
+   "cell": 23,
+   "title": "C6. GATE C: complete baseline evidence for the same model/dataset/prompt; GPU memory relea",
+   "has_error_output": false,
+   "key_lines": [
+    "\"error\": null",
+    "GATE PASSED: GPU memory is free before training",
+    "GATE PASSED: ALL production training gates pass (dataset, GPU evidence for this shape, complete baseline, runtime)"
+   ]
+  },
+  {
+   "cell": 25,
+   "title": "D1. Train with verified external backups (auto-restore + resume; never retrains a finished",
+   "has_error_output": false,
+   "key_lines": [
+    "GATE PASSED: local checkpoints + best adapter verified intact before resuming",
+    "[07:42:10 +0m14s] [init] external backup verified: {'kind': 'hf', 'repo_id': '<private-hf-repo>', 'run': 'qwen3-1.7b-lora-r16-mb2', 'private': True, 'roundtrip_ok': True}",
+    "[07:42:37 +0m40s] [finalize] adapter reload check: {'max_abs_logit_diff': 0.0, 'tolerance': 0.05, 'argmax_identical': True, 'n_examples': 2, 'hub_kernels_reloaded': {'env': 'NO', 'kernelized_models': [], 'disabled': True}, 'tokenizer_identical': True, 'ok': True}",
+    "train exit code: 0 | 0 complete | 5 gate refused | 7 aborted | 8 reload check failed | 10 backup failed | 11 finalization incomplete -> run D2"
+   ]
+  },
+  {
+   "cell": 26,
+   "title": "D2. Finalization ONLY (no optimizer steps): run if D1 ended with 11, or to redo the loss c",
+   "has_error_output": false,
+   "key_lines": [
+    "not needed (D1 exit code 0 )"
+   ]
+  },
+  {
+   "cell": 27,
+   "title": "D3. GATE D: optimization finished, loss curve written, best adapter intact and reproduces ",
+   "has_error_output": false,
+   "key_lines": [
+    "GATE PASSED: training produced a summary (see the log above for the abort reason)",
+    "{'global_step': 300, 'total_steps': 300, 'finished': True, 'best_step': 200, 'best_val_loss': 0.007208919964531853, 'skipped_steps': 0, 'nonfinite_losses': 0, 'train_seconds_total': 2117.24, 'tokens_per_second': 1343.25, 'peak_gpu_memory_gib': 9.86, 'best_adapter_integrity_errors': []}",
+    "adapter reload check: {'max_abs_logit_diff': 0.0, 'tolerance': 0.05, 'argmax_identical': True, 'n_examples': 2, 'hub_kernels_reloaded': {'env': 'NO', 'kernelized_models': [], 'disabled': True}, 'tokenizer_identical': True, 'ok': True}",
+    "GATE PASSED: training finished, loss curve written, best adapter intact and reproduces its logits after reload"
+   ]
+  },
+  {
+   "cell": 29,
+   "title": "D4. Fine-tuned model config: the approved baseline config + the verified best adapter (sam",
+   "has_error_output": false,
+   "key_lines": [
+    "GATE PASSED: best adapter intact, trained on the pinned revision; evaluation config written (prompt, dtype, generation settings unchanged)"
+   ]
+  },
+  {
+   "cell": 30,
+   "title": "D5. Fine-tuned model on VALIDATION (240 records; resumable)",
+   "has_error_output": false,
+   "key_lines": [
+    "GATE PASSED: fine-tuned validation evaluation finished (240 records)",
+    "\"generation_error_rate\": 0.0,"
+   ]
+  },
+  {
+   "cell": 31,
+   "title": "D6. Fine-tuned model on the frozen TEST split -- runs once, under the SAME approval as the",
+   "has_error_output": false,
+   "key_lines": [
+    "GATE PASSED: fine-tuned test evaluation finished (240 records)",
+    "\"generation_error_rate\": 0.0,"
+   ]
+  },
+  {
+   "cell": 32,
+   "title": "D7. Base vs fine-tuned (strict headline metrics, same protocol; nothing is selected or tun",
+   "has_error_output": false,
+   "key_lines": [
+    "\"generation_error_rate\": 0.0",
+    "\"generation_error_rate\": 0.0",
+    "GATE PASSED: comparison written (finetuned/comparison.json)"
+   ]
+  },
+  {
+   "cell": 34,
+   "title": "E1. Export NOW: three archives + all evidence land in /kaggle/working (Output tab)",
+   "has_error_output": false,
+   "key_lines": [
+    "GATE PASSED: archives built (evidence incl. fine-tuned eval, best adapter, resume checkpoints)"
+   ]
+  },
+  {
+   "cell": 35,
+   "title": "E2. Verify the EXTERNAL copy restores on its own (into a scratch dir; nothing is overwritt",
+   "has_error_output": false,
+   "key_lines": [
+    "[07:48:00 +0m40s] [restore] /tmp/backup_restore_probe/qwen3-1.7b-lora-r16-mb2: checkpoint step-000300, best adapter verified, 9 run files",
+    "GATE PASSED: external backup restores: newest checkpoint + best adapter hash-verified",
+    "GATE PASSED: restored backup is resumable and intact"
+   ]
+  },
+  {
+   "cell": 36,
+   "title": "E3. RECOVERY from a downloaded archive (only if the external backup is unavailable)",
+   "has_error_output": false,
+   "key_lines": []
+  }
+ ]
+}

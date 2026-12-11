@@ -1,0 +1,1524 @@
+{
+ "model": "Qwen/Qwen3-1.7B + LoRA best adapter (step 200)",
+ "split": "test",
+ "view": "strict",
+ "statistics": {
+  "n_records": 240,
+  "n_incorrect_records": 20,
+  "exact_match_rate": 0.916667,
+  "n_records_with_exactly_one_wrong_field": 18,
+  "wrong_fields_per_error_record": {
+   "1": 18,
+   "2": 2
+  },
+  "errors_by_field": {
+   "intent": 7,
+   "sentiment": 7,
+   "order_id": 0,
+   "product_name": 6,
+   "city": 1,
+   "amount_inr": 1
+  },
+  "errors_by_field_and_kind": {
+   "amount_inr:wrong_value": 1,
+   "city:spurious_value": 1,
+   "intent:wrong_value": 7,
+   "product_name:missed_value": 1,
+   "product_name:wrong_value": 5,
+   "sentiment:wrong_value": 7
+  },
+  "incorrect_records_by_gold_intent": {
+   "cancel_order": {
+    "errors": 0,
+    "n": 30,
+    "error_rate": 0.0
+   },
+   "damaged_item": {
+    "errors": 4,
+    "n": 30,
+    "error_rate": 0.1333
+   },
+   "late_delivery": {
+    "errors": 2,
+    "n": 30,
+    "error_rate": 0.0667
+   },
+   "missing_item": {
+    "errors": 5,
+    "n": 30,
+    "error_rate": 0.1667
+   },
+   "other": {
+    "errors": 2,
+    "n": 30,
+    "error_rate": 0.0667
+   },
+   "payment_issue": {
+    "errors": 1,
+    "n": 30,
+    "error_rate": 0.0333
+   },
+   "refund_status": {
+    "errors": 3,
+    "n": 30,
+    "error_rate": 0.1
+   },
+   "wrong_item": {
+    "errors": 3,
+    "n": 30,
+    "error_rate": 0.1
+   }
+  },
+  "incorrect_records_by_gold_sentiment": {
+   "negative": {
+    "errors": 13,
+    "n": 145,
+    "error_rate": 0.0897
+   },
+   "neutral": {
+    "errors": 4,
+    "n": 69,
+    "error_rate": 0.058
+   },
+   "positive": {
+    "errors": 3,
+    "n": 26,
+    "error_rate": 0.1154
+   }
+  },
+  "incorrect_records_by_language": {
+   "english": {
+    "errors": 9,
+    "n": 144,
+    "error_rate": 0.0625
+   },
+   "hinglish": {
+    "errors": 11,
+    "n": 96,
+    "error_rate": 0.1146
+   }
+  },
+  "incorrect_records_by_subtype": {
+   "accessory_missing": {
+    "errors": 1,
+    "n": 3,
+    "error_rate": 0.3333
+   },
+   "account_or_offer_query": {
+    "errors": 0,
+    "n": 5,
+    "error_rate": 0.0
+   },
+   "address_change": {
+    "errors": 0,
+    "n": 3,
+    "error_rate": 0.0
+   },
+   "broken_crushed": {
+    "errors": 1,
+    "n": 8,
+    "error_rate": 0.125
+   },
+   "cancel_due_to_delay": {
+    "errors": 0,
+    "n": 7,
+    "error_rate": 0.0
+   },
+   "cancellation_not_processed": {
+    "errors": 0,
+    "n": 4,
+    "error_rate": 0.0
+   },
+   "charged_more_than_price": {
+    "errors": 1,
+    "n": 3,
+    "error_rate": 0.3333
+   },
+   "cod_or_wallet_problem": {
+    "errors": 0,
+    "n": 2,
+    "error_rate": 0.0
+   },
+   "debited_order_failed": {
+    "errors": 0,
+    "n": 6,
+    "error_rate": 0.0
+   },
+   "defective_on_arrival": {
+    "errors": 1,
+    "n": 3,
+    "error_rate": 0.3333
+   },
+   "delivery_agent_behaviour": {
+    "errors": 2,
+    "n": 7,
+    "error_rate": 0.2857
+   },
+   "different_product": {
+    "errors": 2,
+    "n": 12,
+    "error_rate": 0.1667
+   },
+   "double_charged": {
+    "errors": 0,
+    "n": 13,
+    "error_rate": 0.0
+   },
+   "empty_box": {
+    "errors": 1,
+    "n": 3,
+    "error_rate": 0.3333
+   },
+   "express_slot_missed": {
+    "errors": 0,
+    "n": 3,
+    "error_rate": 0.0
+   },
+   "fewer_units": {
+    "errors": 2,
+    "n": 6,
+    "error_rate": 0.3333
+   },
+   "invoice_request": {
+    "errors": 0,
+    "n": 5,
+    "error_rate": 0.0
+   },
+   "item_missing_from_package": {
+    "errors": 1,
+    "n": 12,
+    "error_rate": 0.0833
+   },
+   "leaking_spilled": {
+    "errors": 2,
+    "n": 4,
+    "error_rate": 0.5
+   },
+   "marked_delivered_not_received": {
+    "errors": 1,
+    "n": 2,
+    "error_rate": 0.5
+   },
+   "multi_item_one_missing": {
+    "errors": 0,
+    "n": 6,
+    "error_rate": 0.0
+   },
+   "ordered_by_mistake": {
+    "errors": 0,
+    "n": 3,
+    "error_rate": 0.0
+   },
+   "out_for_delivery_never_came": {
+    "errors": 0,
+    "n": 4,
+    "error_rate": 0.0
+   },
+   "partial_refund": {
+    "errors": 0,
+    "n": 5,
+    "error_rate": 0.0
+   },
+   "past_promised_date": {
+    "errors": 0,
+    "n": 10,
+    "error_rate": 0.0
+   },
+   "payment_declined": {
+    "errors": 0,
+    "n": 6,
+    "error_rate": 0.0
+   },
+   "positive_feedback": {
+    "errors": 0,
+    "n": 5,
+    "error_rate": 0.0
+   },
+   "product_inquiry": {
+    "errors": 0,
+    "n": 4,
+    "error_rate": 0.0
+   },
+   "refund_after_cancellation": {
+    "errors": 1,
+    "n": 5,
+    "error_rate": 0.2
+   },
+   "refund_delayed_past_timeline": {
+    "errors": 0,
+    "n": 4,
+    "error_rate": 0.0
+   },
+   "refund_not_received_after_return": {
+    "errors": 2,
+    "n": 13,
+    "error_rate": 0.1538
+   },
+   "refund_status_query": {
+    "errors": 0,
+    "n": 3,
+    "error_rate": 0.0
+   },
+   "repeatedly_rescheduled": {
+    "errors": 1,
+    "n": 6,
+    "error_rate": 0.1667
+   },
+   "request_cancellation": {
+    "errors": 0,
+    "n": 12,
+    "error_rate": 0.0
+   },
+   "return_pickup_query": {
+    "errors": 0,
+    "n": 1,
+    "error_rate": 0.0
+   },
+   "someone_elses_order": {
+    "errors": 0,
+    "n": 6,
+    "error_rate": 0.0
+   },
+   "spoiled_or_expired": {
+    "errors": 0,
+    "n": 9,
+    "error_rate": 0.0
+   },
+   "stuck_in_transit": {
+    "errors": 0,
+    "n": 5,
+    "error_rate": 0.0
+   },
+   "tampered_packaging": {
+    "errors": 0,
+    "n": 4,
+    "error_rate": 0.0
+   },
+   "torn_or_stained": {
+    "errors": 0,
+    "n": 2,
+    "error_rate": 0.0
+   },
+   "unable_to_cancel_in_app": {
+    "errors": 0,
+    "n": 4,
+    "error_rate": 0.0
+   },
+   "wrong_size_or_colour": {
+    "errors": 0,
+    "n": 9,
+    "error_rate": 0.0
+   },
+   "wrong_variant_or_brand": {
+    "errors": 1,
+    "n": 3,
+    "error_rate": 0.3333
+   }
+  },
+  "incorrect_records_by_codemix": {
+   "null": {
+    "errors": 9,
+    "n": 144,
+    "error_rate": 0.0625
+   },
+   "heavy": {
+    "errors": 2,
+    "n": 16,
+    "error_rate": 0.125
+   },
+   "light": {
+    "errors": 2,
+    "n": 25,
+    "error_rate": 0.08
+   },
+   "medium": {
+    "errors": 7,
+    "n": 55,
+    "error_rate": 0.1273
+   }
+  },
+  "incorrect_records_by_length_bucket": {
+   "long": {
+    "errors": 3,
+    "n": 57,
+    "error_rate": 0.0526
+   },
+   "medium": {
+    "errors": 8,
+    "n": 111,
+    "error_rate": 0.0721
+   },
+   "short": {
+    "errors": 9,
+    "n": 72,
+    "error_rate": 0.125
+   }
+  },
+  "intent_confusions_gold_to_pred": {
+   "other -> late_delivery": 2,
+   "missing_item -> late_delivery": 1,
+   "missing_item -> damaged_item": 1,
+   "payment_issue -> other": 1,
+   "missing_item -> wrong_item": 2
+  },
+  "sentiment_confusions_gold_to_pred": {
+   "negative -> neutral": 4,
+   "neutral -> negative": 2,
+   "positive -> neutral": 1
+  },
+  "base_model_also_wrong_on_these": 17,
+  "base_model_right_but_finetuned_wrong": 3,
+  "finetuned_confusion_matrices_strict": {
+   "intent": {
+    "labels": [
+     "late_delivery",
+     "missing_item",
+     "damaged_item",
+     "wrong_item",
+     "refund_status",
+     "payment_issue",
+     "cancel_order",
+     "other"
+    ],
+    "matrix": {
+     "late_delivery": {
+      "late_delivery": 30,
+      "missing_item": 0,
+      "damaged_item": 0,
+      "wrong_item": 0,
+      "refund_status": 0,
+      "payment_issue": 0,
+      "cancel_order": 0,
+      "other": 0,
+      "<invalid_or_missing>": 0
+     },
+     "missing_item": {
+      "late_delivery": 1,
+      "missing_item": 26,
+      "damaged_item": 1,
+      "wrong_item": 2,
+      "refund_status": 0,
+      "payment_issue": 0,
+      "cancel_order": 0,
+      "other": 0,
+      "<invalid_or_missing>": 0
+     },
+     "damaged_item": {
+      "late_delivery": 0,
+      "missing_item": 0,
+      "damaged_item": 30,
+      "wrong_item": 0,
+      "refund_status": 0,
+      "payment_issue": 0,
+      "cancel_order": 0,
+      "other": 0,
+      "<invalid_or_missing>": 0
+     },
+     "wrong_item": {
+      "late_delivery": 0,
+      "missing_item": 0,
+      "damaged_item": 0,
+      "wrong_item": 30,
+      "refund_status": 0,
+      "payment_issue": 0,
+      "cancel_order": 0,
+      "other": 0,
+      "<invalid_or_missing>": 0
+     },
+     "refund_status": {
+      "late_delivery": 0,
+      "missing_item": 0,
+      "damaged_item": 0,
+      "wrong_item": 0,
+      "refund_status": 30,
+      "payment_issue": 0,
+      "cancel_order": 0,
+      "other": 0,
+      "<invalid_or_missing>": 0
+     },
+     "payment_issue": {
+      "late_delivery": 0,
+      "missing_item": 0,
+      "damaged_item": 0,
+      "wrong_item": 0,
+      "refund_status": 0,
+      "payment_issue": 29,
+      "cancel_order": 0,
+      "other": 1,
+      "<invalid_or_missing>": 0
+     },
+     "cancel_order": {
+      "late_delivery": 0,
+      "missing_item": 0,
+      "damaged_item": 0,
+      "wrong_item": 0,
+      "refund_status": 0,
+      "payment_issue": 0,
+      "cancel_order": 30,
+      "other": 0,
+      "<invalid_or_missing>": 0
+     },
+     "other": {
+      "late_delivery": 2,
+      "missing_item": 0,
+      "damaged_item": 0,
+      "wrong_item": 0,
+      "refund_status": 0,
+      "payment_issue": 0,
+      "cancel_order": 0,
+      "other": 28,
+      "<invalid_or_missing>": 0
+     }
+    },
+    "per_label": {
+     "late_delivery": {
+      "tp": 30,
+      "fp": 3,
+      "fn": 0,
+      "precision": 0.9090909090909091,
+      "recall": 1.0,
+      "f1": 0.9523809523809523,
+      "support": 30,
+      "f1_for_macro": 0.9523809523809523
+     },
+     "missing_item": {
+      "tp": 26,
+      "fp": 0,
+      "fn": 4,
+      "precision": 1.0,
+      "recall": 0.8666666666666667,
+      "f1": 0.9285714285714286,
+      "support": 30,
+      "f1_for_macro": 0.9285714285714286
+     },
+     "damaged_item": {
+      "tp": 30,
+      "fp": 1,
+      "fn": 0,
+      "precision": 0.967741935483871,
+      "recall": 1.0,
+      "f1": 0.9836065573770492,
+      "support": 30,
+      "f1_for_macro": 0.9836065573770492
+     },
+     "wrong_item": {
+      "tp": 30,
+      "fp": 2,
+      "fn": 0,
+      "precision": 0.9375,
+      "recall": 1.0,
+      "f1": 0.967741935483871,
+      "support": 30,
+      "f1_for_macro": 0.967741935483871
+     },
+     "refund_status": {
+      "tp": 30,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 30,
+      "f1_for_macro": 1.0
+     },
+     "payment_issue": {
+      "tp": 29,
+      "fp": 0,
+      "fn": 1,
+      "precision": 1.0,
+      "recall": 0.9666666666666667,
+      "f1": 0.9830508474576272,
+      "support": 30,
+      "f1_for_macro": 0.9830508474576272
+     },
+     "cancel_order": {
+      "tp": 30,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 30,
+      "f1_for_macro": 1.0
+     },
+     "other": {
+      "tp": 28,
+      "fp": 1,
+      "fn": 2,
+      "precision": 0.9655172413793104,
+      "recall": 0.9333333333333333,
+      "f1": 0.9491525423728814,
+      "support": 30,
+      "f1_for_macro": 0.9491525423728814
+     }
+    },
+    "accuracy": 0.9708333333333333,
+    "macro_f1": 0.9705630329554762
+   },
+   "sentiment": {
+    "labels": [
+     "positive",
+     "neutral",
+     "negative"
+    ],
+    "matrix": {
+     "positive": {
+      "positive": 25,
+      "neutral": 1,
+      "negative": 0,
+      "<invalid_or_missing>": 0
+     },
+     "neutral": {
+      "positive": 0,
+      "neutral": 67,
+      "negative": 2,
+      "<invalid_or_missing>": 0
+     },
+     "negative": {
+      "positive": 0,
+      "neutral": 4,
+      "negative": 141,
+      "<invalid_or_missing>": 0
+     }
+    },
+    "per_label": {
+     "positive": {
+      "tp": 25,
+      "fp": 0,
+      "fn": 1,
+      "precision": 1.0,
+      "recall": 0.9615384615384616,
+      "f1": 0.9803921568627451,
+      "support": 26,
+      "f1_for_macro": 0.9803921568627451
+     },
+     "neutral": {
+      "tp": 67,
+      "fp": 5,
+      "fn": 2,
+      "precision": 0.9305555555555556,
+      "recall": 0.9710144927536232,
+      "f1": 0.950354609929078,
+      "support": 69,
+      "f1_for_macro": 0.950354609929078
+     },
+     "negative": {
+      "tp": 141,
+      "fp": 2,
+      "fn": 4,
+      "precision": 0.986013986013986,
+      "recall": 0.9724137931034482,
+      "f1": 0.9791666666666666,
+      "support": 145,
+      "f1_for_macro": 0.9791666666666666
+     }
+    },
+    "accuracy": 0.9708333333333333,
+    "macro_f1": 0.9699711444861632
+   }
+  },
+  "note": "an incorrect record = schema-invalid OR any of the six fields not strictly equal to gold (this is exact match failing)",
+  "exact_match_transitions_base_to_finetuned": {
+   "base_wrong_ft_right": 143,
+   "base_right_ft_right": 77,
+   "base_right_ft_wrong": 3,
+   "base_wrong_ft_wrong": 17
+  },
+  "product_name_by_train_exposure": {
+   "test_records_with_product": 159,
+   "gold_product_not_a_train_label": 45,
+   "errors_on_unseen_products": 6,
+   "errors_on_seen_products": 0,
+   "error_rate_unseen": 0.1333,
+   "error_rate_seen": 0.0
+  }
+ },
+ "errors": [
+  {
+   "id": "ddb-test-00009",
+   "input": "Hello, order #38966973 for mustard oil arrived with the bottle leaking inside the carton and the other item, priced at 139.25 rupees, was fine. I paid ₹640 for the oil. The payment page was slow during checkout but that is not my complaint here, the leak is. Please send a replacement bottle in a sealed bag",
+   "gold": {
+    "intent": "damaged_item",
+    "sentiment": "neutral",
+    "order_id": "38966973",
+    "product_name": "mustard oil",
+    "city": null,
+    "amount_inr": 640
+   },
+   "prediction": {
+    "intent": "damaged_item",
+    "sentiment": "neutral",
+    "order_id": "38966973",
+    "product_name": "mustard oil",
+    "city": null,
+    "amount_inr": 139.25
+   },
+   "incorrect_fields": [
+    "amount_inr"
+   ],
+   "field_error_kind": {
+    "amount_inr": "wrong_value"
+   },
+   "schema_valid": true,
+   "finish_reason": "eos",
+   "language": "english",
+   "subtype": "leaking_spilled",
+   "category": "grocery",
+   "codemix": null,
+   "length_bucket": "medium",
+   "edge": [
+    "distractor_amount",
+    "secondary_issue"
+   ],
+   "hard_boundary": false,
+   "raw_response": "{\"intent\": \"damaged_item\", \"sentiment\": \"neutral\", \"order_id\": \"38966973\", \"product_name\": \"mustard oil\", \"city\": null, \"amount_inr\": 139.25}",
+   "base_model_was_exactly_correct": false,
+   "error_category": "amount_distractor_selected",
+   "explanation": "The message states two prices: 139.25 for 'the other item' (explicitly described as fine) and 640 paid for the leaking oil. The prediction is the distractor price, so the model attached the amount to the wrong item. Guideline A-2 (prices of other items are not the amount) decides the gold.",
+   "gold_ambiguity": "none",
+   "ambiguity_note": "The text unambiguously ties 640 to the oil that leaked; the gold is correct.",
+   "gold_product_is_train_label": false
+  },
+  {
+   "id": "ddb-test-00015",
+   "input": "Namaste, order SS7-2894-QX 'delivered' dikha raha hai lekin mujhe rs 409 ka saman nahi mila. Maine ghar mein aur padosiyon se poochha, kisi ne nahi liya. Kripya delivery partner se check kijiye aur batayein ki parcel kahan chhoda gaya",
+   "gold": {
+    "intent": "late_delivery",
+    "sentiment": "negative",
+    "order_id": "SS7-2894-QX",
+    "product_name": null,
+    "city": null,
+    "amount_inr": 409
+   },
+   "prediction": {
+    "intent": "late_delivery",
+    "sentiment": "neutral",
+    "order_id": "SS7-2894-QX",
+    "product_name": null,
+    "city": null,
+    "amount_inr": 409
+   },
+   "incorrect_fields": [
+    "sentiment"
+   ],
+   "field_error_kind": {
+    "sentiment": "wrong_value"
+   },
+   "schema_valid": true,
+   "finish_reason": "eos",
+   "language": "hinglish",
+   "subtype": "marked_delivered_not_received",
+   "category": "toys_baby",
+   "codemix": "medium",
+   "length_bucket": "short",
+   "edge": [],
+   "hard_boundary": true,
+   "raw_response": "{\"intent\": \"late_delivery\", \"sentiment\": \"neutral\", \"order_id\": \"SS7-2894-QX\", \"product_name\": null, \"city\": null, \"amount_inr\": 409}",
+   "base_model_was_exactly_correct": false,
+   "error_category": "sentiment_neutral_vs_negative_factual_report",
+   "explanation": "The message is a calm factual report ('delivered' shown but not received, asked neighbours, asks support to check). It contains no explicit emotion or dissatisfaction wording; the prediction 'neutral' follows the guideline's wording that a factual report of a problem is neutral.",
+   "gold_ambiguity": "high",
+   "ambiguity_note": "Gold 'negative' is defensible only because a non-received parcel is inherently unwelcome; by the literal rule in guidelines section 2 (factual report without evaluative language = neutral) 'neutral' is also defensible.",
+   "gold_product_is_train_label": false
+  },
+  {
+   "id": "ddb-test-00049",
+   "input": "Hi, my face masks order came with only 2 of the 3 boxes that I ordered. I would also like to update my phone number later. Please send the third box, the invoice shows 3, thanks",
+   "gold": {
+    "intent": "missing_item",
+    "sentiment": "negative",
+    "order_id": null,
+    "product_name": "face masks",
+    "city": null,
+    "amount_inr": null
+   },
+   "prediction": {
+    "intent": "missing_item",
+    "sentiment": "neutral",
+    "order_id": null,
+    "product_name": "face masks",
+    "city": null,
+    "amount_inr": null
+   },
+   "incorrect_fields": [
+    "sentiment"
+   ],
+   "field_error_kind": {
+    "sentiment": "wrong_value"
+   },
+   "schema_valid": true,
+   "finish_reason": "eos",
+   "language": "english",
+   "subtype": "fewer_units",
+   "category": "health_pharmacy",
+   "codemix": null,
+   "length_bucket": "short",
+   "edge": [
+    "secondary_issue"
+   ],
+   "hard_boundary": false,
+   "raw_response": "{\"intent\": \"missing_item\", \"sentiment\": \"neutral\", \"order_id\": null, \"product_name\": \"face masks\", \"city\": null, \"amount_inr\": null}",
+   "base_model_was_exactly_correct": true,
+   "error_category": "sentiment_neutral_vs_negative_factual_report",
+   "explanation": "Short, polite factual message ('came with only 2 of the 3 boxes ... please send the third box, thanks') with no stated emotion; the prediction 'neutral' matches the literal guideline for factual requests. The base model was exactly correct on this record, so this is a regression caused by fine-tuning.",
+   "gold_ambiguity": "high",
+   "ambiguity_note": "Gold 'negative' has no explicit dissatisfaction wording in the text; the label rests on the situation (missing unit) rather than tone.",
+   "gold_product_is_train_label": true
+  },
+  {
+   "id": "ddb-test-00053",
+   "input": "Namaste, mujhe boAt Airdopes 141 mile hain aur ek earbud kaam hi nahi karta, charging case mein lagane par bhi light nahi jalti. Maine pehle socha tha ki order cancel kar dun jab delivery late ho rahi thi, lekin phir nahi kiya, aur ab afsos ho raha hai. Mujhe pata hai ki ye ek defective piece hai, isliye politely request kar raha hoon ki aap iska replacement bhej dijiye. Maine box aur invoice dono sambhal ke rakhe hain, aur zarurat ho toh video bhi bhej sakta hoon jisme wo kaam nahi kar raha. Aapki madad ke liye bahut dhanyavaad",
+   "gold": {
+    "intent": "damaged_item",
+    "sentiment": "negative",
+    "order_id": null,
+    "product_name": "boAt Airdopes 141",
+    "city": null,
+    "amount_inr": null
+   },
+   "prediction": {
+    "intent": "damaged_item",
+    "sentiment": "negative",
+    "order_id": null,
+    "product_name": "boAt Airdopes",
+    "city": null,
+    "amount_inr": null
+   },
+   "incorrect_fields": [
+    "product_name"
+   ],
+   "field_error_kind": {
+    "product_name": "wrong_value"
+   },
+   "schema_valid": true,
+   "finish_reason": "eos",
+   "language": "hinglish",
+   "subtype": "defective_on_arrival",
+   "category": "electronics",
+   "codemix": "medium",
+   "length_bucket": "long",
+   "edge": [
+    "secondary_issue"
+   ],
+   "hard_boundary": false,
+   "raw_response": "{\"intent\": \"damaged_item\", \"sentiment\": \"negative\", \"order_id\": null, \"product_name\": \"boAt Airdopes\", \"city\": null, \"amount_inr\": null}",
+   "base_model_was_exactly_correct": false,
+   "error_category": "product_name_truncated_model_number",
+   "explanation": "The gold is the full contiguous product 'boAt Airdopes 141'; the prediction drops the trailing model number. No training label ends in a model number (0 of 1,600 train records), so this notation was never demonstrated; this is a hypothesis from data counts, not from model internals.",
+   "gold_ambiguity": "none",
+   "ambiguity_note": "Guideline P-1 explicitly includes a contiguous model number.",
+   "gold_product_is_train_label": false
+  },
+  {
+   "id": "ddb-test-00060",
+   "input": "Hello!!! The novel that I returned from Ranchi on 28 November has not been refunded yet, what a lightning fast refund system!!! I am politely disappointed, please check and let me know the status",
+   "gold": {
+    "intent": "refund_status",
+    "sentiment": "negative",
+    "order_id": null,
+    "product_name": "novel",
+    "city": "Ranchi",
+    "amount_inr": null
+   },
+   "prediction": {
+    "intent": "refund_status",
+    "sentiment": "negative",
+    "order_id": null,
+    "product_name": null,
+    "city": "Ranchi",
+    "amount_inr": null
+   },
+   "incorrect_fields": [
+    "product_name"
+   ],
+   "field_error_kind": {
+    "product_name": "missed_value"
+   },
+   "schema_valid": true,
+   "finish_reason": "eos",
+   "language": "english",
+   "subtype": "refund_not_received_after_return",
+   "category": "books_stationery",
+   "codemix": null,
+   "length_bucket": "medium",
+   "edge": [],
+   "hard_boundary": false,
+   "raw_response": "{\"intent\": \"refund_status\", \"sentiment\": \"negative\", \"order_id\": null, \"product_name\": null, \"city\": \"Ranchi\", \"amount_inr\": null}",
+   "base_model_was_exactly_correct": false,
+   "error_category": "product_name_missed_generic_noun",
+   "explanation": "The only product reference is the bare noun 'novel' ('The novel that I returned from Ranchi'); the prediction returned null as if no product were named. 'novel' never occurs as a product label in the training split. Note the city 'Ranchi' (origin of the return) was correctly left null.",
+   "gold_ambiguity": "low",
+   "ambiguity_note": "'novel' is a single generic noun; it could be read as a generic reference (P-5) but the gold treats it as the product.",
+   "gold_product_is_train_label": false
+  },
+  {
+   "id": "ddb-test-00074",
+   "input": "Namaste, aapki taraf se Rs.7,400/- ke cycling helmet ka order mila, delivery wale ne bahut achhe se baat ki aur helmet ko dhyan se diya. Bas ek chhoti si baat thi ki delivery ek din late thi, lekin koi baat nahi, aap logon ki service achhi hai. Thank you",
+   "gold": {
+    "intent": "other",
+    "sentiment": "positive",
+    "order_id": null,
+    "product_name": "cycling helmet",
+    "city": null,
+    "amount_inr": 7400
+   },
+   "prediction": {
+    "intent": "late_delivery",
+    "sentiment": "positive",
+    "order_id": null,
+    "product_name": "cycling helmet",
+    "city": null,
+    "amount_inr": 7400
+   },
+   "incorrect_fields": [
+    "intent"
+   ],
+   "field_error_kind": {
+    "intent": "wrong_value"
+   },
+   "schema_valid": true,
+   "finish_reason": "eos",
+   "language": "hinglish",
+   "subtype": "delivery_agent_behaviour",
+   "category": "sports_fitness",
+   "codemix": "medium",
+   "length_bucket": "short",
+   "edge": [
+    "mixed_tone"
+   ],
+   "hard_boundary": false,
+   "raw_response": "{\"intent\": \"late_delivery\", \"sentiment\": \"positive\", \"order_id\": null, \"product_name\": \"cycling helmet\", \"city\": null, \"amount_inr\": 7400}",
+   "base_model_was_exactly_correct": false,
+   "error_category": "intent_other_vs_late_delivery_minor_remark",
+   "explanation": "The message praises the delivery person and the service and only remarks that delivery was a day late, adding 'lekin koi baat nahi' (but no problem). The gold is 'other' (praise / agent feedback, rules I-4, I-7); the prediction 'late_delivery' follows the minor lateness remark.",
+   "gold_ambiguity": "moderate",
+   "ambiguity_note": "A real lateness is stated, so a late_delivery reading is understandable; the customer explicitly waives it and asks for nothing.",
+   "gold_product_is_train_label": true
+  },
+  {
+   "id": "ddb-test-00075",
+   "input": "Hello, order 248-1926745-4755203 mein track pants nahi aaya, SanDisk pen drive sahi aa gaya. Mujhe pata hai ki aap log busy rehte ho, isliye mai pareshan nahi hoon, par track pants ki mujhe zaroorat thi. Box sealed tha, maine delivery boy ke saamne khola. Kripya jaldi bhej dijiye ya batayein ki kya karna hai. Maine photos aur video bhi le liya hai jo mai bhej sakta hoon. Dhanyavaad aapki madad ke liye",
+   "gold": {
+    "intent": "missing_item",
+    "sentiment": "negative",
+    "order_id": "248-1926745-4755203",
+    "product_name": "track pants",
+    "city": null,
+    "amount_inr": null
+   },
+   "prediction": {
+    "intent": "late_delivery",
+    "sentiment": "neutral",
+    "order_id": "248-1926745-4755203",
+    "product_name": "track pants",
+    "city": null,
+    "amount_inr": null
+   },
+   "incorrect_fields": [
+    "intent",
+    "sentiment"
+   ],
+   "field_error_kind": {
+    "intent": "wrong_value",
+    "sentiment": "wrong_value"
+   },
+   "schema_valid": true,
+   "finish_reason": "eos",
+   "language": "hinglish",
+   "subtype": "item_missing_from_package",
+   "category": "fashion",
+   "codemix": "medium",
+   "length_bucket": "long",
+   "edge": [
+    "extra_product"
+   ],
+   "hard_boundary": false,
+   "raw_response": "{\"intent\": \"late_delivery\", \"sentiment\": \"neutral\", \"order_id\": \"248-1926745-4755203\", \"product_name\": \"track pants\", \"city\": null, \"amount_inr\": null}",
+   "base_model_was_exactly_correct": false,
+   "error_category": "intent_missing_item_confused_with_late_delivery_and_sentiment_negated_emotion",
+   "explanation": "Intent: 'track pants nahi aaya' (did not come) with an urgent 'jaldi bhej dijiye' was predicted as late_delivery; the message is about one missing item inside a delivered parcel (box sealed, pen drive arrived). Sentiment: the customer writes 'mai pareshan nahi hoon' (I am not upset); the prediction 'neutral' follows the negated-emotion rule S-4.",
+   "gold_ambiguity": "high",
+   "ambiguity_note": "Intent gold is clear (missing_item). The sentiment gold 'negative' conflicts with S-4 as written, and the same phrase 'pareshan nahi' is labelled neutral in test-00094, so the sentiment labels look inconsistent between records.",
+   "gold_product_is_train_label": true
+  },
+  {
+   "id": "ddb-test-00094",
+   "input": "hello, order OD155470941728 mein mustard oil mangaya tha Rohtak ke liye, lekin cashew nuts aa gaye, 8 December ko mila. mujhe pata hai ki ye galti se hota hai, isliye mai pareshan nahi hu. please sahi tel bhej do aur cashew nuts wapas le jane ka tareeka bata do",
+   "gold": {
+    "intent": "wrong_item",
+    "sentiment": "neutral",
+    "order_id": "OD155470941728",
+    "product_name": "mustard oil",
+    "city": "Rohtak",
+    "amount_inr": null
+   },
+   "prediction": {
+    "intent": "wrong_item",
+    "sentiment": "negative",
+    "order_id": "OD155470941728",
+    "product_name": "cashew nuts",
+    "city": "Rohtak",
+    "amount_inr": null
+   },
+   "incorrect_fields": [
+    "sentiment",
+    "product_name"
+   ],
+   "field_error_kind": {
+    "sentiment": "wrong_value",
+    "product_name": "wrong_value"
+   },
+   "schema_valid": true,
+   "finish_reason": "eos",
+   "language": "hinglish",
+   "subtype": "different_product",
+   "category": "grocery",
+   "codemix": "medium",
+   "length_bucket": "medium",
+   "edge": [
+    "number_noise",
+    "received_instead"
+   ],
+   "hard_boundary": false,
+   "raw_response": "{\"intent\": \"wrong_item\", \"sentiment\": \"negative\", \"order_id\": \"OD155470941728\", \"product_name\": \"cashew nuts\", \"city\": \"Rohtak\", \"amount_inr\": null}",
+   "base_model_was_exactly_correct": false,
+   "error_category": "product_name_received_instead_of_ordered_and_sentiment_negated_emotion",
+   "explanation": "Product: the customer ordered mustard oil and received cashew nuts; rule P-3 requires the ORDERED product, but the prediction is the received one (in test-00105, a similar case, the ordered product was extracted correctly, so the behaviour is not consistent). 'mustard oil' is not a train label. Sentiment: 'mai pareshan nahi hu' (I am not upset) is neutral under S-4; the prediction 'negative' reflects the wrong-item situation rather than the stated tone.",
+   "gold_ambiguity": "low",
+   "ambiguity_note": "Product gold is unambiguous. Sentiment gold 'neutral' follows S-4, but a wrong-item delivery being read as negative is understandable.",
+   "gold_product_is_train_label": false
+  },
+  {
+   "id": "ddb-test-00105",
+   "input": "Namaste, order OD198893843231 mein Raipur mein jo aaya wo cashew nuts nahi hai, kuch aur aa gaya, Rs 109 ke the. Maine 8 December ko ye order mila tha aur turant dekha toh galat nikla. Kripya sahi cashew nuts bhijwa dijiye aur galat wale ko wapas le jaane ka arrangement kijiye. Maine packet khola nahi hai",
+   "gold": {
+    "intent": "wrong_item",
+    "sentiment": "neutral",
+    "order_id": "OD198893843231",
+    "product_name": "cashew nuts",
+    "city": "Raipur",
+    "amount_inr": 109
+   },
+   "prediction": {
+    "intent": "wrong_item",
+    "sentiment": "negative",
+    "order_id": "OD198893843231",
+    "product_name": "cashew nuts",
+    "city": "Raipur",
+    "amount_inr": 109
+   },
+   "incorrect_fields": [
+    "sentiment"
+   ],
+   "field_error_kind": {
+    "sentiment": "wrong_value"
+   },
+   "schema_valid": true,
+   "finish_reason": "eos",
+   "language": "hinglish",
+   "subtype": "different_product",
+   "category": "grocery",
+   "codemix": "heavy",
+   "length_bucket": "medium",
+   "edge": [
+    "number_noise"
+   ],
+   "hard_boundary": false,
+   "raw_response": "{\"intent\": \"wrong_item\", \"sentiment\": \"negative\", \"order_id\": \"OD198893843231\", \"product_name\": \"cashew nuts\", \"city\": \"Raipur\", \"amount_inr\": 109}",
+   "base_model_was_exactly_correct": false,
+   "error_category": "sentiment_neutral_vs_negative_factual_report",
+   "explanation": "Wrong item received; the message reports it factually ('galat nikla', asks for the right one and a return) with no emotion words. Gold is neutral by the factual-report rule; the prediction 'negative' follows the wrong-item situation. The order id, product (ordered one), city and amount were all correct.",
+   "gold_ambiguity": "moderate",
+   "ambiguity_note": "Wrong-item complaints are mostly labelled negative in the data, so the gold 'neutral' rests on the absence of tone words.",
+   "gold_product_is_train_label": true
+  },
+  {
+   "id": "ddb-test-00106",
+   "input": "Namaste, order TJ423083 ka room heater Jodhpur mein aaya, jiske ₹1,000.50 maine diye the. Packing bahut achhi thi, lekin uske saath ka remote box mein nahi hai. Delivery fee rs 69 alag se thi. Main pichle hafte Faridabad gaya tha aur wapas aake 8 December ko parcel khola, isliye pata baad mein chala. Mujhe bahut bura laga, remote ke bina heater ka kuch matlab nahi hai. Kripya jaldi se remote bhej dijiye, photos aur box mere paas hain",
+   "gold": {
+    "intent": "missing_item",
+    "sentiment": "negative",
+    "order_id": "TJ423083",
+    "product_name": "room heater",
+    "city": "Jodhpur",
+    "amount_inr": 1000.5
+   },
+   "prediction": {
+    "intent": "damaged_item",
+    "sentiment": "negative",
+    "order_id": "TJ423083",
+    "product_name": "room heater",
+    "city": "Jodhpur",
+    "amount_inr": 1000.5
+   },
+   "incorrect_fields": [
+    "intent"
+   ],
+   "field_error_kind": {
+    "intent": "wrong_value"
+   },
+   "schema_valid": true,
+   "finish_reason": "eos",
+   "language": "hinglish",
+   "subtype": "accessory_missing",
+   "category": "appliances",
+   "codemix": "light",
+   "length_bucket": "medium",
+   "edge": [
+    "distractor_amount",
+    "distractor_city",
+    "number_noise"
+   ],
+   "hard_boundary": false,
+   "raw_response": "{\"intent\": \"damaged_item\", \"sentiment\": \"negative\", \"order_id\": \"TJ423083\", \"product_name\": \"room heater\", \"city\": \"Jodhpur\", \"amount_inr\": 1000.5}",
+   "base_model_was_exactly_correct": true,
+   "error_category": "intent_missing_item_confused_with_damaged_item",
+   "explanation": "The heater arrived and packing was good, but the remote is missing ('remote box mein nahi hai'). The prediction 'damaged_item' does not match any damage statement in the text; the sentence 'remote ke bina heater ka kuch matlab nahi hai' (heater is useless without the remote) may have been read as a defect. Hypothesis only. The base model was exactly correct on this record (regression).",
+   "gold_ambiguity": "low",
+   "ambiguity_note": "Guideline A-5 / subtype accessory_missing: a missing accessory is missing_item.",
+   "gold_product_is_train_label": true
+  },
+  {
+   "id": "ddb-test-00115",
+   "input": "Hello! Aapki service bahut achhi lagti hai, thank you. Order O56877 ke cotton kurta ke liye ₹279 se zyada kat gaye, 8 December ko, aur Rs. 120 ka cashback bhi promise tha jo uski baat nahi kar raha. Mujhe lagta hai ki koi extra fee jodi gayi hai bina bataye. Kya aap bata sakte hain ki ye extra amount kis liye hai? Agar ye galat hai toh wapas kar dijiye, mujhe pata hai aap jaldi theek kar doge. Dhanyavaad aapki madad ke liye",
+   "gold": {
+    "intent": "payment_issue",
+    "sentiment": "positive",
+    "order_id": "O56877",
+    "product_name": "cotton kurta",
+    "city": null,
+    "amount_inr": 279
+   },
+   "prediction": {
+    "intent": "other",
+    "sentiment": "positive",
+    "order_id": "O56877",
+    "product_name": "cotton kurta",
+    "city": null,
+    "amount_inr": 279
+   },
+   "incorrect_fields": [
+    "intent"
+   ],
+   "field_error_kind": {
+    "intent": "wrong_value"
+   },
+   "schema_valid": true,
+   "finish_reason": "eos",
+   "language": "hinglish",
+   "subtype": "charged_more_than_price",
+   "category": "fashion",
+   "codemix": "light",
+   "length_bucket": "long",
+   "edge": [
+    "distractor_amount",
+    "number_noise"
+   ],
+   "hard_boundary": false,
+   "raw_response": "{\"intent\": \"other\", \"sentiment\": \"positive\", \"order_id\": \"O56877\", \"product_name\": \"cotton kurta\", \"city\": null, \"amount_inr\": 279}",
+   "base_model_was_exactly_correct": false,
+   "error_category": "intent_payment_issue_confused_with_other",
+   "explanation": "The message opens with praise, asks why more than the product price was deducted (an unexplained extra fee) and mentions an unfulfilled cashback promise. Gold: payment_issue (the deduction is the problem); the prediction 'other' is consistent with the praise opening and the cashback/offer-query wording.",
+   "gold_ambiguity": "moderate",
+   "ambiguity_note": "Two themes coexist (unexplained deduction vs. a promised cashback / offer query); the audit judged the deduction primary but 'other' is not unreasonable.",
+   "gold_product_is_train_label": false
+  },
+  {
+   "id": "ddb-test-00118",
+   "input": "Hi, my face serum order came with 1 bottle instead of the 2 that I ordered, I paid for both and the invoice mentions 2. I received it on 9 December and I am angry. Please send the second bottle or refund me",
+   "gold": {
+    "intent": "missing_item",
+    "sentiment": "negative",
+    "order_id": null,
+    "product_name": "face serum",
+    "city": null,
+    "amount_inr": null
+   },
+   "prediction": {
+    "intent": "wrong_item",
+    "sentiment": "negative",
+    "order_id": null,
+    "product_name": "face serum",
+    "city": null,
+    "amount_inr": null
+   },
+   "incorrect_fields": [
+    "intent"
+   ],
+   "field_error_kind": {
+    "intent": "wrong_value"
+   },
+   "schema_valid": true,
+   "finish_reason": "eos",
+   "language": "english",
+   "subtype": "fewer_units",
+   "category": "beauty_personal_care",
+   "codemix": null,
+   "length_bucket": "short",
+   "edge": [
+    "number_noise"
+   ],
+   "hard_boundary": false,
+   "raw_response": "{\"intent\": \"wrong_item\", \"sentiment\": \"negative\", \"order_id\": null, \"product_name\": \"face serum\", \"city\": null, \"amount_inr\": null}",
+   "base_model_was_exactly_correct": false,
+   "error_category": "intent_missing_item_confused_with_wrong_item",
+   "explanation": "'came with 1 bottle instead of the 2 that I ordered': the word 'instead' resembles wrong-item phrasing, but the issue is a shortfall in quantity (the second bottle did not arrive), i.e. missing_item (subtype fewer_units). Hypothesis from wording only.",
+   "gold_ambiguity": "moderate",
+   "ambiguity_note": "A quantity shortfall can be seen either as an incomplete order (missing_item) or a wrong quantity; the written intent table treats incomplete deliveries as missing_item.",
+   "gold_product_is_train_label": true
+  },
+  {
+   "id": "ddb-test-00131",
+   "input": "namaste, aloe vera gel ka return Belagavi se 28 November ko kiya tha aur ₹749 ka refund abhi tak nahi aaya, 12 din ho gaye. bas status jaanna hai ki kab tak aayega, koi jaldi nahi hai. thanks aur dhanyavaad",
+   "gold": {
+    "intent": "refund_status",
+    "sentiment": "positive",
+    "order_id": null,
+    "product_name": "aloe vera gel",
+    "city": "Belagavi",
+    "amount_inr": 749
+   },
+   "prediction": {
+    "intent": "refund_status",
+    "sentiment": "neutral",
+    "order_id": null,
+    "product_name": "aloe vera gel",
+    "city": "Belagavi",
+    "amount_inr": 749
+   },
+   "incorrect_fields": [
+    "sentiment"
+   ],
+   "field_error_kind": {
+    "sentiment": "wrong_value"
+   },
+   "schema_valid": true,
+   "finish_reason": "eos",
+   "language": "hinglish",
+   "subtype": "refund_not_received_after_return",
+   "category": "beauty_personal_care",
+   "codemix": "medium",
+   "length_bucket": "medium",
+   "edge": [
+    "number_noise"
+   ],
+   "hard_boundary": false,
+   "raw_response": "{\"intent\": \"refund_status\", \"sentiment\": \"neutral\", \"order_id\": null, \"product_name\": \"aloe vera gel\", \"city\": \"Belagavi\", \"amount_inr\": 749}",
+   "base_model_was_exactly_correct": false,
+   "error_category": "sentiment_positive_vs_neutral_courtesy_closing",
+   "explanation": "A status query for a pending refund with 'koi jaldi nahi hai' (no hurry) and a closing 'thanks aur dhanyavaad'. Guideline S-3 says a sign-off 'thank you' does not make a message positive, and the prediction 'neutral' follows that rule. The gold 'positive' was set by the pre-freeze human audit (generator scenario said neutral; audit item A008 changed it to positive), so the model reproduced the original, pre-audit label.",
+   "gold_ambiguity": "high",
+   "ambiguity_note": "Gold is a borderline human judgement that conflicts with the literal reading of S-3; this is the most clearly questionable label in the error set.",
+   "gold_product_is_train_label": true
+  },
+  {
+   "id": "ddb-test-00153",
+   "input": "Namaste, order 1492702787 ka parcel aaj mila lekin board game uske andar tha hi nahi, sirf sports shoes the jo bilkul sahi hain. Mujhe thoda bura laga kyunki board game bachchon ke liye mangaya tha. Kripya board game jaldi bhej dijiye ya mujhe bataiye ki kya karna hoga",
+   "gold": {
+    "intent": "missing_item",
+    "sentiment": "negative",
+    "order_id": "1492702787",
+    "product_name": "board game",
+    "city": null,
+    "amount_inr": null
+   },
+   "prediction": {
+    "intent": "wrong_item",
+    "sentiment": "negative",
+    "order_id": "1492702787",
+    "product_name": "board game",
+    "city": null,
+    "amount_inr": null
+   },
+   "incorrect_fields": [
+    "intent"
+   ],
+   "field_error_kind": {
+    "intent": "wrong_value"
+   },
+   "schema_valid": true,
+   "finish_reason": "eos",
+   "language": "hinglish",
+   "subtype": "empty_box",
+   "category": "toys_baby",
+   "codemix": "medium",
+   "length_bucket": "short",
+   "edge": [
+    "extra_product"
+   ],
+   "hard_boundary": true,
+   "raw_response": "{\"intent\": \"wrong_item\", \"sentiment\": \"negative\", \"order_id\": \"1492702787\", \"product_name\": \"board game\", \"city\": null, \"amount_inr\": null}",
+   "base_model_was_exactly_correct": false,
+   "error_category": "intent_missing_item_confused_with_wrong_item",
+   "explanation": "'board game uske andar tha hi nahi, sirf sports shoes the jo bilkul sahi hain': the parcel contains the correct shoes and lacks the board game, so one item is missing. The prediction 'wrong_item' may reflect the 'only shoes were there' phrasing; hypothesis only.",
+   "gold_ambiguity": "low",
+   "ambiguity_note": "Hard-boundary subtype (empty_box); the text states the shoes are correct, which supports missing_item.",
+   "gold_product_is_train_label": true
+  },
+  {
+   "id": "ddb-test-00175",
+   "input": "Hi, the hoodie in order QL6-5277-YE arrived with the box torn and the hoodie crushed and dirty. I was in Thrissur last week and my brother received the parcel, he told me about the damage. I am frustrated, please send a fresh one",
+   "gold": {
+    "intent": "damaged_item",
+    "sentiment": "negative",
+    "order_id": "QL6-5277-YE",
+    "product_name": "hoodie",
+    "city": null,
+    "amount_inr": null
+   },
+   "prediction": {
+    "intent": "damaged_item",
+    "sentiment": "negative",
+    "order_id": "QL6-5277-YE",
+    "product_name": "hoodie",
+    "city": "Thrissur",
+    "amount_inr": null
+   },
+   "incorrect_fields": [
+    "city"
+   ],
+   "field_error_kind": {
+    "city": "spurious_value"
+   },
+   "schema_valid": true,
+   "finish_reason": "eos",
+   "language": "english",
+   "subtype": "broken_crushed",
+   "category": "fashion",
+   "codemix": null,
+   "length_bucket": "medium",
+   "edge": [
+    "only_other_city"
+   ],
+   "hard_boundary": false,
+   "raw_response": "{\"intent\": \"damaged_item\", \"sentiment\": \"negative\", \"order_id\": \"QL6-5277-YE\", \"product_name\": \"hoodie\", \"city\": \"Thrissur\", \"amount_inr\": null}",
+   "base_model_was_exactly_correct": false,
+   "error_category": "city_spurious_non_delivery_city",
+   "explanation": "Thrissur appears only as where the customer was last week and where 'my brother received the parcel'. The gold is null (guideline C-2: travel / relative's city is not the city); the prediction extracted it. The text can be read as the parcel having been delivered in Thrissur, so the extraction is not unreasonable.",
+   "gold_ambiguity": "high",
+   "ambiguity_note": "Gold depends on a subtle rule. Also, docs/ANNOTATION_GUIDELINES.md says such only-a-non-delivery-city cases are 'not generated', yet the generator has an only_other_city edge (26 train / 4 validation / 2 test records): documentation/data inconsistency to fix in the write-up.",
+   "gold_product_is_train_label": true
+  },
+  {
+   "id": "ddb-test-00205",
+   "input": "hi, order ORD-443118 came with a wrong mixer grinder jar, i got curtains instead, annoyed. the protein powder in the same order is fine. the payment page was also slow but that is minor. please send the right jar and tell me how to return the curtains, thanks",
+   "gold": {
+    "intent": "wrong_item",
+    "sentiment": "negative",
+    "order_id": "ORD-443118",
+    "product_name": "mixer grinder jar",
+    "city": null,
+    "amount_inr": null
+   },
+   "prediction": {
+    "intent": "wrong_item",
+    "sentiment": "negative",
+    "order_id": "ORD-443118",
+    "product_name": "mixer grinder",
+    "city": null,
+    "amount_inr": null
+   },
+   "incorrect_fields": [
+    "product_name"
+   ],
+   "field_error_kind": {
+    "product_name": "wrong_value"
+   },
+   "schema_valid": true,
+   "finish_reason": "eos",
+   "language": "english",
+   "subtype": "wrong_variant_or_brand",
+   "category": "home_kitchen",
+   "codemix": null,
+   "length_bucket": "short",
+   "edge": [
+    "extra_product",
+    "number_noise",
+    "received_instead",
+    "secondary_issue"
+   ],
+   "hard_boundary": false,
+   "raw_response": "{\"intent\": \"wrong_item\", \"sentiment\": \"negative\", \"order_id\": \"ORD-443118\", \"product_name\": \"mixer grinder\", \"city\": null, \"amount_inr\": null}",
+   "base_model_was_exactly_correct": false,
+   "error_category": "product_name_truncated_unseen_product",
+   "explanation": "Gold 'mixer grinder jar' (the part that is wrong); prediction 'mixer grinder'. The three test records with this gold product are all wrong in the same way, and neither string occurs as a train label (train products ending in 'jar' are only 'glass jar set'), consistent with a generalization gap on unseen product names.",
+   "gold_ambiguity": "low",
+   "ambiguity_note": "The complaint is about the jar, so 'mixer grinder jar' is the right span; 'mixer grinder' names the parent appliance.",
+   "gold_product_is_train_label": false
+  },
+  {
+   "id": "ddb-test-00214",
+   "input": "Hello, I am still waiting for the refund of Rs 3,199 for order ord12917, the mixer grinder jar that I cancelled. The parcel was shipped from Ujjain and I cancelled it before it reached Jhansi on 4 December. Earlier complaint SV9-2804-HW was also about the same issue. I am frustrated, please share the status",
+   "gold": {
+    "intent": "refund_status",
+    "sentiment": "negative",
+    "order_id": "ord12917",
+    "product_name": "mixer grinder jar",
+    "city": "Jhansi",
+    "amount_inr": 3199
+   },
+   "prediction": {
+    "intent": "refund_status",
+    "sentiment": "negative",
+    "order_id": "ord12917",
+    "product_name": "mixer grinder",
+    "city": "Jhansi",
+    "amount_inr": 3199
+   },
+   "incorrect_fields": [
+    "product_name"
+   ],
+   "field_error_kind": {
+    "product_name": "wrong_value"
+   },
+   "schema_valid": true,
+   "finish_reason": "eos",
+   "language": "english",
+   "subtype": "refund_after_cancellation",
+   "category": "home_kitchen",
+   "codemix": null,
+   "length_bucket": "short",
+   "edge": [
+    "distractor_city",
+    "number_noise",
+    "second_order_id"
+   ],
+   "hard_boundary": false,
+   "raw_response": "{\"intent\": \"refund_status\", \"sentiment\": \"negative\", \"order_id\": \"ord12917\", \"product_name\": \"mixer grinder\", \"city\": \"Jhansi\", \"amount_inr\": 3199}",
+   "base_model_was_exactly_correct": false,
+   "error_category": "product_name_truncated_unseen_product",
+   "explanation": "Same pattern as test-00205: 'mixer grinder jar' shortened to 'mixer grinder'. Other fields (order id, amount 3,199, city null while Ujjain/Jhansi are origin/transit) were correct, including the distractor order id and city.",
+   "gold_ambiguity": "low",
+   "ambiguity_note": "As test-00205.",
+   "gold_product_is_train_label": false
+  },
+  {
+   "id": "ddb-test-00216",
+   "input": "Hello, order O5880 for the mixer grinder jar arrived in Karnal with a leak and the packing was wet all over. I paid ₹ 1499 for it and I am politely disappointed. It arrived on 9 December. Please look into this and arrange a replacement at your earliest convenience, thank you",
+   "gold": {
+    "intent": "damaged_item",
+    "sentiment": "negative",
+    "order_id": "O5880",
+    "product_name": "mixer grinder jar",
+    "city": "Karnal",
+    "amount_inr": 1499
+   },
+   "prediction": {
+    "intent": "damaged_item",
+    "sentiment": "negative",
+    "order_id": "O5880",
+    "product_name": "mixer grinder",
+    "city": "Karnal",
+    "amount_inr": 1499
+   },
+   "incorrect_fields": [
+    "product_name"
+   ],
+   "field_error_kind": {
+    "product_name": "wrong_value"
+   },
+   "schema_valid": true,
+   "finish_reason": "eos",
+   "language": "english",
+   "subtype": "leaking_spilled",
+   "category": "home_kitchen",
+   "codemix": null,
+   "length_bucket": "short",
+   "edge": [
+    "number_noise"
+   ],
+   "hard_boundary": false,
+   "raw_response": "{\"intent\": \"damaged_item\", \"sentiment\": \"negative\", \"order_id\": \"O5880\", \"product_name\": \"mixer grinder\", \"city\": \"Karnal\", \"amount_inr\": 1499}",
+   "base_model_was_exactly_correct": true,
+   "error_category": "product_name_truncated_unseen_product",
+   "explanation": "Same pattern as test-00205 ('mixer grinder jar' -> 'mixer grinder'). The base model was exactly correct on this record, so fine-tuning introduced a regression on this unseen product name.",
+   "gold_ambiguity": "low",
+   "ambiguity_note": "As test-00205.",
+   "gold_product_is_train_label": false
+  },
+  {
+   "id": "ddb-test-00231",
+   "input": "Namaste, order HM4002239 ka delivery wala banda bahut jaldi mein tha, usne bell bajayi aur kuch hi second mein wapas chala gaya. Order ₹1799 ka tha aur mai ghar par hi tha. Ye mai aapko inform kar raha hoon taaki aap agent ko batayein, koi shikayat nahi hai bas jaankari ke liye",
+   "gold": {
+    "intent": "other",
+    "sentiment": "neutral",
+    "order_id": "HM4002239",
+    "product_name": null,
+    "city": null,
+    "amount_inr": 1799
+   },
+   "prediction": {
+    "intent": "late_delivery",
+    "sentiment": "neutral",
+    "order_id": "HM4002239",
+    "product_name": null,
+    "city": null,
+    "amount_inr": 1799
+   },
+   "incorrect_fields": [
+    "intent"
+   ],
+   "field_error_kind": {
+    "intent": "wrong_value"
+   },
+   "schema_valid": true,
+   "finish_reason": "eos",
+   "language": "hinglish",
+   "subtype": "delivery_agent_behaviour",
+   "category": "home_kitchen",
+   "codemix": "heavy",
+   "length_bucket": "medium",
+   "edge": [],
+   "hard_boundary": false,
+   "raw_response": "{\"intent\": \"late_delivery\", \"sentiment\": \"neutral\", \"order_id\": \"HM4002239\", \"product_name\": null, \"city\": null, \"amount_inr\": 1799}",
+   "base_model_was_exactly_correct": false,
+   "error_category": "intent_other_vs_late_delivery_agent_feedback",
+   "explanation": "The message is information about a delivery person who rang the bell and left quickly; it says 'koi shikayat nahi hai' (no complaint) and mentions no delay. Gold: other (delivery-agent feedback). The prediction 'late_delivery' has no support in the text; the word 'jaldi' (in a hurry) is the only time-related wording, which may have been misread. Hypothesis only.",
+   "gold_ambiguity": "none",
+   "ambiguity_note": "The gold is well supported; this is a genuine model error.",
+   "gold_product_is_train_label": false
+  },
+  {
+   "id": "ddb-test-00237",
+   "input": "Hello!!! Order #332546 has been rescheduled for the fifth time!!! Kindly confirm the actual delivery date and share the status of the parcel, which has been pending for over a week now!!!",
+   "gold": {
+    "intent": "late_delivery",
+    "sentiment": "negative",
+    "order_id": "332546",
+    "product_name": null,
+    "city": null,
+    "amount_inr": null
+   },
+   "prediction": {
+    "intent": "late_delivery",
+    "sentiment": "neutral",
+    "order_id": "332546",
+    "product_name": null,
+    "city": null,
+    "amount_inr": null
+   },
+   "incorrect_fields": [
+    "sentiment"
+   ],
+   "field_error_kind": {
+    "sentiment": "wrong_value"
+   },
+   "schema_valid": true,
+   "finish_reason": "eos",
+   "language": "english",
+   "subtype": "repeatedly_rescheduled",
+   "category": "sports_fitness",
+   "codemix": null,
+   "length_bucket": "short",
+   "edge": [],
+   "hard_boundary": false,
+   "raw_response": "{\"intent\": \"late_delivery\", \"sentiment\": \"neutral\", \"order_id\": \"332546\", \"product_name\": null, \"city\": null, \"amount_inr\": null}",
+   "base_model_was_exactly_correct": false,
+   "error_category": "sentiment_neutral_vs_negative_emphatic_punctuation",
+   "explanation": "'rescheduled for the fifth time!!!' and 'pending for over a week' with triple exclamation marks but no explicit emotion word. The gold 'negative' was set by the pre-freeze human audit (the generator scenario said neutral; audit item A052 changed it); the model predicted neutral, i.e. the original scenario label.",
+   "gold_ambiguity": "high",
+   "ambiguity_note": "Whether punctuation and repetition alone make a message negative is a judgement call under S-1/S-4; a second annotator might disagree with the override.",
+   "gold_product_is_train_label": false
+  }
+ ]
+}
