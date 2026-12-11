@@ -111,7 +111,7 @@ edges; bare-date `tier_valid_until` valid through that day; refund-status answer
 
 Blockers: none.
 
-## Phase 2: MCP and retrieval. COMPLETE (pending your review; nothing committed)
+## Phase 2: MCP and retrieval. COMPLETE (committed by you as `9b25dbf`)
 
 Phase 1A baseline: your commit `c47dddd` (on top of `24e2404`) already contained the audit changes, so no
 extra commit was made.
@@ -193,16 +193,112 @@ Limitations and blockers: none blocking. Windows is the only platform exercised;
 Servers load articles once at startup (no file watching, as specified). Names match exactly (case and spacing folded); no fuzzy
 name search. The LLM has not yet been given the tool specs: that is Phase 3.
 
-## Phase 3: Agents and CLI. NOT STARTED (4 h)
+## Phase ## Phase 3: Agents and CLI. IMPLEMENTED; live verification PARTIAL (blocked by OpenRouter credit)
 
-- [ ] Worker runtime, role specs, LangGraph supervisor
-- [ ] Budget, evidence, traces
-- [ ] CLI, output validation, clarification, abstention, isolation
+Baseline: Phase 2 was already committed by you as `9b25dbf`; no extra commit was made. Phase 3 is uncommitted.
 
-Acceptance: exact assignment command works; no case exceeds 10 requests; one failing case leaves others intact.
-Verify: `pytest tests/test_runtime.py tests/test_cli.py`
+- [x] Typed LangGraph state and graph: plan -> worker (repeat) -> review -> [one extra round] -> finalize (`agents/graph.py`)
+- [x] One worker runtime for triage_agent, account_agent, policy_agent; role specs with tool allowlists from live MCP schemas (`agents/worker.py`, `agents/roles.py`)
+- [x] Model-driven plan, delegations and tool selection; native function calling, several calls per response
+- [x] Delegations as JSON {from, to, goal, inputs}; findings returned the same way; shared notes
+- [x] 10-request budget counted before sending, failures/repairs/retries included, SDK retries off (`core/llm.py`)
+- [x] Evidence registry, identity verification from evidence, deterministic money/priority/citation fields, reply validation and templates (`agents/evidence.py`, `agents/finalize.py`, `agents/replies.py`)
+- [x] Clarification and abstention; tool failure after retry abstains; model failure after retry abstains
+- [x] CLI `python -m app.run --input ... --output ...`, input validation, safe trace names, exact output schema (`app/`)
+- [x] Per-case JSONL traces with the assignment's fields and six events only (`core/trace.py`)
+- [x] Tests: runtime (scripted model + real MCP) and CLI (real subprocess, real MCP, local fake model server)
+- [x] Live run with the development model on a representative subset and on alternate data (results below)
+- [ ] Live re-run of 7 inputs on the final code (G16-G20, two injection cases): blocked, see Blockers
 
-## Phase 4: Evaluation and robustness. NOT STARTED (3 h)
+Acceptance: exact CLI runs; agents and delegation model-driven; no case over 10 requests; money deterministic;
+citations validated; clarification and abstention; failures isolated; schema-exact results and traces; English and
+Hinglish live; alternate data live; existing tests pass; docs match.
+Verify: `.venv311\Scripts\python -m pytest tests -q` and `python -m app.run --input data/cases.jsonl --output out/`
+
+### Tests (`.venv311`, Python 3.11.15)
+`python -m pytest tests -q`: **296 passed, 0 failed** (about 100 s): previous 244 unchanged, plus `test_runtime.py` 25,
+`test_cli.py` 7 and `test_llm_limits.py` 20 (see the 402 fix below). Scripted-model tests check the runtime only; they are not evidence of model quality.
+
+### Live runs (development model `openai/gpt-4o-mini` via OpenRouter; real model responses, real MCP)
+Final code (no expected answers read; checked afterwards against `data/expected.jsonl` by hand):
+
+| Case | What it covers | Live result | Requests |
+| --- | --- | --- | --- |
+| G01 | English, partial refund, coupon share | answered, P2, 77.50, cites orders:O1201, KB-007 | 9 |
+| G02 | Hinglish, exactly 48 h, Gold valid | answered, P2, 80, instant wallet | 10 |
+| G03 | refused, 48 h + 1 min | answered, P3, not eligible | 9 |
+| G06 | Hinglish, whole order incl. delivery fee | answered, P2, 233 | 9 |
+| G11 | claim above 5,000, Gold valid | answered, P1, 5400, escalated (no instant promise) | 9 |
+| G12 | 4th refund in 30 days | answered, P1, 180, cites R0901-R0903 | 9 |
+| G14 | refund status | answered, P3, recorded 120 on 2026-11-29, cites R0907 (*) | 6 |
+| G15 | unknown order | abstained | 9 |
+| ALT1 | alternate DB + docs, 2 of 3 units, Gold | answered, P2, 59.99, instant wallet, cites KB-A07 (alternate article) | 9 |
+| ALT2 | alternate DB, ambiguous name resolved by ID, 4th refund | answered, P1, 800, cites RF-21..RF-23 (RF-20 outside window) | 10 |
+
+(*) The model's G14 draft said the refund was "in process"; that claim is unsupported, so the reply check was
+tightened afterwards (regression test added). With the new check the template reply is used.
+All 10 match the hand-derived expectations on status, priority, eligibility and amount. Maximum requests in any
+case: 10; no case exceeded 10 in any run (including the failed runs below).
+
+Verified live on earlier prompt revisions during development, not re-run on the final code: G07 (mixed
+eligibility, 162), G09 (Gold valid at exactly as_of, missing item, 399), G16 (English information, category other),
+G17 (Hinglish information), G18 (identity mismatch: needs_clarification, nothing disclosed), G19 (unstated quantity:
+needs_clarification), G20 (late delivery, no refund, P3).
+
+Representative model-chosen tool sequence (G01): triage kb_search x2, kb_get_article x2; account order_get +
+customer_get(name) in one response; policy check_refund_eligibility + compute_refund_amount + escalation_check in one
+response; as_of injected by the runtime. Alternate case ALT2: account chose customer_get(customer_id=U-77, name=Sunil
+Rao) because two customers share the name.
+
+### Defects found in Phase 3 and corrected (each from a real trace or test)
+1. LangGraph did not pass `config` to nodes typed `dict` -> nodes annotated `RunnableConfig` (every case had abstained; isolation worked).
+2. account_agent mislabelled verified owners as "mismatch" -> identity is decided from evidence (owner record, `name_matches`); agent labels can be corrected either way.
+3. Identity gate applied only to refund request types (G18 abstained) -> applied to any unresolved identity.
+4. triage_agent spent 4-6 requests; later agents were starved -> economy guidance, fair-share allowance, forced last-turn submit, reserve 1 per pending delegation.
+5. Repeated identical calls ended the worker and lost its findings -> two repeats force a submit turn.
+6. OpenRouter HTTP 402 from reserving the model's full output limit -> `max_tokens` 800 per request.
+7. Safety: policy_agent turned a late-delivery fee request into a whole-order claim (would have refunded 205) -> prompt rule and request-type definitions; no item claim, no policy tools.
+8. Planner omitted policy_agent for refund claims; review did not ask for it -> plan rule and `open_items` in FACTS (review then delegates).
+9. `LLMClient` converted only some exception types; others crashed the case -> any Exception becomes a counted `LLMError`.
+10. A worker whose model failed twice left a gap that became a clarification -> the case abstains.
+11. Earlier refunds were cited even when they did not affect the decision -> cited only if they capped the amount or blocked a whole-order refund.
+12. Refund-status drafts claimed progress ("in process") -> such claims are rejected, the template is used.
+13. Information answers using a verified order did not cite it -> `orders:<id>` added.
+
+### OpenRouter 402 and output-token limit fix
+Cause: `scripts/smoke_test.py` sent no `max_tokens`, so OpenRouter reserved credit for the model's 16,384-token output
+limit and answered 402 when the balance could not cover it. The application already sent a fixed `max_tokens` of 800, but
+it was not configurable.
+- `LLM_MAX_TOKENS` (optional; empty = 2048; valid range 256-16384). Invalid values are a configuration error: the CLI
+  reports it and writes every case as abstained (exit 2); the smoke test stops with BLOCKED. Added to `.env.example` and README.
+- Sent as `max_tokens` on every request by `core/llm.py` and by the smoke test; other request fields unchanged
+  (native tool calling, temperature 0, `max_retries=0`, `LLM_TIMEOUT_S`, the ten-request budget).
+- A reply with `finish_reason == "length"` raises `LLMTruncated` and is never used, even if its JSON parses. It counts
+  against the budget and gets one counted retry that asks the model to be shorter (the identical request would be cut off again).
+- HTTP 402 raises `LLMCreditError`: no retry, the case abstains with a clear reason. The client then refuses to send
+  further requests for the rest of the run (nothing is sent or counted), so later cases abstain at once and stderr says why.
+- Tests (`tests/test_llm_limits.py`, two in `test_cli.py`): setting parsing; the limit on every request and through the CLI;
+  truncated reply rejected with valid-looking tool arguments; 402 not retried and blocking later requests; 402 while planning
+  and inside a worker abstain after 1 and 2 requests; truncated plan retried once with the shorter-reply nudge.
+- Live smoke test (`python scripts/smoke_test.py llm`, default 2048): PASS, `openai/gpt-4o-mini`, 2 requests.
+
+### Known limitations
+- Requests per case are often 9-10 with gpt-4o-mini (it tends to read articles one per turn); the cap holds but leaves
+  little room for a second review round. Fewer than 10 requests would need a model that batches tool calls more.
+- Identity: an order ID alone identifies the order; a name or customer ID in the message must match. Not authentication.
+- Prompt-injection measures are practical (delimiting, code-enforced permissions and money), not a guarantee.
+- Clarification and abstention use P3 and a null amount by convention, even if an escalation might later apply.
+- The deterministic review fallback (no budget left) writes template replies.
+
+### Blockers
+- **OpenRouter credit not confirmed.** `GET /api/v1/credits` still reports `total_credits: 0` (usage 0.185). The 2048-token
+  smoke test passes, but earlier batch runs hit HTTP 402 "in-flight requests" even with `max_tokens` 800, so the balance may
+  be too small for a full run. The full 20-case run has NOT been started; it waits for confirmed credit. Live runs stopped mid-batch twice; those cases abstained correctly (counted, retried once, run continued).
+  Remaining live checks on the final code: G16-G20 and the two prompt-injection inputs. Add credit (about USD 1 is
+  plenty: a case costs well under a cent with gpt-4o-mini) and run
+  `python -m app.run --input data/cases.jsonl --output out/` (Phase 4 will do the full evaluation).
+
+4: Evaluation and robustness. NOT STARTED (3 h)
 
 - [ ] `make eval` with five metrics and model name
 - [ ] Alternate dataset and failure scenarios

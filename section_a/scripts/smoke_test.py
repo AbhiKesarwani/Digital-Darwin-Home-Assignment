@@ -53,7 +53,12 @@ async def check_mcp() -> None:
 
 def check_llm() -> None:
     """One full tool-calling round trip: request a call, return its result."""
-    from openai import OpenAI
+    from pathlib import Path
+
+    from openai import APIStatusError, OpenAI
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from app.config import ConfigError, parse_max_tokens
 
     load_dotenv()
     missing = [v for v in ("LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL") if not os.environ.get(v)]
@@ -68,6 +73,26 @@ def check_llm() -> None:
         timeout=60,
     )
     model = os.environ["LLM_MODEL"]
+    try:
+        # Without an explicit limit, providers such as OpenRouter reserve credit for the model's
+        # full output limit (for example 16,384 tokens) and may answer HTTP 402.
+        max_tokens = parse_max_tokens(os.environ.get("LLM_MAX_TOKENS"))
+    except ConfigError as exc:
+        raise SystemExit(f"BLOCKED: {exc}")
+
+    def ask(messages: list[Any]) -> Any:
+        try:
+            response = client.chat.completions.create(model=model, messages=messages, tools=tools,
+                                                      max_tokens=max_tokens)
+        except APIStatusError as exc:
+            if exc.status_code == 402:
+                raise SystemExit("BLOCKED: HTTP 402 insufficient credit for this request: add credit or lower "
+                                 f"LLM_MAX_TOKENS (now {max_tokens}).")
+            raise SystemExit(f"FAIL: provider error {exc.status_code}")
+        if response.choices[0].finish_reason == "length":
+            raise SystemExit(f"FAIL: reply cut off at {max_tokens} tokens; raise LLM_MAX_TOKENS")
+        return response
+
     tools = [{
         "type": "function",
         "function": {
@@ -82,7 +107,7 @@ def check_llm() -> None:
     }]
     messages: list[Any] = [{"role": "user", "content": "What is the status of order O1023?"}]
 
-    first = client.chat.completions.create(model=model, messages=messages, tools=tools)
+    first = ask(messages)
     reply = first.choices[0].message
     if not reply.tool_calls:
         raise SystemExit(f"FAIL: {model} answered without a tool call")
@@ -99,7 +124,7 @@ def check_llm() -> None:
         "tool_call_id": call.id,
         "content": json.dumps({"order_id": "O1023", "status": "delivered"}),
     })
-    second = client.chat.completions.create(model=model, messages=messages, tools=tools)
+    second = ask(messages)
     answer = second.choices[0].message.content or ""
     if "delivered" not in answer.lower():
         raise SystemExit(f"FAIL: tool result not used. Reply: {answer[:200]!r}")

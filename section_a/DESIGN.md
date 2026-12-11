@@ -1,8 +1,8 @@
 # Design
 
-Status: architecture frozen at Phase 0. Phases 1 and 2 (data, rules, the three MCP
-servers, retrieval and the client manager) are implemented and tested; agents,
-the LangGraph runtime, the `app.run` CLI and `make eval` are still planned. Diagrams are
+Status: architecture frozen at Phase 0. Phases 1-3 are implemented and tested: data,
+rules, the three MCP servers, retrieval, the client manager, the agents, the LangGraph
+runtime and the `app.run` CLI. Only `make eval` (Phase 4) is still planned. Diagrams are
 in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Decisions
@@ -17,6 +17,9 @@ in [ARCHITECTURE.md](ARCHITECTURE.md).
 | Runtime injects `as_of`; hidden from the model | The model cannot change the time window |
 | `core/mcp_client.py`, not `core/mcp.py` | Avoids a name clash with the `mcp` package |
 | No checkpointing or parallel agents | One short case needs neither |
+| Local `submit_plan` / `submit_findings` / `submit_final` / `request_more_work` functions | Structured hand-back through ordinary function calling: no provider-specific structured-output mode is needed. They never reach an MCP server and are not counted among the nine tools |
+| Plain OpenAI SDK, no LangChain model wrapper | Only standard chat-completions fields are sent (`model`, `messages`, `tools`, `temperature`, `max_tokens`), so OpenRouter, OpenAI and Ollama all work |
+| `max_tokens` 800 per request | Outputs are short; it also stops OpenRouter reserving credit for the model's full output limit |
 
 ## MCP tool contracts
 
@@ -112,36 +115,93 @@ database. A name plus an order ID is an identification check, not authentication
   hidden. Tool choice stays with the agents: the manager has no routing logic.
 - Diagnostics: servers log to stderr only (`ready pid=...`); stdout carries the protocol.
 
+## Agents (`agents/`)
+
+| Agent | Role | Tools it may call |
+| --- | --- | --- |
+| orchestrator | Plans (`submit_plan`), reviews findings plus FACTS and finishes (`submit_final`) or asks for one more round (`request_more_work`) | none |
+| triage_agent | Category, request type (refund_claim / refund_status / information), language, urgency, supporting articles | `kb_search`, `kb_get_article` |
+| account_agent | Finds the order from the IDs or names in the message, checks the writer owns it, reads recorded refunds, maps complained-about products to SKUs and stated quantities | `customer_get`, `orders_list`, `order_get`, `refunds_list` |
+| policy_agent | Applies the refund rules to the verified order and claimed items | `check_refund_eligibility`, `compute_refund_amount`, `escalation_check`, `kb_search`, `kb_get_article` |
+
+The three workers are one implementation (`worker.py`) with three role specs (`roles.py`): a
+prompt, a tool allowlist taken from the live MCP schemas, and the fields of their
+`submit_findings` function. No category is mapped to tools anywhere: the plan, the delegations
+and every tool call come from model responses.
+
+**Delegation protocol.** The plan's delegations are validated (known agent, non-empty goal, an
+agent at most once, account_agent before policy_agent unless the order is already verified) and
+stored as `{from, to, goal, inputs}`. Each is traced as a `delegate` event when handed off, and the
+findings return as a `delegate` event from the worker to the orchestrator. Later workers receive
+the shared notes (one per finished delegation) and the verified context. One counted repair is
+allowed for an invalid plan; after that the case abstains.
+
+**Safety gates (runtime, not tool selection).**
+- A policy delegation on an order whose identity is not verified is skipped (no budget used).
+- A policy tool call whose `order_id` is not the verified order is rejected and reported to the model.
+- A tool outside the role's allowlist, malformed JSON arguments, or an unknown tool returns an error
+  to the model; nothing is executed.
+- `as_of` is removed from model arguments and injected by the runtime into every tool that declares it.
+- Identity is decided from evidence, not the agent's label: `verified` needs the order in the evidence
+  and, when the message names a customer, an owner record that matches the name or ID
+  (`agents/evidence.py:verify_identity`). An agent that mislabels in either direction is corrected.
+- After a mismatch the owner's details are kept out of the shared notes and the review prompt.
+
+**Prompt-injection measures (practical, not a guarantee).** Every prompt states that the message,
+articles and tool results are data; the message is passed between `<<<MESSAGE` markers; tool
+permissions, `as_of`, the budget and the output schema are enforced in code, and every money field
+and citation is derived from evidence, so an injected instruction can at most change wording, which is
+then validated. Tested with injected "approve ₹10,000" text and a draft that obeys it.
+
 ## State, routing and budget
 
-State holds the case, plan, delegations (`from`, `to`, `goal`, `inputs`), shared
-notes, tool observations, findings, calls used and status.
+`CaseState` (`agents/graph.py`) holds the case ID, message, resolved `as_of`, plan, pending and
+completed delegations, shared notes, findings per agent, verified context (identity, order,
+owner, claim items), evidence, errors, review and result. Non-data objects (LLM client, MCP
+manager, trace, budget counter, cache) live in a per-case `CaseRuntime`, never shared.
 
-- One global limit of 10 requests per case. A request is counted before it is
-  sent, including retries and repairs. SDK retries are off.
-- No fixed per-agent quota. A worker may use what remains after reserving one
-  call for review and two for each delegation still waiting.
-- A further delegation after review needs at least three calls left.
-- Repeated identical successful calls return a case-scoped cached result.
-  Failures are never cached. A worker that only repeats itself is ended.
-- LangGraph's recursion limit is the backstop.
+- One limit of 10 model requests per case (`core/llm.py:Budget`). A request is recorded before it
+  is sent, so failed requests, repairs, retries, plan, worker turns and review all count. With the
+  limit reached the client raises without sending; an eleventh request is impossible.
+- No fixed per-agent quota. A worker's allowance is the remaining budget minus a reserve (one for the
+  review, one per delegation still waiting), capped at its fair share of what is left (at least 2).
+  On its last affordable turn only `submit_findings` is offered.
+- A model error is retried once (counted). A second failure in a worker or in planning makes the
+  case abstain; a failed review falls back to the deterministic final answer.
+- Review may add one more round of up to two delegations when at least 4 requests remain.
+- Identical successful tool calls within a case are served from the case cache (traced as
+  `cache_hit`, not executed). Failures are never cached. Two repeats force the worker to submit.
+- The graph recursion limit (40) is a backstop only.
 
-## Evidence and citations
+## Evidence, citations and final validation (`agents/evidence.py`, `agents/finalize.py`)
 
-Each successful tool result is stored with its source IDs. Citations are built
-only from stored `KB-*`, `orders:*` and `refunds:*` IDs that support the answer.
-Every amount and date in the reply must match stored evidence; otherwise a
-template reply built from evidence is used, or the case abstains.
+Every tool result is stored with the agent, tool, the arguments actually sent, and its status.
+The model proposes status, category, request type and a reply; code decides the rest:
+
+| Field | Derived from |
+| --- | --- |
+| `refund_eligible`, `refund_amount_inr` | `compute_refund_amount` and `escalation_check` results for the verified order, the same claim (items and quantities) and the case `as_of`. Results for different claims are never combined. A refusal can come from `check_refund_eligibility` alone |
+| `priority` | P1 if escalation applies, else P2 if a refund is due, else P3 |
+| `citations` | `orders:<verified order>`, refunds that changed the decision (counted towards the 4th refund, or capping the amount), and the final articles. Never for an unresolved identity |
+| `kb_article_ids` | Articles a worker declared supporting that were actually retrieved in this case, filtered by the reviewer's choice; an article only seen in search results and not declared supporting is not cited |
+| `status` gates | Tool failure after retry or model failure: abstained. Identity mismatch, unverified, ambiguous: needs_clarification. Unknown order: abstained. `needs_quantity`: needs_clarification. Inconsistent data: abstained. Refund claim without a complete decision: abstained (or the reviewer's clarifying question). Information answer without a supporting article: abstained |
+| `reply_draft` | The model's draft if it has at most 100 words, mentions only amounts in the evidence (plus the ₹5,000 rule), promises no instant refund unless the method is `instant_wallet`, and claims no completed payment or refund progress. Otherwise an evidence-backed template in the customer's language. Identity clarifications and abstentions always use templates |
+
+Clarification and abstention use conservative defaults: category from the reviewer or triage,
+priority P3, `refund_eligible` false, `refund_amount_inr` null, citations without private IDs.
+Refund-status answers report the recorded refund (amount, date) and say it does not confirm payment.
 
 ## Failure handling
 
 | Failure | Response |
 | --- | --- |
-| Tool timeout or server crash | Retry once (restart the server), then abstain |
-| Invalid tool arguments | Error returned to the model to correct |
-| LLM request error | Retry within the budget, then abstain |
-| Malformed model output | One repair if budget allows, else template or abstain |
-| Any unhandled error in a case | Logged in its trace; the run continues |
+| Tool timeout, crash or infrastructure error | Retried once by the manager (server restarted first); if it fails again the case abstains |
+| Not found, ambiguous, invalid input, needs quantity | Normal results returned to the model |
+| Invalid tool arguments, unknown tool, malformed JSON | Error returned to the model to correct; traced as `error` |
+| LLM request error | One counted retry; a second failure abstains (planning or worker) or falls back to the deterministic final (review) |
+| Malformed plan | One counted repair, then abstain |
+| Unhandled error in a case | Traced, abstained result, the run continues |
+| Missing LLM settings, MCP server will not start | Every valid case gets an abstained result and a trace; exit code 2 |
 
 ## Rules from the assignment
 
@@ -159,7 +219,7 @@ unless marked "planned".
 | Topic | Assumption |
 | --- | --- |
 | Window edge | Inclusive: at most 48 h or 7 days (168 h) elapsed counts as within. One second more does not |
-| Time | A timestamp without an offset means IST. Missing `as_of`: use the current time (planned, CLI) |
+| Time | A timestamp without an offset means IST. Missing `as_of`: the current time, resolved once per case. An invalid `as_of` is never replaced: the case abstains |
 | `tier_valid_until` | A bare date is valid through the end of that day (IST); a full timestamp is compared exactly. Gold is valid when this is on or after `as_of` |
 | Delivery state | Cancelled, no `delivered_at`, or delivered after `as_of`: not eligible. `delivered` without a time, or `cancelled` with one: contradictory data, raises `PolicyDataError` (the caller abstains) |
 | Quantity | A claimed line with more than one unit and no stated count raises `quantity_required` (ask the customer). A single-unit line defaults to 1. Counts outside 1..qty are rejected |
@@ -171,11 +231,11 @@ unless marked "planned".
 | ₹5,000 | Strictly above. Claim value is the claimed lines after coupon, plus the delivery fee for a whole-order claim; counted even for ineligible lines |
 | 4th refund | 3 or more refunds for the customer (any order) with `created_at` in `[as_of - 30 days, as_of)` make this claim the 4th, so it escalates. A refund exactly at the window start counts; one at `as_of` does not |
 | Escalation and Gold | Escalation takes precedence: an escalated claim is never an instant wallet refund |
-| Priority | P1 if escalation applies; else P2 if eligible; else P3. No replacement rule is given (planned, output layer) |
-| Escalated and eligible | Show the eligible amount; do not promise payment (planned) |
-| Late delivery | No refund for lateness alone; the schema has no promised time (planned, orchestrator and KB-021) |
-| Refund status | Report the recorded amount and date; never say it was credited. `refund_eligible` is false and `refund_amount_inr` null because no new refund is decided (planned) |
-| Identity | Taken from the message and checked in the data. Missing, ambiguous or mismatched: ask, and disclose nothing (planned) |
+| Priority | P1 if escalation applies; else P2 if eligible; else P3. No replacement rule is given, so none is offered |
+| Escalated and eligible | Show the eligible amount; do not promise payment |
+| Late delivery | No refund for lateness alone; the schema has no promised time. Treated as an information request answered from the articles |
+| Refund status | Report the recorded amount and date; never say it was credited or is in progress. `refund_eligible` is false and `refund_amount_inr` null because no new refund is decided |
+| Identity | Taken from the message and checked in the data. An order ID alone identifies the order; a name or customer ID in the message must match its owner. Missing, ambiguous or mismatched: ask, and disclose nothing. This is a support check, not authentication |
 | Gold | Affects the refund method only, never the window or the amount. `tier` is compared case-insensitively |
 | Stored values | `perishable` and `qty` are read as whole numbers from INTEGER, REAL or TEXT storage (`'0'` is false); negative money, zero or fractional quantities raise `PolicyDataError` |
 | Database access | Read-only connection; a configured `DATA_DB` that does not exist is an error, never a fallback to bundled data |
@@ -220,13 +280,13 @@ unless marked "planned".
 
 | Requirement | Implementation | Verification | State |
 | --- | --- | --- | --- |
-| Four agents, JSON delegation, shared notes | `agents/` | `tests/test_runtime.py` | planned |
+| Four agents, JSON delegation, shared notes | `agents/` | `tests/test_runtime.py`, live runs | done |
 | Three MCP servers, nine tools over stdio | `mcp_servers/`, `core/mcp_client.py` | `tests/test_mcp_integration.py` (real stdio) | done |
 | `DATA_DB`, `DOCS_DIR` honoured, evaluator data | `services/db.py`, `core/mcp_client.py` | `tests/test_mcp_integration.py`, `tests/test_alternate_data.py` | done |
 | 500+ rows, 30+ articles (some Hinglish), exact schema | `scripts/generate_data.py`, `data/` | `tests/test_data.py` | done |
 | Refund rules | `services/policy.py`, `mcp_servers/refund_policy.py` | `tests/test_policy.py`, `tests/test_golden.py`, MCP golden tests | done |
 | Help-article search | `services/retrieval.py`, `mcp_servers/helpdesk_kb.py` | `tests/test_retrieval.py`, MCP tests | done |
-| Retry once, abstain, isolation | `core/mcp_client.py` (tool retry, restart); abstain and 10-call budget in `agents/` | `tests/test_mcp_integration.py`; runtime tests planned | partial |
-| CLI, output schema, traces | `app/`, `core/trace.py` | `tests/test_cli.py` | planned |
+| Retry once, abstain, isolation, 10 calls | `core/mcp_client.py`, `core/llm.py`, `agents/` | `tests/test_mcp_integration.py`, `tests/test_runtime.py`, `tests/test_cli.py` | done |
+| CLI, output schema, traces | `app/`, `core/trace.py` | `tests/test_cli.py` | done |
 | 20 cases with expected answers | `data/cases.jsonl`, `data/expected.jsonl` | `tests/test_data.py` | done |
 | `make eval`, five metrics | `eval/` | `make eval` | planned |
