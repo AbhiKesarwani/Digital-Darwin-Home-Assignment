@@ -1,6 +1,6 @@
 ============================= test session starts =============================
-platform win32 -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- D:\DD B\section_b\.venv\Scripts\python.exe
-rootdir: D:\DD B\section_b
+platform win32 -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- <PROJECT_ROOT>\.venv\Scripts\python.exe
+rootdir: <PROJECT_ROOT>
 plugins: anyio-4.16.0, platformdirs-4.14.10
 collecting ... collected 356 items
 
@@ -363,11 +363,11 @@ tests/test_training_data.py::test_length_report PASSED                   [100%]
 
 ============================== warnings summary ===============================
 tests/test_hub_kernels.py::test_adapter_records_pinned_revision_and_save_makes_no_hub_request
-  D:\DD B\section_b\.venv\Lib\site-packages\peft\utils\save_and_load.py:378: UserWarning: Setting `save_embedding_layers` to `True` as the embedding layer has been resized during finetuning.
+  <PROJECT_ROOT>\.venv\Lib\site-packages\peft\utils\save_and_load.py:378: UserWarning: Setting `save_embedding_layers` to `True` as the embedding layer has been resized during finetuning.
     warnings.warn(
 
 tests/test_training.py::test_nonfinite_loss_aborts
-  D:\DD B\section_b\src\training.py:707: UserWarning: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+  <PROJECT_ROOT>\src\training.py:707: UserWarning: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
     sched.step()
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html

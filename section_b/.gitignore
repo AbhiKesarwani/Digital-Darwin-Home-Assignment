@@ -71,3 +71,8 @@ artifacts/kaggle/training_run_*/run/run_metadata.json
 # Phase 11: publication staging (contains weights) is never committed
 artifacts/phase11/publication_package/
 artifacts/phase11/remote_download_check/
+
+# Phase 12B: local-only assets kept out of the publication
+/CLAUDE.md
+/Digital_Darwin_-_Home_Assignment_1.docx
+artifacts/kaggle/kaggle_gpu_execution_executed.ipynb

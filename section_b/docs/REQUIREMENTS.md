@@ -47,9 +47,9 @@ Status values: NOT STARTED / IN PROGRESS / DONE / VERIFIED. All are NOT STARTED 
 | R37 | `requirements.txt` with exact versions, Python 3.11 | ASG Submission | M | requirements.txt | All `==`; installs on 3.11 | Clean venv install | IN PROGRESS (candidate `requirements.txt`; local 3.11.15 venv verified; Colab verification + torch pin pending) |
 | R38 | `.env.example` with names only | ASG Submission | M | `.env.example` | No values | Inspection | DONE (Phase 00; re-verify in Phase 12) |
 | R39 | `answers.md` in `section_b/` | ASG Submission | M | file | Present | ls | DONE (`answers.md` present; final packaging check in Phase 12) |
-| R40 | No venv, `.git`, keys, passwords, weights, caches in ZIP | ASG Submission | M | ZIP | Content audit clean | Scripted ZIP listing | NOT STARTED |
+| R40 | No venv, `.git`, keys, passwords, weights, caches in ZIP | ASG Submission | M | ZIP | Content audit clean | Scripted ZIP listing | IN PROGRESS (Phase 12B: tracked tree audited, no venv/keys/weights/caches; final ZIP not yet built) |
 | R41 | ZIP `YourName_code.zip` with `section_a/` and `section_b/` (overall); data may be excluded if >25 MB, stated in email | ASG Submission | M | ZIP | Size checked | Final audit | NOT STARTED |
-| R42 | GitHub link, same code + all data, openable; weights NOT on GitHub | ASG Submission | M | repo | Accessible logged-out | Browser check | NOT STARTED |
+| R42 | GitHub link, same code + all data, openable; weights NOT on GitHub | ASG Submission | M | repo | Accessible logged-out | Browser check | IN PROGRESS (Phase 12B: local commit ready; owner pushes manually, logged-out check pending) |
 | R43 | Hugging Face link to fine-tuned model | ASG Submission | M | HF repo | Accessible | Browser/`from_pretrained` | VERIFIED (https://huggingface.co/AbhiKesarwani/dd-hinglish-order-complaint-qwen3-1.7b-lora, public) |
 | R44 | Deadline 12 Dec 2026 22:00 IST (whole assignment) | ASG | M | — | Email sent before deadline | — | AT RISK (see RISK RK-21) |
 | R45 | Single email, subject "Home Assignment - Your Name", to the thread / priyam.yadav@digitaldarwin.ai | ASG Submission | M | email | Includes ZIP, Section C docx, GitHub, HF links | Manual (user) | NOT STARTED |

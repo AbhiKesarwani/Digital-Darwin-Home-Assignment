@@ -469,3 +469,16 @@ Inputs: `artifacts/kaggle/{dd_evidence,dd_best_adapter,dd_resume_checkpoints}_20
 | 12A.06 | Repository structure | VERIFIED | repo root `D:\DD B` has `section_b/` and `section_c/`; no `section_a/` (not started); adding it later does not touch Section B |
 | 12A.07 | Size estimate | VERIFIED | tracked 14.55 MB raw / ~3.1 MB zipped (500 files); proposed clean package 13.99 MB / ~2.9 MB (457 files); under the 25 MB limit |
 | 12A.08 | Owner decisions | PENDING | see report: notebook untracking, local-path logs, README stale sentences, assignment docx / CLAUDE.md, author e-mail |
+
+## Phase 12B — Final cleanup and local publication preparation
+
+| ID | Task | Status | Evidence |
+|---|---|---|---|
+| 12B.01 | Untrack executed Kaggle notebook (RK-65), `CLAUDE.md`, assignment `.docx`; kept locally and git-ignored | VERIFIED | `git rm --cached`, `.gitignore` entries |
+| 12B.02 | Remove caches (`.pytest_cache`, `.ruff_cache`, `__pycache__`) and the 78 MB ignored `artifacts/phase11/publication_package/` (rebuildable with `phase11_publish.py build`) | VERIFIED | local deletion; nothing tracked |
+| 12B.03 | Replace local project-root paths in two committed logs with `<PROJECT_ROOT>` | VERIFIED | logs are not hash-referenced |
+| 12B.04 | README: two stale statements fixed | VERIFIED | README diff |
+| 12B.05 | Frozen data 18/18, 3 Kaggle archive sha256 unchanged, scratch.py 23 lines, ruff clean; 356-test result reused (not rerun) | VERIFIED | commands in final report |
+| 12B.06 | History audit: no secrets/weights/ZIPs/.env in any commit; no blob over 3 MB | VERIFIED | scan |
+| 12B.07 | Local commit | IMPLEMENTED | see git log |
+| 12B.08 | GitHub push and fresh-clone verification | PENDING (owner pushes manually) | |
