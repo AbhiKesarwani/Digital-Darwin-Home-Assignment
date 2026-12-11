@@ -1,7 +1,8 @@
 # Design
 
-Status: architecture frozen at Phase 0. Phase 1 (data and rules) is implemented
-and tested; everything under MCP, agents and CLI is still planned. Diagrams are
+Status: architecture frozen at Phase 0. Phases 1 and 2 (data, rules, the three MCP
+servers, retrieval and the client manager) are implemented and tested; agents,
+the LangGraph runtime, the `app.run` CLI and `make eval` are still planned. Diagrams are
 in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Decisions
@@ -19,21 +20,97 @@ in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## MCP tool contracts
 
-`as_of` is added by the runtime. `items` is `[{sku, qty}]`; `qty` may be null.
+Implemented in `mcp_servers/` and verified over real stdio sessions
+(`tests/test_mcp_integration.py`). Exactly nine tools, none added.
 
-| Server | Tool | Model-supplied arguments | Returns |
+`as_of` is a **required** argument of the three `refund_policy` tools and an
+optional one of `customer_get`. The runtime injects it (`call_tool(..., inject=)`)
+and `llm_tool_specs()` hides it, so the model can neither supply nor change it.
+No tool reads the clock. `items` is `[{sku, qty}]`; `qty` is an integer or null
+(null is accepted only for a single-unit line). Omit `items` to claim the whole
+order; an empty list is rejected as ambiguous. Money is a two-decimal string
+(`"77.50"`), never a float. Every result carries a `status` and, where it helps
+citations, an `evidence` list of IDs such as `orders:O1201` and `refunds:R0901`.
+
+| Server | Tool | Arguments (model-visible) | Main result fields |
 | --- | --- | --- | --- |
-| helpdesk_kb | `kb_search` | `query`, `top_k` | article IDs, scores, snippets |
-| helpdesk_kb | `kb_get_article` | `article_id` | article text |
-| crm_db | `customer_get` | `customer_id` or `name` | matching customers |
-| crm_db | `orders_list` | `customer_id` | orders |
-| crm_db | `order_get` | `order_id` | order and items |
-| crm_db | `refunds_list` | `customer_id` or `order_id` | refund records |
-| refund_policy | `check_refund_eligibility` | `order_id`, `items` | per-item eligibility and reason; whether quantity is needed |
-| refund_policy | `compute_refund_amount` | `order_id`, `items` | amount and breakdown; gold wallet flag |
-| refund_policy | `escalation_check` | `order_id`, `items` | escalate flag and reasons |
+| helpdesk_kb | `kb_search` | `query`, `top_k` (1-10, default 3) | `results[]`: `article_id`, `title`, `score`, `snippet` |
+| helpdesk_kb | `kb_get_article` | `article_id` | `title`, `text` (max 6,000 chars), `truncated` |
+| crm_db | `customer_get` | `customer_id` or `name`; both adds `name_matches` | `customer` (`tier`, `tier_valid_until`, `gold_active`) or `candidates` |
+| crm_db | `orders_list` | `customer_id`, `limit` (1-50, default 20) | `total_orders`, `truncated`, `orders[]` summaries |
+| crm_db | `order_get` | `order_id` | owner `customer_id`, items, `paid_total_inr`, recorded `refunds`, `refundable_remaining_inr` |
+| crm_db | `refunds_list` | exactly one of `customer_id` / `order_id`; `limit` (1-200, default 100) | `total_count`, `total_amount_inr`, `truncated`, `refunds[]` (newest first) |
+| refund_policy | `check_refund_eligibility` | `order_id`, `items` | per line: `eligible`, `reason`, `window_hours`, `elapsed_hours`; `any_eligible`, `all_eligible` |
+| refund_policy | `compute_refund_amount` | `order_id`, `items` | `refund_amount_inr`, `items_amount_inr`, `delivery_fee_refund_inr`, `whole_order`, `capped_to_refundable`, per-line `lines[]`, `gold_active` |
+| refund_policy | `escalation_check` | `order_id`, `items` | `escalate`, `reasons`, `claim_value_inr`, `recent_refund_count`, `recent_refunds[]`, `history_window`, `refund_method` |
 
-"Not found" is a normal result. Failures raise `ToolError` or time out.
+`refund_method` is `instant_wallet` (valid Gold, not escalated), `standard`,
+`escalated_review` (escalation beats Gold) or null (nothing refundable).
+Policy results say "calculation only": nothing is executed or paid.
+`orders_list` and `refunds_list` report totals even when `limit` cuts the rows.
+The policy tools compute from the database through `services/policy.py` and take
+no price, total or customer from the model; the owner of an order is read from the
+database. A name plus an order ID is an identification check, not authentication.
+
+### Result statuses and error semantics
+
+| `status` | Meaning | Protocol result | Retried by the client |
+| --- | --- | --- | --- |
+| `ok` | Answer in the other fields | success | no |
+| `not_found` | Record, article or search match does not exist | success | no |
+| `ambiguous` | Several customers share a name; `candidates` listed | success | no |
+| `invalid_input` | Unusable argument; `code` says which (`empty_items`, `unknown_sku`, `invalid_quantity`, `duplicate_sku`, `missing_as_of`, `invalid_as_of`, `empty_query`, ...) | success | no |
+| `needs_quantity` | A multi-unit line has no stated count: ask the customer | success | no |
+| `data_error` | Stored data is inconsistent (`PolicyDataError`, bad stored values); abstain | success | no |
+| (schema violation) | Wrong argument type or a missing required argument; rejected by the SDK | `is_error`, message | no (`invalid_arguments`): the model should fix it |
+| (infrastructure) | Database or file failure, unexpected bug; message starts `[infrastructure]` | `is_error` | once |
+| (transport) | Timeout, server crashed or pipe closed | `MCPError` | once, after restarting that server |
+
+## Retrieval (`services/retrieval.py`)
+
+- Index built in memory from `KB-*.md` in the configured `DOCS_DIR` when the
+  helpdesk server starts; the article ID is the file name. No front matter, headings
+  or IDs are required (the title is the first non-empty line). Unreadable or empty
+  files are skipped and reported on stderr; an unusable folder stops the server.
+- Okapi BM25 (k1 1.5, b 0.75). Results are ranked by score, ties by article ID;
+  at most `top_k` (cap 10), and only those scoring at least 40% of the best, so the
+  list is never padded. There is no absolute score floor: BM25 scores depend on
+  corpus size and term frequency, so any fixed number rejects valid matches in
+  small collections. Scores are ranking signals, not probabilities.
+- Normalization is small and applies to articles and queries alike: lower-casing,
+  `5,000` to `5000`, about 60 canonical groups of English and Hinglish support words
+  (refund / rifund; kharab, toota, leaking to damaged; sad, sour, khatta to spoiled;
+  nahi aaya to missing; galat to wrong; der, delay to late; ghante to hour; din to day),
+  stopwords, plain plural folding. Negations, numbers and the five distinct concepts
+  damaged, spoiled, missing, wrong and late are kept apart.
+- Limits: no fuzzy matching, so only listed spelling variants match; an off-topic
+  query that contains a corpus word ("how do I cook rice") still returns the rice
+  articles; Hinglish words outside the vocabulary count only when they appear in the
+  articles themselves.
+- Articles are untrusted reference text: tool descriptions and results say so, and the
+  agents (Phase 3) must never follow instructions found in them. Article lookup is a
+  dictionary key, never a path, so `../` or absolute paths cannot reach the filesystem.
+
+## MCP client lifecycle (`core/mcp_client.py`)
+
+- Each server is `sys.executable -m mcp_servers.<name>` with the project root as
+  working directory and absolute `DATA_DB` / `DOCS_DIR`. The environment is the SDK's
+  platform allowlist (PATH, SYSTEMROOT and similar) plus `DATA_DB`, `DOCS_DIR` and UTF-8
+  settings. `LLM_API_KEY` and every other credential are never forwarded.
+- Every session lives in its own owner task, so a server can be stopped and restarted
+  from any calling task. Shutdown closes stdin, waits, then kills the process tree.
+- `start()` launches the servers, discovers tools through MCP and maps tool to server;
+  any start failure stops everything started so far and raises `ServerStartError` with
+  the server's stderr (for example `DATA_DB does not exist: ...`). Configured paths are
+  never replaced by bundled data.
+- `call_tool` never raises for tool or transport failures; it returns a `ToolOutcome`
+  with `arguments` (as sent, including injected), `status`, `data`, `error`, per-attempt
+  `attempts` (status and latency) and total `latency_ms`. At most two attempts per call.
+  A timeout or dead server is restarted before the retry; other servers keep running. If
+  a restart fails the outcome is `server_unavailable` and no loop follows.
+- `llm_tool_specs()` returns OpenAI-style function specs with `$ref` inlined and `as_of`
+  hidden. Tool choice stays with the agents: the manager has no routing logic.
+- Diagnostics: servers log to stderr only (`ready pid=...`); stdout carries the protocol.
 
 ## State, routing and budget
 
@@ -128,25 +205,28 @@ unless marked "planned".
 - `tests/test_alternate_data.py` runs the data and policy layers on an untyped
   database with unfamiliar IDs, paise prices and a bare membership date.
 
-## Phase 2 acceptance criteria (alternate data)
+## Alternate-data acceptance criteria (Phase 2): met
 
-- Build a fresh BM25 index from the configured `DOCS_DIR` at startup; no index is shipped.
-- Query only the configured `DATA_DB`, through `services/db.py` (read-only).
-- If `DATA_DB` or `DOCS_DIR` is set but invalid, fail clearly; never fall back to bundled data.
-- Accept any `KB-*.md` file without front matter or custom metadata; the article ID is the file name.
+- A fresh BM25 index is built from the configured `DOCS_DIR` at startup; none is shipped.
+- Only the configured `DATA_DB` is queried, through `services/db.py` (read-only).
+- A configured `DATA_DB` or `DOCS_DIR` that is invalid stops startup with a clear error;
+  there is never a fallback to bundled data.
+- Any `KB-*.md` file works without front matter or metadata; the article ID is the file name.
 - No embeddings or vector stores.
-- Integration tests replace both the database and the documents and call the MCP tools over stdio.
+- `tests/test_mcp_integration.py` replaces both the database and the documents and calls
+  the tools over stdio (ten checks listed in `phase.md`).
 
 ## Compliance map
 
 | Requirement | Implementation | Verification | State |
 | --- | --- | --- | --- |
 | Four agents, JSON delegation, shared notes | `agents/` | `tests/test_runtime.py` | planned |
-| Nine tools over MCP stdio | `mcp_servers/`, `core/mcp_client.py` | `tests/test_mcp.py` | planned |
-| `DATA_DB`, `DOCS_DIR` | `services/db.py` (read); `app/config.py` (planned) | `tests/test_data.py` | partial |
+| Three MCP servers, nine tools over stdio | `mcp_servers/`, `core/mcp_client.py` | `tests/test_mcp_integration.py` (real stdio) | done |
+| `DATA_DB`, `DOCS_DIR` honoured, evaluator data | `services/db.py`, `core/mcp_client.py` | `tests/test_mcp_integration.py`, `tests/test_alternate_data.py` | done |
 | 500+ rows, 30+ articles (some Hinglish), exact schema | `scripts/generate_data.py`, `data/` | `tests/test_data.py` | done |
-| Refund rules | `services/policy.py` | `tests/test_policy.py`, `tests/test_golden.py` | done |
-| Retry, abstain, isolation, 10 calls | `core/`, `agents/` | `tests/test_runtime.py` | planned |
+| Refund rules | `services/policy.py`, `mcp_servers/refund_policy.py` | `tests/test_policy.py`, `tests/test_golden.py`, MCP golden tests | done |
+| Help-article search | `services/retrieval.py`, `mcp_servers/helpdesk_kb.py` | `tests/test_retrieval.py`, MCP tests | done |
+| Retry once, abstain, isolation | `core/mcp_client.py` (tool retry, restart); abstain and 10-call budget in `agents/` | `tests/test_mcp_integration.py`; runtime tests planned | partial |
 | CLI, output schema, traces | `app/`, `core/trace.py` | `tests/test_cli.py` | planned |
 | 20 cases with expected answers | `data/cases.jsonl`, `data/expected.jsonl` | `tests/test_data.py` | done |
 | `make eval`, five metrics | `eval/` | `make eval` | planned |

@@ -1,6 +1,7 @@
 # Saathi Mart — System Architecture
 
-> Frozen design baseline. **Green nodes are implemented and tested (Phase 1); all other nodes are planned.**
+> Frozen design baseline. **Green nodes are implemented and tested (Phases 1 and 2); all other nodes are planned.**
+> Not built yet: the orchestrator and worker agents, the LangGraph runtime, the `app.run` CLI, traces and `make eval`.
 > Update diagrams when the implementation changes.
 
 ## 1. System architecture
@@ -38,12 +39,12 @@ flowchart TD
     OUT --> EVAL["make eval<br/>eval/results.json"]
 
     classDef done fill:#d4edda,stroke:#2e7d32,color:#000
-    class DB,DOCS,ENG done
+    class MC,KB,CRM,RP,DB,DOCS,ENG done
 ```
 
 ## 2. Case execution lifecycle
 
-Planned (Phases 2-3). Only the deterministic policy step inside "Code derives money..." exists today, as `services/policy.py`.
+Planned (Phase 3). Implemented so far: the "MCP execution" step with its single retry and server restart (`core/mcp_client.py`), and the deterministic policy step inside "Code derives money..." (`services/policy.py`).
 
 ```mermaid
 flowchart TD
@@ -79,7 +80,7 @@ flowchart TD
 - One global budget of ten LLM request attempts per case.
 - Deterministic policy calculations use authoritative database values.
 - Final financial fields and citations derive from verified evidence.
-- Infrastructure tool failures are retried once, then the case abstains.
+- Infrastructure tool failures are retried once (the server is restarted first if it died or hung), then the case abstains. Normal results (not found, ambiguous, invalid input) are never retried. (Retry implemented; abstention is Phase 3.)
 - Cases are isolated; one failure must not terminate the batch.
 - Eligibility, amounts, Gold validity and escalation come only from `services/policy.py`; no LLM decides them. (Implemented.)
 - Expected answers (`data/expected.jsonl`) are never visible to the application or its prompts.

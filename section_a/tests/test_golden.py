@@ -13,27 +13,10 @@ from fractions import Fraction
 import pytest
 
 from services.db import DEFAULT_DB, PROJECT_ROOT, get_customer, get_order, open_db, refunds_for_customer, refunds_for_order
+from golden_support import CLAIMS
 from services.policy import Claim, ClaimError, assess_claim, parse_timestamp, resolve_claims
 
 DATA = PROJECT_ROOT / "data"
-
-# What the customer claims in each refund case (None = the whole order).
-CLAIMS = {
-    "G01": [Claim("PANEER-200", 1)],
-    "G02": [Claim("TOMATO-1KG", 2)],
-    "G03": [Claim("CURD-400", 1)],
-    "G04": [Claim("ATTA-5KG", 1)],
-    "G05": [Claim("SHAMPOO-340", 1)],
-    "G06": None,
-    "G07": [Claim("OIL-1L", 1), Claim("SPINACH-BN", 2)],
-    "G08": [Claim("CHICKEN-500", 1)],
-    "G09": [Claim("LAUNDRY-2L", 1)],
-    "G10": None,
-    "G11": [Claim("HAMPER-SAFFRON", 1)],
-    "G12": [Claim("MUSHROOM-200", 1)],
-    "G13": [Claim("POMEGRN-1KG", 1)],
-}
-
 
 def load(name):
     return [json.loads(line) for line in (DATA / name).read_text(encoding="utf-8").splitlines()]

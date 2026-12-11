@@ -322,11 +322,15 @@ def claim_value(order: Order, claims: Sequence[Claim] | None, order_refunds: Seq
     return money(value)
 
 
-def count_recent_refunds(refunds: Sequence[Refund], as_of: datetime) -> int:
+def recent_refunds(refunds: Sequence[Refund], as_of: datetime) -> list[Refund]:
     """Refunds created in [as_of - 30 days, as_of)."""
     as_of = as_aware(as_of)
     start = as_of - HISTORY_WINDOW
-    return sum(1 for r in refunds if start <= as_aware(r.created_at) < as_of)
+    return [r for r in refunds if start <= as_aware(r.created_at) < as_of]
+
+
+def count_recent_refunds(refunds: Sequence[Refund], as_of: datetime) -> int:
+    return len(recent_refunds(refunds, as_of))
 
 
 def check_escalation(
