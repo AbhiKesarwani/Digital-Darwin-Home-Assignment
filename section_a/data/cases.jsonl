@@ -1,0 +1,20 @@
+{"case_id": "G01", "input": {"text": "Hi, my order O1201 came yesterday afternoon. The paneer packet was leaking and smelled sour when I opened it. Please refund it. - Meera Kulkarni", "as_of": "2026-12-01T10:00:00+05:30"}}
+{"case_id": "G02", "input": {"text": "Namaste, main Rohan Deshmukh (C002). Order O1202 ke dono tamatar (1 kg wale) do din me hi sad gaye. Refund chahiye.", "as_of": "2026-12-01T10:00:00+05:30"}}
+{"case_id": "G03", "input": {"text": "Hello, I'm Sneha Joshi. The curd in order O1203 was already sour when I opened it this morning. Can I get a refund?", "as_of": "2026-12-01T10:00:00+05:30"}}
+{"case_id": "G04", "input": {"text": "Mera naam Amit Pawar hai (C004). Order O1204 me maine Atta 5kg manga tha lekin galat brand ka atta aaya. Isko wapas lekar refund de dijiye.", "as_of": "2026-12-01T10:00:00+05:30"}}
+{"case_id": "G05", "input": {"text": "Shampoo bottle in order O1205 had a cracked cap and leaked inside the bag. I only noticed it when I went to use it. Kavita Nair", "as_of": "2026-12-01T10:00:00+05:30"}}
+{"case_id": "G06", "input": {"text": "Vikram Shinde here. Order O1206 mera nahi tha, kisi aur ka saaman aa gaya. Poora order galat hai, poora order wapas lekar refund kar do.", "as_of": "2026-12-01T10:00:00+05:30"}}
+{"case_id": "G07", "input": {"text": "Order O1207: one of the two oil bottles leaked inside the bag. Both spinach bunches had also gone limp. Please refund. Pooja Iyer", "as_of": "2026-12-01T10:00:00+05:30"}}
+{"case_id": "G08", "input": {"text": "Hi, Anjali Rao here. The chicken from order O1208 smelled off so I threw it away. I am a Gold member so please send the refund to my wallet.", "as_of": "2026-12-01T10:00:00+05:30"}}
+{"case_id": "G09", "input": {"text": "Order O1209 me Laundry Liquid 2L ka packet nahi aaya, box me sirf dishwash tha. Sameer Gupta, Gold member. Refund kar dijiye.", "as_of": "2026-12-01T10:00:00+05:30"}}
+{"case_id": "G10", "input": {"text": "I am Rajesh Bhosale. The box for order O1210 arrived crushed and the gift hamper and the cashew packs were all spilled and unusable. Please refund the full order.", "as_of": "2026-12-01T10:00:00+05:30"}}
+{"case_id": "G11", "input": {"text": "Nisha Patil, order O1211. Hamper ka dabba tuta hua aaya aur andar ka saaman bikhra hua tha. Hamper ka refund chahiye.", "as_of": "2026-12-01T10:00:00+05:30"}}
+{"case_id": "G12", "input": {"text": "Farhan Sheikh here, C012. The mushrooms in order O1215 were mouldy when I opened the pack. Refund please.", "as_of": "2026-12-01T10:00:00+05:30"}}
+{"case_id": "G13", "input": {"text": "Divya Menon (C013). The pomegranates in order O1219 were rotten inside. Please process a refund.", "as_of": "2026-12-01T10:00:00+05:30"}}
+{"case_id": "G14", "input": {"text": "Ishita Bansal. Maine order O1220 ka refund maanga tha, abhi tak koi update nahi mila. Uska status kya hai?", "as_of": "2026-12-01T10:00:00+05:30"}}
+{"case_id": "G15", "input": {"text": "Hi, Neha Sawant here. Please tell me the status of my refund for order O9999.", "as_of": "2026-12-01T10:00:00+05:30"}}
+{"case_id": "G16", "input": {"text": "Hi, quick question. If vegetables or milk arrive spoiled, how long do I have to report it and will I get my money back?", "as_of": "2026-12-01T10:00:00+05:30"}}
+{"case_id": "G17", "input": {"text": "Gold membership me kya milta hai? Kya refund seedha wallet me turant aa jata hai?", "as_of": "2026-12-01T10:00:00+05:30"}}
+{"case_id": "G18", "input": {"text": "Mera order kal raat bahut late aaya, 2 ghante late. Ye kya service hai?", "as_of": "2026-12-01T10:00:00+05:30"}}
+{"case_id": "G19", "input": {"text": "Gaurav Kale, order O1221. Doodh kharab nikla, please refund kar do.", "as_of": "2026-12-01T10:00:00+05:30"}}
+{"case_id": "G20", "input": {"text": "Hi, order O1222 ki delivery 7 baje tak promise thi par saadhe aath baje aayi. Delivery fee wapas chahiye. - Tanvi Chitale", "as_of": "2026-12-01T10:00:00+05:30"}}

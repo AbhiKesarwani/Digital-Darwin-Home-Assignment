@@ -1,0 +1,9 @@
+.env
+.venv311/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+out/
+# data/ (including the SQLite file) is part of the submission: do not ignore it.
