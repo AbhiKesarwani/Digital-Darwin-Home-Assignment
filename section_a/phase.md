@@ -28,7 +28,7 @@ must not be used. The project environment is `.venv311`:
 
 Results, all run with `.venv311\Scripts\python`:
 - `python -m pip check`: "No broken requirements found."
-- `python -m pytest tests -q`: 84 passed.
+- `python -m pytest tests -q`: 84 passed (at Phase 0 close; 114 after Phase 1A).
 - `python scripts/smoke_test.py mcp`: PASS (child process receives only `DATA_DB` and `DOCS_DIR`).
 - `python scripts/smoke_test.py llm`: PASS, `openai/gpt-4o-mini` via OpenRouter made a native tool
   call and used its result (2 requests). The key was not printed.
@@ -45,13 +45,14 @@ Acceptance: 500+ rows; integrity checks and policy tests pass; same seed gives s
 Verify: `python scripts/generate_data.py && python -m pytest tests/ -q`
 
 Results (11 Dec, Python 3.11.15, `.venv311`):
-- `python scripts/generate_data.py`: `seed=20261201 customers=100 orders=250 order_items=754 refunds=107 total=1211 cases=20`.
+- `python scripts/generate_data.py` (as first built): `customers=100 orders=250 order_items=754 refunds=107 total=1211`.
+  Superseded by the Phase 1A regeneration below.
   Running it twice (to a second folder) gave a byte-identical `saathi_mart.db`.
 - Knowledge base: 37 articles `KB-001.md`..`KB-037.md`; 25 English (001-025) and 12 Hinglish (026-037).
 - Golden cases: 20 in `data/cases.jsonl` and `data/expected.jsonl`: 17 answered, 1 abstained
-  (G15, unknown order), 2 needs_clarification (G18 no identity, G19 unstated quantity). Refund
+  (G15, unknown order), 2 needs_clarification (G18 no identity [changed in Phase 1A to an identity mismatch], G19 unstated quantity). Refund
   method: 7 standard, 2 instant wallet, 2 escalated, 9 no refund decision or none due.
-- `python -m pytest tests/ -q`: 84 passed (`test_policy.py` 45, `test_data.py` 19, `test_golden.py` 20, parametrised cases counted).
+- `python -m pytest tests/ -q`: 84 passed (`test_policy.py` 45, `test_data.py` 19, `test_golden.py` 20, parametrised cases counted). At Phase 1 close; see Phase 1A for current counts.
 - Mutation check (temporary, reverted): changing the 48 h/7 d edge to exclusive, `>` to `>=` on the
   ₹5,000 limit, `>=` to `>` on the 3-refund limit, the history window start to exclusive, and Gold
   expiry to exclusive each made tests fail.
@@ -69,11 +70,56 @@ DESIGN text "paise rounded half up" for the coupon was replaced by this.
 Remaining blockers for Phase 1: none. Not covered here: the MCP tools that will call the engine,
 agent behaviour, and `make eval`.
 
+## Phase 1A: Quality gate. COMPLETE
+
+Baseline: commit `24e2404` (Phase 0 and Phase 1), made before the audit. No secrets in it
+(`git grep` for key patterns: none); `.env`, `.venv311/` and caches are ignored.
+
+Defects found and fixed:
+- [x] `.env.example` was missing from disk and from the baseline commit, while README says to copy it. Restored (empty values).
+- [x] One background refund was dated 2026-12-02, after the cases' `as_of`. Refunds now stop 1 h before `as_of`; `test_history_is_chronological` added.
+- [x] Background delivery fees implied an unstated free-delivery threshold (fee 0 iff subtotal >= 499) that four scenario orders contradicted. Fees no longer follow a threshold; `test_no_hidden_free_delivery_threshold` added.
+- [x] Engine: a partial-line breakdown could break `gross - coupon_share = net` by 1 paisa. The share is now derived from net; regression test added.
+- [x] Engine: coupon truncated to paise instead of rounded; negative money and zero or non-integer quantities were not rejected; a naive `delivered_at` raised `TypeError`; `tier` was compared case-sensitively. All fixed, with regression tests.
+- [x] DB layer: `bool('0')` read a TEXT `'0'` perishable flag as True, and a REAL quantity broke Decimal arithmetic. Both matter for evaluator databases. Strict whole-number conversion added; the connection is now read-only.
+- [x] KB-023 stated an unsupported rule ("not processed" for cancelled orders); rewritten. KB-026 title had "(Hinglish)" meta-text; fixed.
+- [x] Golden coverage gap: no ambiguous-identity case. G18 (no identifiers) became a mismatch: a sender who is not in the data quotes another customer's order, so needs_clarification and nothing disclosed. Still exactly 20 cases.
+
+Golden audit: all 20 cases re-checked against the regenerated database. Scenario fixtures are
+seed-independent and unchanged, and no expected answer was changed apart from the G18 rewrite.
+The 13 refund cases agree three ways (hand derivation, engine, exact-fraction SQL recomputation
+without the engine). G14-G20 are checked by reference tests (record exists or not, owner mismatch,
+quantity required).
+
+Verification (`.venv311\Scripts\python`, Python 3.11.15):
+- `python scripts/generate_data.py`: `seed=20261201 customers=100 orders=250 order_items=749 refunds=107 total=1206 cases=20`.
+  `order_items` moved from 754 to 749 because the fee change shifts the seeded sequence.
+- Two builds with the same seed are identical and match the committed database (`test_same_seed_*`).
+- Articles: 37 (25 English, 12 Hinglish). Cases: 20 (17 answered, 1 abstained, 2 needs_clarification).
+- `python -m pytest tests -q`: 114 passed (`test_policy.py` 54, `test_data.py` 21, `test_golden.py` 33, `test_alternate_data.py` 6).
+- `python -m pip check`: no broken requirements.
+
+Alternate data: `tests/test_alternate_data.py` points `DATA_DB` and `DOCS_DIR` at a temporary
+untyped database (IDs `U-42`, `ZX-9001`, `RF-1`, paise prices, TEXT flags, REAL quantity, a timestamp
+without offset, a bare membership date) and a one-file docs folder. Reads, eligibility, coupon split,
+cap after an earlier refund, Gold method and cancelled status all match hand values. A missing
+configured database raises and is not created. No source change is needed to swap data.
+
+Remaining assumptions (documented in DESIGN.md, not settled by the assignment): inclusive window
+edges; bare-date `tier_valid_until` valid through that day; refund-status answers carry a null
+`refund_amount_inr`; lateness alone is not refundable; identity mismatch asks rather than answers.
+
+Blockers: none.
+
 ## Phase 2: MCP. NOT STARTED (2 h)
 
 - [ ] Three servers, nine tools
 - [ ] Client lifecycle, discovery, timeout and retry
 - [ ] Alternate `DATA_DB` / `DOCS_DIR` honoured
+- [ ] Fresh BM25 index built from the configured `DOCS_DIR` at startup; no embeddings or vector stores
+- [ ] Only the configured `DATA_DB` is queried; invalid configured paths fail clearly, never fall back to bundled data
+- [ ] Documents without front matter or metadata are supported (ID = file name)
+- [ ] Integration tests replace both the database and the documents
 
 Acceptance: all nine tools called over real stdio; error and timeout tests pass.
 Verify: `pytest tests/test_mcp.py`

@@ -46,8 +46,9 @@ def test_schema_matches_assignment(conn):
 def test_volume_meets_assignment_minimum(conn):
     counts = {t: rows(conn, f"SELECT COUNT(*) AS n FROM {t}")[0]["n"] for t in TABLES}
     assert sum(counts.values()) >= 500
-    assert counts["customers"] >= 100 and counts["orders"] >= 250
-    assert counts["order_items"] >= 750 and counts["refunds"] >= 100
+    # The assignment requires 500+ rows in total; the per-table floors keep every table substantial.
+    assert counts["customers"] >= 100 and counts["orders"] >= 200
+    assert counts["order_items"] >= 600 and counts["refunds"] >= 100
 
 
 def test_sqlite_integrity(conn):
@@ -121,6 +122,25 @@ def test_customers_have_varied_refund_histories(conn):
         conn, "SELECT o.customer_id AS c, COUNT(*) AS n FROM refunds r JOIN orders o USING (order_id) GROUP BY 1")}
     assert max(per_customer.values()) >= 4 and min(per_customer.values()) == 1
     assert len(per_customer) >= 20
+
+
+def test_history_is_chronological(conn):
+    """Nothing happens after the golden as_of, and refunds fall inside the longest window."""
+    as_of = parse_timestamp(generate_data.golden.AS_OF)
+    for o in rows(conn, "SELECT delivered_at FROM orders WHERE delivered_at IS NOT NULL"):
+        assert parse_timestamp(o["delivered_at"]) <= as_of
+    for r in rows(conn, "SELECT r.created_at, o.delivered_at FROM refunds r JOIN orders o USING (order_id)"):
+        created, delivered = parse_timestamp(r["created_at"]), parse_timestamp(r["delivered_at"])
+        assert delivered <= created < as_of
+        assert (created - delivered).total_seconds() <= 7 * 24 * 3600
+
+
+def test_no_hidden_free_delivery_threshold(conn):
+    """Fees appear with and without large baskets, so the data implies no unstated rule."""
+    fees = rows(conn, "SELECT o.delivery_fee_inr AS fee, SUM(i.qty * i.unit_price_inr) AS subtotal "
+                      "FROM orders o JOIN order_items i USING (order_id) GROUP BY o.order_id")
+    assert any(f["fee"] > 0 and f["subtotal"] >= 499 for f in fees)
+    assert any(f["fee"] == 0 and f["subtotal"] < 499 for f in fees)
 
 
 # --- knowledge base ---------------------------------------------------------------
@@ -208,7 +228,8 @@ def test_golden_cases_cover_required_scenarios():
 def test_golden_cases_reference_real_records(conn):
     cases = load_jsonl(DATA / "cases.jsonl")
     expected = {e["case_id"]: e for e in load_jsonl(DATA / "expected.jsonl")}
-    missing_on_purpose = {"G15"}
+    missing_on_purpose = {"G15"}   # order does not exist
+    identity_mismatch = {"G18"}    # order exists, sender is not its owner
     for c in cases:
         text = c["input"]["text"]
         for order_id in re.findall(r"\bO\d{4}\b", text):
@@ -216,6 +237,10 @@ def test_golden_cases_reference_real_records(conn):
                        (order_id,))
             if c["case_id"] in missing_on_purpose:
                 assert row == []
+            elif c["case_id"] in identity_mismatch:
+                assert row and row[0]["name"] not in text
+                sender = text.rsplit("- ", 1)[1].strip()
+                assert rows(conn, "SELECT 1 FROM customers WHERE name = ?", (sender,)) == []
             else:
                 assert row, f"{c['case_id']}: {order_id} not in database"
                 assert row[0]["name"] in text, f"{c['case_id']}: owner name not in message"

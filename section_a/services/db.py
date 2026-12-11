@@ -66,18 +66,37 @@ def docs_dir() -> Path:
 
 
 def open_db(path: str | Path | None = None):
-    """Open a read connection for use in a `with` block; always closed on exit."""
+    """Open a read-only connection for use in a `with` block; always closed on exit.
+
+    A configured path that does not exist is an error: there is no fallback to
+    the bundled database.
+    """
     target = Path(path) if path else db_path()
     if not target.is_file():
         raise FileNotFoundError(f"database not found: {target}")
-    conn = sqlite3.connect(target)
+    conn = sqlite3.connect(f"{target.resolve().as_uri()}?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
     return closing(conn)
 
 
 def _dec(value: float | int | str) -> Decimal:
-    return Decimal(str(value))
+    return Decimal(str(value).strip())
+
+
+def _int(value: float | int | str) -> int:
+    """Whole number from INTEGER, REAL (2.0) or TEXT ("2") storage; anything else is an error."""
+    number = Decimal(str(value).strip())
+    if number != number.to_integral_value():
+        raise ValueError(f"not a whole number: {value!r}")
+    return int(number)
+
+
+def _flag(value: float | int | str) -> bool:
+    """perishable is 0 or 1; TEXT '0' must not read as True."""
+    number = _int(value)
+    if number not in (0, 1):
+        raise ValueError(f"perishable must be 0 or 1, got {value!r}")
+    return bool(number)
 
 
 def _customer(row: sqlite3.Row) -> Customer:
@@ -103,7 +122,7 @@ def _order(conn: sqlite3.Connection, row: sqlite3.Row) -> Order:
         coupon=_dec(row["coupon_inr"]),
         delivery_fee=_dec(row["delivery_fee_inr"]),
         items=tuple(
-            OrderItem(i["sku"], i["name"], bool(i["perishable"]), i["qty"], _dec(i["unit_price_inr"])) for i in items
+            OrderItem(i["sku"], i["name"], _flag(i["perishable"]), _int(i["qty"]), _dec(i["unit_price_inr"])) for i in items
         ),
     )
 

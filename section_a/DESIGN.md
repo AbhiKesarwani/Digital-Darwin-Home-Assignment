@@ -99,7 +99,9 @@ unless marked "planned".
 | Late delivery | No refund for lateness alone; the schema has no promised time (planned, orchestrator and KB-021) |
 | Refund status | Report the recorded amount and date; never say it was credited. `refund_eligible` is false and `refund_amount_inr` null because no new refund is decided (planned) |
 | Identity | Taken from the message and checked in the data. Missing, ambiguous or mismatched: ask, and disclose nothing (planned) |
-| Gold | Affects the refund method only, never the window or the amount |
+| Gold | Affects the refund method only, never the window or the amount. `tier` is compared case-insensitively |
+| Stored values | `perishable` and `qty` are read as whole numbers from INTEGER, REAL or TEXT storage (`'0'` is false); negative money, zero or fractional quantities raise `PolicyDataError` |
+| Database access | Read-only connection; a configured `DATA_DB` that does not exist is an error, never a fallback to bundled data |
 
 ## Test data
 
@@ -118,6 +120,22 @@ unless marked "planned".
   `forbidden_tools`. They map to the five evaluation metrics: answer accuracy,
   correct abstentions, sub-agent accuracy, tool-choice accuracy, citation accuracy.
   `expected.jsonl` is for `make eval` only and is never passed to agents.
+- Three-way check of the 13 refund cases: hand derivation (literal), the engine
+  (`test_engine_matches_hand_derived_answer`) and an exact-fraction recomputation
+  from raw SQL that does not import the engine (`test_independent_recomputation_*`).
+- No record is later than the cases' `as_of`; delivery fees follow no hidden
+  threshold, since none is stated.
+- `tests/test_alternate_data.py` runs the data and policy layers on an untyped
+  database with unfamiliar IDs, paise prices and a bare membership date.
+
+## Phase 2 acceptance criteria (alternate data)
+
+- Build a fresh BM25 index from the configured `DOCS_DIR` at startup; no index is shipped.
+- Query only the configured `DATA_DB`, through `services/db.py` (read-only).
+- If `DATA_DB` or `DOCS_DIR` is set but invalid, fail clearly; never fall back to bundled data.
+- Accept any `KB-*.md` file without front matter or custom metadata; the article ID is the file name.
+- No embeddings or vector stores.
+- Integration tests replace both the database and the documents and call the MCP tools over stdio.
 
 ## Compliance map
 

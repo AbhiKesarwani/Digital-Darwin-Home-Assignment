@@ -276,3 +276,41 @@ def test_ineligible_claim_has_no_method_and_no_amount():
     order = make_order([item("MILK", 1, 60, True)], delivered_ago=timedelta(hours=49))
     result = assess_claim(order, customer(), None, AS_OF)
     assert (result.eligible, result.quote.amount, result.method) == (False, D("0.00"), None)
+
+
+# --- regressions found in the Phase 1A audit ------------------------------------------
+
+def test_partial_line_breakdown_is_self_consistent():
+    # Before the fix: share 0.34 rounded on its own, so 5.00 - 0.34 != 4.67.
+    order = make_order([item("A", 2, 5), item("B", 1, 5)], coupon=1)
+    (line,) = compute_refund(order, [Claim("A", 1)], AS_OF).lines
+    assert (line.gross, line.coupon_share, line.net) == (D("5.00"), D("0.33"), D("4.67"))
+    assert line.gross - line.coupon_share == line.net
+
+
+def test_naive_delivery_time_is_treated_as_ist():
+    order = Order("O1", "C1", datetime(2026, 11, 29, 10, 0), "delivered", D(0), D(0), (item("M", 1, 60, True),))
+    assert check_eligibility(order, None, AS_OF)[0].eligible  # exactly 48 h in IST
+
+
+@pytest.mark.parametrize("bad", [
+    make_order([item("A", 1, 10)], coupon=-1),
+    make_order([item("A", 1, 10)], fee=-5),
+    make_order([OrderItem("A", "A", False, 0, D(10))]),
+    make_order([OrderItem("A", "A", False, 2.0, D(10))]),
+    make_order([item("A", 1, -10)]),
+])
+def test_invalid_stored_values_are_rejected(bad):
+    with pytest.raises(PolicyDataError):
+        check_eligibility(bad, None, AS_OF)
+    with pytest.raises(PolicyDataError):
+        claim_value(bad, None)
+
+
+def test_coupon_is_rounded_to_paise_not_truncated():
+    order = make_order([item("A", 1, 100), item("B", 1, 100)], coupon="10.005")  # rounds to 10.01
+    assert sum(allocate_coupon(order).values()) == D("10.01")
+
+
+def test_tier_comparison_ignores_case():
+    assert is_gold_active(customer("Gold", AS_OF + timedelta(days=1)), AS_OF)

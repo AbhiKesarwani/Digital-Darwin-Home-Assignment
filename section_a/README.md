@@ -28,7 +28,7 @@ Python 3.11.
 
 ```bash
 python3.11 -m venv .venv311 && source .venv311/bin/activate   # Windows: .venv311\Scripts\activate
-make install
+make install              # inside the venv; never the Anaconda base interpreter
 cp .env.example .env      # then fill in the values
 ```
 
@@ -58,7 +58,7 @@ make test    # python -m pytest tests/ -q
 | `services/db.py` | Schema and parameterized read access; honours `DATA_DB` and `DOCS_DIR` |
 | `scripts/golden_scenarios.py` | Fixtures and expected answers, written by hand |
 | `scripts/generate_data.py` | Seeded generator for the database and case files |
-| `tests/` | `test_policy.py` (boundaries), `test_data.py` (integrity), `test_golden.py` |
+| `tests/` | `test_policy.py` (rules and boundaries), `test_data.py` (integrity), `test_golden.py` (three-way golden check), `test_alternate_data.py` (evaluator-style data) |
 
 The same schema is expected from evaluator-supplied databases: point
 `DATA_DB` and `DOCS_DIR` at them.

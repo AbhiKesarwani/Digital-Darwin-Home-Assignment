@@ -176,7 +176,7 @@ def allocate_coupon(order: Order) -> dict[str, Decimal]:
     if order.coupon == 0 or total == 0:
         return {sku: Decimal("0.00") for sku in weights}
 
-    coupon_paise = int(order.coupon * 100)
+    coupon_paise = int(money(order.coupon) * 100)
     exact = {sku: coupon_paise * w / total for sku, w in weights.items()}
     floors = {sku: int(v.to_integral_value(rounding=ROUND_FLOOR)) for sku, v in exact.items()}
     leftover = coupon_paise - sum(floors.values())
@@ -233,7 +233,7 @@ def _check_item(order: Order, item: OrderItem, qty: int, as_of: datetime) -> Ite
         return ItemCheck(item.sku, qty, False, "cancelled", hours, None)
     if order.delivered_at is None:
         return ItemCheck(item.sku, qty, False, "not_delivered", hours, None)
-    elapsed = as_of - order.delivered_at
+    elapsed = as_of - as_aware(order.delivered_at)
     elapsed_hours = Decimal(elapsed.total_seconds()) / 3600
     if elapsed < timedelta(0):
         return ItemCheck(item.sku, qty, False, "delivered_after_as_of", hours, elapsed_hours)
@@ -243,6 +243,11 @@ def _check_item(order: Order, item: OrderItem, qty: int, as_of: datetime) -> Ite
 
 
 def _validate_order(order: Order) -> None:
+    if order.coupon < 0 or order.delivery_fee < 0:
+        raise PolicyDataError(f"{order.order_id}: negative coupon or delivery fee")
+    for item in order.items:
+        if isinstance(item.qty, bool) or not isinstance(item.qty, int) or item.qty < 1 or item.unit_price < 0:
+            raise PolicyDataError(f"{order.order_id}: invalid quantity or price for {item.sku}")
     if order.status == "delivered" and order.delivered_at is None:
         raise PolicyDataError(f"{order.order_id}: status delivered but delivered_at is missing")
     if order.status == "cancelled" and order.delivered_at is not None:
@@ -264,11 +269,12 @@ def _refund_lines(order: Order, resolved: list[tuple[OrderItem, int]], eligible:
         gross_full = line_total(item)
         net_full = gross_full - shares[item.sku]
         if qty == item.qty:
-            gross, share, net = gross_full, shares[item.sku], net_full
+            gross, net = gross_full, net_full
         else:
-            gross = item.unit_price * qty
-            share = money(shares[item.sku] * qty / item.qty)
+            gross = money(item.unit_price * qty)
             net = money(net_full * qty / item.qty)
+        # Derived from net so every breakdown line satisfies gross - share = net.
+        share = gross - net
         lines.append(RefundLine(item.sku, qty, gross, share, net, eligible[item.sku]))
     return lines
 
@@ -307,6 +313,7 @@ def claim_value(order: Order, claims: Sequence[Claim] | None, order_refunds: Seq
     Counted whether or not the lines are eligible: the threshold is about the
     size of the claim being made.
     """
+    _validate_order(order)
     resolved = resolve_claims(order, claims)
     lines = _refund_lines(order, resolved, {i.sku: True for i in order.items})
     value = sum((ln.net for ln in lines), Decimal(0))
@@ -342,7 +349,7 @@ def check_escalation(
 def is_gold_active(customer: Customer, as_of: datetime) -> bool:
     """Gold with tier_valid_until on or after as_of."""
     return (
-        customer.tier == "gold"
+        customer.tier.strip().lower() == "gold"
         and customer.tier_valid_until is not None
         and customer.tier_valid_until >= as_aware(as_of)
     )

@@ -331,11 +331,12 @@ CASES = [
          derivation="Information only, no customer or order. Knowledge base: valid Gold members get approved "
                     "refunds instantly in the wallet; escalated claims are not instant. P3, null amount."),
     case("G18",
-         "Mera order kal raat bahut late aaya, 2 ghante late. Ye kya service hai?",
-         "needs_clarification", category="late_delivery", agents=[TRIAGE], tools=[],
+         "Order O1206 kal raat 2 ghante late aaya. Ye kya service hai? Delivery fee wapas karo. - Rahul Mehta",
+         "needs_clarification", category="late_delivery", agents=LOOKUP, tools=[],
          forbidden=["compute_refund_amount"],
-         derivation="No name, customer ID or order ID. The order cannot be identified, so the right response is a "
-                    "question asking for the order ID (and name). No data may be disclosed."),
+         derivation="O1206 exists but belongs to C006 Vikram Shinde, and no customer named Rahul Mehta exists. "
+                    "The sender's identity does not match the order owner, so no order details may be disclosed "
+                    "and nothing can be decided: ask the sender to confirm the order ID and the account name."),
     case("G19",
          "Gaurav Kale, order O1221. Doodh kharab nikla, please refund kar do.",
          "needs_clarification", category="damaged_item", agents=LOOKUP, tools=["order_get"],

@@ -15,6 +15,6 @@
 {"case_id": "G15", "input": {"text": "Hi, Neha Sawant here. Please tell me the status of my refund for order O9999.", "as_of": "2026-12-01T10:00:00+05:30"}}
 {"case_id": "G16", "input": {"text": "Hi, quick question. If vegetables or milk arrive spoiled, how long do I have to report it and will I get my money back?", "as_of": "2026-12-01T10:00:00+05:30"}}
 {"case_id": "G17", "input": {"text": "Gold membership me kya milta hai? Kya refund seedha wallet me turant aa jata hai?", "as_of": "2026-12-01T10:00:00+05:30"}}
-{"case_id": "G18", "input": {"text": "Mera order kal raat bahut late aaya, 2 ghante late. Ye kya service hai?", "as_of": "2026-12-01T10:00:00+05:30"}}
+{"case_id": "G18", "input": {"text": "Order O1206 kal raat 2 ghante late aaya. Ye kya service hai? Delivery fee wapas karo. - Rahul Mehta", "as_of": "2026-12-01T10:00:00+05:30"}}
 {"case_id": "G19", "input": {"text": "Gaurav Kale, order O1221. Doodh kharab nikla, please refund kar do.", "as_of": "2026-12-01T10:00:00+05:30"}}
 {"case_id": "G20", "input": {"text": "Hi, order O1222 ki delivery 7 baje tak promise thi par saadhe aath baje aayi. Delivery fee wapas chahiye. - Tanvi Chitale", "as_of": "2026-12-01T10:00:00+05:30"}}

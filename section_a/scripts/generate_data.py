@@ -33,6 +33,8 @@ BACKGROUND_ORDERS = 228
 BACKGROUND_REFUNDS = 100
 BACKGROUND_FIRST = datetime(2026, 8, 1, tzinfo=IST)
 BACKGROUND_LAST = datetime(2026, 11, 30, 20, 0, tzinfo=IST)
+# No record may be later than the golden cases' as_of; refunds stop an hour before it.
+HISTORY_END = parse_timestamp(golden.AS_OF) - timedelta(hours=1)
 
 # (sku, name, perishable, unit_price_inr)
 CATALOG = [
@@ -122,7 +124,8 @@ def make_background_orders(rng: random.Random, customers: list[tuple]) -> list[d
         if rng.random() < 0.4:
             coupon = int((Decimal(subtotal) * Decimal(rng.choice([5, 10, 15, 20])) / 100).quantize(
                 Decimal("1"), rounding=ROUND_HALF_UP))
-        fee = 0 if subtotal >= 499 else rng.choice([25, 30, 40])
+        # No free-delivery threshold is stated anywhere, so none is implied by the data.
+        fee = rng.choices([0, 20, 25, 30, 40, 50], weights=[30, 10, 25, 15, 15, 5])[0]
         orders.append({
             "customer_id": rng.choices(ids, weights=weights)[0], "placed": placed,
             "delivered_at": iso(delivered) if delivered else None, "status": status,
@@ -171,6 +174,8 @@ def make_background_refunds(rng: random.Random, orders: list[dict]) -> list[tupl
         delivered_at = parse_timestamp(order["delivered_at"])
         limit_minutes = (46 if perishable else 160) * 60
         created = delivered_at + timedelta(minutes=rng.randint(30, limit_minutes))
+        if created > HISTORY_END:
+            continue
         policy_order = as_policy_order(order)
         claims = [Claim(sku, rng.randint(1, qty))]
         try:
