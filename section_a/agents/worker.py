@@ -169,7 +169,9 @@ async def _execute(rt: CaseRuntime, role: Role, call: Any, context: dict[str, An
     for attempt in outcome.attempts:
         rt.trace.add(role.name, "tool_result", tool=call.name,
                      args={"attempt": attempt.number, "result_status": outcome.status if attempt.status == "ok" else None,
-                           "error": attempt.error},
+                           "error": attempt.error,
+                           # IDs the result made available (articles, orders:, refunds:): citation provenance
+                           "ids": _returned_ids(call.name, outcome.data) if attempt.status == "ok" else []},
                      status=attempt.status, latency_ms=attempt.latency_ms)
     rt.evidence.append({"id": len(rt.evidence) + 1, "agent": role.name, "tool": call.name, "args": outcome.arguments,
                         "ok": outcome.ok, "status": outcome.status, "data": outcome.data or {}})
@@ -180,6 +182,16 @@ async def _execute(rt: CaseRuntime, role: Role, call: Any, context: dict[str, An
         rt.fatal = f"{call.name} failed after retry ({outcome.status})"
         rt.trace.add(role.name, "error", tool=call.name, args={"reason": rt.fatal}, status="failed")
     return json.dumps({"error": outcome.status, "detail": (outcome.error or "")[:500]}), 0
+
+
+def _returned_ids(tool: str, data: dict[str, Any] | None) -> list[str]:
+    """Record IDs a successful tool result contains, for the trace."""
+    data = data or {}
+    if tool == "kb_search":
+        return [hit["article_id"] for hit in data.get("results") or []]
+    if tool == "kb_get_article" and data.get("status") == "ok":
+        return [data["article_id"]]
+    return [i for i in data.get("evidence") or [] if isinstance(i, str)]
 
 
 def _brief(delegation: dict, message: str, notes: list[dict], context: dict, as_of: str) -> str:

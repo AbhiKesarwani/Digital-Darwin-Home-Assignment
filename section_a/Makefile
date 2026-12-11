@@ -1,4 +1,4 @@
-.PHONY: install data test test-mcp smoke-mcp smoke-llm
+.PHONY: install data test test-mcp eval smoke-mcp smoke-llm
 
 install:
 	pip install -r requirements.txt
@@ -17,3 +17,6 @@ smoke-mcp:
 
 smoke-llm:
 	python scripts/smoke_test.py llm
+
+eval:
+	python -m eval.evaluate

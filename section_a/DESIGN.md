@@ -2,7 +2,8 @@
 
 Status: architecture frozen at Phase 0. Phases 1-3 are implemented and tested: data,
 rules, the three MCP servers, retrieval, the client manager, the agents, the LangGraph
-runtime and the `app.run` CLI. Only `make eval` (Phase 4) is still planned. Diagrams are
+runtime and the `app.run` CLI. The evaluation framework (`eval/`) is implemented; the
+paid 20-case run that produces `eval/results.json` has not been executed yet (Phase 4B). Diagrams are
 in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Decisions
@@ -191,6 +192,46 @@ Clarification and abstention use conservative defaults: category from the review
 priority P3, `refund_eligible` false, `refund_amount_inr` null, citations without private IDs.
 Refund-status answers report the recorded refund (amount, date) and say it does not confirm payment.
 
+## Evaluation (`eval/`)
+
+`make eval` (or, without make, `python -m eval.evaluate`) runs the application on `data/cases.jsonl`
+through the same code as `python -m app.run`, writes its raw output to `eval/run/`, scores it against
+`data/expected.jsonl` and writes `eval/results.json`. Scoring is deterministic (`eval/metrics.py`): no
+model is involved, and the expected answers are read only after the run. The application is given only
+the cases file (a test checks that no production source mentions the expected file or the eval package).
+`python -m eval.evaluate --score-only RUN_DIR --results FILE` scores an existing run without any model
+call; it refuses to write `eval/results.json`, which is reserved for live runs (`"mode": "live_run"`).
+
+Cases are never dropped: every metric states its numerator and denominator, and a zero denominator is
+`null` with a note (never 0 or 1).
+
+| Metric | Numerator / denominator |
+| --- | --- |
+| `answer_accuracy` | Cases fully correct / all cases. Correct means: output schema valid; `status` equal; every field present in the expected `final_answer` (category, priority, refund_eligible, refund_amount_inr to the paisa) equal; reply at most 100 words; every rupee amount in the reply is the expected refund (or a listed recorded amount, or the 5,000 threshold); an amount never shares a sentence with a product the customer did not claim; no payment-method claim contradicts the expected method; no claim that a payment was completed; the claimed item is named when the refund is for named items; escalation is conveyed when expected; a clarification or abstention states no amount |
+| `correct_abstained` | Expected-abstained cases correctly abstained (status abstained, no infrastructure failure, answer checks pass) / expected-abstained cases. Also reported: `false_abstentions` (abstained although an answer or clarification was expected, excluding infrastructure) and `abstention_precision` |
+| `sub_agent_accuracy` | Cases where every expected sub-agent **executed** / cases that expect sub-agents. Executed means at least one successful model request attributed to it in the trace, or a tool call by it. A planned delegation, or one skipped by the identity gate, does not count. The expected list is a minimum: extra agents are not penalised. `micro_recall` (agents found / agents expected) is also given |
+| `tool_choice_accuracy` | Cases where every expected tool was called and no forbidden tool was called / cases with expected or forbidden tools. "Called" is an actual `tool_call` trace event. `refunds_list` may be satisfied by `order_get` (it lists the order's refunds) or `escalation_check` (it lists the customer's counted refunds): the only alternatives |
+| `citation_accuracy` | Cases where every cited ID was returned by a tool during that case (recorded in the trace), exists in the data, and (for `orders:` / `refunds:`) belongs to the case's order and customer; every required citation is present; and, when an answer was expected, at least one cited article is in the acceptable list / all cases. Any acceptable article is a valid alternative |
+| `clarification_accuracy` | Expected-clarification cases with the right status and category, a reply that is a question, no amount, no other customer's name and no record ID that was not in the message / expected-clarification cases |
+
+**Infrastructure failures** (model credit or HTTP 402, a model failure after its retry, a tool failure after
+its retry, MCP or configuration startup failure, internal error) are detected from the trace as an abstention
+with an unrecoverable signal; one recovered failed attempt is not a failure. They are never credited: an
+infrastructure abstention is not a correct abstention or a correct answer, and the case stays in every
+denominator. `results.json` lists them separately (`infrastructure`), marks the run `evaluation_complete:
+false`, and adds an informational `excluding_infrastructure` set that is not the headline result.
+A case that failed, produced no result or ran no agent or tool earns no sub-agent, tool or citation credit
+even if its only constraint is "do not call tool X".
+
+`eval/reply_rules.json` holds hand-written product words and allowed amounts per golden case for the reply
+checks (kept out of `expected.jsonl`, which is unchanged). `results.json` also records, per case: expected and
+actual status, failures with reasons, executed and missing agents, called, missing and forbidden tools, citation
+problems, schema violations, trace problems, LLM requests, and LLM, tool and total latency.
+
+Limits of this scoring: reply checks are lexical (a product named in an unusual way, or a payment method
+described in unusual words, can be misjudged in either direction); category, priority and amount are exact; the
+tool-choice and sub-agent expectations are the minimum set I defined for each case, not the only valid way.
+
 ## Failure handling
 
 | Failure | Response |
@@ -289,4 +330,4 @@ unless marked "planned".
 | Retry once, abstain, isolation, 10 calls | `core/mcp_client.py`, `core/llm.py`, `agents/` | `tests/test_mcp_integration.py`, `tests/test_runtime.py`, `tests/test_cli.py` | done |
 | CLI, output schema, traces | `app/`, `core/trace.py` | `tests/test_cli.py` | done |
 | 20 cases with expected answers | `data/cases.jsonl`, `data/expected.jsonl` | `tests/test_data.py` | done |
-| `make eval`, five metrics | `eval/` | `make eval` | planned |
+| `make eval`, five metrics | `eval/evaluate.py`, `eval/metrics.py` | `tests/test_eval.py` (53), `tests/test_cli.py` | framework done; live run pending |

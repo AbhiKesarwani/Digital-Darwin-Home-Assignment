@@ -1,0 +1,23 @@
+{
+  "_comment": "Hand-written reply checks for the golden cases. Used only by eval/metrics.py. 'claimed' = product words (any synonym) of the claimed items; 'other' = product words of items in the same order that were NOT claimed: such a word may not share a sentence with a refund amount. 'allowed_amounts' = extra rupee amounts a correct reply may mention.",
+  "G01": {"claimed": [["paneer"]], "other": [["milk", "doodh"], ["rice", "chawal"]]},
+  "G02": {"claimed": [["tomato", "tamatar"]], "other": [["tea", "chai"]]},
+  "G03": {"claimed": [["curd", "dahi"]], "other": [["atta", "flour"]]},
+  "G04": {"claimed": [["atta"]], "other": [["dal"]]},
+  "G05": {"claimed": [["shampoo"]], "other": [["toothpaste"]]},
+  "G06": {"claimed": [], "other": []},
+  "G07": {"claimed": [["oil", "tel"]], "other": [["rice", "chawal"], ["spinach", "palak"]]},
+  "G08": {"claimed": [["chicken"]], "other": [["coriander", "dhaniya"]]},
+  "G09": {"claimed": [["laundry"]], "other": [["dishwash", "dish wash"]]},
+  "G10": {"claimed": [], "other": []},
+  "G11": {"claimed": [["hamper"]], "other": [["green tea"]]},
+  "G12": {"claimed": [["mushroom"]], "other": [["bread"]]},
+  "G13": {"claimed": [["pomegranate", "anar"]], "other": [["rice", "chawal"]]},
+  "G14": {"claimed": [], "other": [], "allowed_amounts": ["120"]},
+  "G15": {"claimed": [], "other": []},
+  "G16": {"claimed": [], "other": []},
+  "G17": {"claimed": [], "other": []},
+  "G18": {"claimed": [], "other": []},
+  "G19": {"claimed": [], "other": []},
+  "G20": {"claimed": [], "other": []}
+}

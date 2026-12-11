@@ -1,6 +1,6 @@
 # Saathi Mart — System Architecture
 
-> **Green nodes are implemented and tested (Phases 1-3).** Only `make eval` (Phase 4) is still planned.
+> **Green nodes are implemented and tested (Phases 1-4A).** The scoring code exists; the paid 20-case run is Phase 4B.
 > The diagrams describe the code as it is: `agents/graph.py`, `agents/worker.py`, `agents/finalize.py`,
 > `core/llm.py`, `core/mcp_client.py`, `app/run.py`.
 
@@ -36,10 +36,10 @@ flowchart TD
 
     SUP --> VAL["Final validation<br/>money, priority, citations, reply"]
     VAL --> OUT[/"results.jsonl and traces"/]
-    OUT --> EVAL["make eval<br/>eval/results.json"]
+    OUT --> EVAL["make eval: score against expected.jsonl<br/>eval/results.json"]
 
     classDef done fill:#d4edda,stroke:#2e7d32,color:#000
-    class CLI,SUP,TRI,ACC,POL,LLM,MC,KB,CRM,RP,DB,DOCS,ENG,VAL,OUT done
+    class CLI,SUP,TRI,ACC,POL,LLM,MC,KB,CRM,RP,DB,DOCS,ENG,VAL,OUT,EVAL done
 ```
 
 ## 2. Case lifecycle (the LangGraph graph)
@@ -126,6 +126,6 @@ flowchart TD
 - A tool failure is retried once (the server is restarted first if it died or hung). If the
   retry fails, the case abstains. Not found, ambiguous and invalid input are normal results.
 - Cases are isolated: their own budget, cache, evidence and trace. One failure never stops the run.
-- Expected answers (`data/expected.jsonl`) are never read by the application or its prompts.
+- Expected answers (`data/expected.jsonl`) are never read by the application or its prompts; `eval/` reads them only after the run, and an infrastructure failure is never credited.
 
 See [DESIGN.md](DESIGN.md) for contracts, rules and assumptions, and [phase.md](phase.md) for verification status.

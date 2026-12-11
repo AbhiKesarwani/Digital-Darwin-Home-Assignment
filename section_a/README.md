@@ -6,8 +6,9 @@ drafts a short reply, asks a question, or abstains.
 
 > **Status: Phases 0-3 implemented.** The multi-agent application runs end to end:
 > orchestrator and three sub-agents on a LangGraph graph, the three MCP servers (nine
-> tools), deterministic refund rules, per-case traces. **Not implemented yet:** `make eval`
-> and the metrics file (Phase 4). See [phase.md](phase.md) for verified results.
+> tools), deterministic refund rules, per-case traces, and the evaluation scorer (`eval/`).
+> **Not run yet:** the paid 20-case evaluation, so there is no `eval/results.json` yet.
+> See [phase.md](phase.md) for verified results.
 
 Documents: [ARCHITECTURE.md](ARCHITECTURE.md) (diagrams and invariants),
 [DESIGN.md](DESIGN.md) (decisions, tool contracts, assumptions, compliance map),
@@ -94,6 +95,27 @@ python scripts/alt_demo.py alt_demo
 DATA_DB=alt_demo/evaluator.sqlite DOCS_DIR=alt_demo/docs python -m app.run --input alt_demo/cases.jsonl --output alt_demo/out
 ```
 
+## Evaluate
+
+```bash
+make eval                                  # same as the next line
+python -m eval.evaluate                    # Windows or anywhere without make
+```
+
+This **calls the configured model** for all 20 golden cases (about 9-10 requests each), writes the
+application output to `eval/run/` and the scores to `eval/results.json`. Scoring uses `data/expected.jsonl`
+only after the run. Without any model call you can score an existing run:
+
+```bash
+python -m eval.evaluate --score-only eval/run --results scored.json
+```
+
+`results.json` has the five assignment metrics (`answer_accuracy`, `correct_abstained`, `sub_agent_accuracy`,
+`tool_choice_accuracy`, `citation_accuracy`) as `{value, numerator, denominator}`, plus `clarification_accuracy`,
+per-case outcomes with failure reasons, LLM request counts, latency, schema violations and a separate
+`infrastructure` section. Infrastructure failures (for example HTTP 402) count as failures, are never credited as
+correct abstentions, and make the run `evaluation_complete: false`. Exact definitions: [DESIGN.md](DESIGN.md).
+
 ## Data and rules (Phase 1)
 
 ```bash
@@ -115,9 +137,10 @@ make test    # python -m pytest tests/ -q
 | `core/llm.py`, `core/trace.py` | Model client with the per-case budget; JSONL traces |
 | `agents/` | `graph.py` (LangGraph), `worker.py` (shared worker loop), `roles.py` (prompts, tool allowlists), `evidence.py` and `finalize.py` (deterministic validation), `replies.py` (templates) |
 | `app/` | `run.py` (CLI), `config.py`, `schemas.py` (input checks, exact output schema) |
+| `eval/` | `evaluate.py` (the command), `metrics.py` (deterministic scoring), `reply_rules.json` (reply checks per golden case) |
 | `scripts/golden_scenarios.py` | Fixtures and expected answers, written by hand |
 | `scripts/generate_data.py` | Seeded generator for the database and case files |
-| `tests/` | `test_policy.py`, `test_data.py`, `test_golden.py`, `test_alternate_data.py`, `test_retrieval.py`, `test_mcp_integration.py` (real stdio), `test_runtime.py` (scripted model + real MCP), `test_cli.py` (the CLI as a subprocess); helpers `alt_data.py`, `golden_support.py`, `fake_servers.py`, `llm_script.py` |
+| `tests/` | `test_policy.py`, `test_data.py`, `test_golden.py`, `test_alternate_data.py`, `test_retrieval.py`, `test_mcp_integration.py` (real stdio), `test_runtime.py` (scripted model + real MCP), `test_cli.py` (the CLI as a subprocess), `test_llm_limits.py`, `test_eval.py` (metrics on controlled fixtures); helpers `alt_data.py`, `golden_support.py`, `fake_servers.py`, `llm_script.py` |
 
 The same schema is expected from evaluator-supplied databases: point
 `DATA_DB` and `DOCS_DIR` at them.

@@ -189,3 +189,31 @@ def test_invalid_output_token_limit_is_a_configuration_error(tmp_path, fake_llm)
     proc = run_cli(cases, tmp_path / "out", LLM_BASE_URL=fake_llm, LLM_MAX_TOKENS="lots")
     assert proc.returncode == 2 and "LLM_MAX_TOKENS must be a whole number" in proc.stderr
     assert read_results(tmp_path / "out")[0]["status"] == "abstained"
+
+
+def test_eval_command_runs_the_application_and_writes_results(tmp_path, fake_llm):
+    """The live path of `python -m eval.evaluate`, against the local fake model (no paid calls)."""
+    subset = tmp_path / "cases.jsonl"
+    lines = (PROJECT_ROOT / "data" / "cases.jsonl").read_text(encoding="utf-8").splitlines()
+    subset.write_text("\n".join(l for l in lines if '"G16"' in l or '"G17"' in l) + "\n", encoding="utf-8")
+    env = {**os.environ, "LLM_BASE_URL": fake_llm, "LLM_API_KEY": SECRET, "LLM_MODEL": "fake-model",
+           "DATA_DB": str(DEFAULT_DB), "DOCS_DIR": str(DEFAULT_DOCS), "PYTHONIOENCODING": "utf-8"}
+    proc = subprocess.run([sys.executable, "-m", "eval.evaluate", "--cases", str(subset), "--run-dir", str(tmp_path / "run"),
+                           "--results", str(tmp_path / "results.json")],
+                          cwd=PROJECT_ROOT, env=env, capture_output=True, text=True, timeout=300, encoding="utf-8")
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    document = json.loads((tmp_path / "results.json").read_text(encoding="utf-8"))
+    assert document["mode"] == "live_run" and document["model"] == "fake-model" and document["cases_scored"] == 20
+    assert document["metrics"]["answer_accuracy"]["denominator"] == 20
+    by_id = {c["case_id"]: c for c in document["cases"]}
+    assert by_id["G16"]["actual_status"] == "answered" and by_id["G01"]["schema_violations"] == ["no result line"]
+    assert document["llm_requests"]["max"] <= 10 and SECRET not in json.dumps(document)
+    assert not (PROJECT_ROOT / "eval" / "results.json").exists()  # a test never writes the real results file
+    assert "answer_accuracy" in proc.stdout
+
+
+def test_eval_command_reports_missing_configuration(tmp_path):
+    env = {**os.environ, "LLM_BASE_URL": "", "LLM_MODEL": "", "PYTHONIOENCODING": "utf-8"}
+    proc = subprocess.run([sys.executable, "-m", "eval.evaluate", "--results", str(tmp_path / "r.json")], cwd=PROJECT_ROOT,
+                          env=env, capture_output=True, text=True, timeout=60, encoding="utf-8")
+    assert proc.returncode == 2 and "configuration error" in proc.stderr and not (tmp_path / "r.json").exists()

@@ -193,7 +193,7 @@ Limitations and blockers: none blocking. Windows is the only platform exercised;
 Servers load articles once at startup (no file watching, as specified). Names match exactly (case and spacing folded); no fuzzy
 name search. The LLM has not yet been given the tool specs: that is Phase 3.
 
-## Phase ## Phase 3: Agents and CLI. IMPLEMENTED; live verification PARTIAL (blocked by OpenRouter credit)
+## Phase 3: Agents and CLI. IMPLEMENTED; live verification PARTIAL (blocked by OpenRouter credit)
 
 Baseline: Phase 2 was already committed by you as `9b25dbf`; no extra commit was made. Phase 3 is uncommitted.
 
@@ -298,14 +298,40 @@ it was not configurable.
   plenty: a case costs well under a cent with gpt-4o-mini) and run
   `python -m app.run --input data/cases.jsonl --output out/` (Phase 4 will do the full evaluation).
 
-4: Evaluation and robustness. NOT STARTED (3 h)
+## Phase 4: Evaluation and robustness. 4A IMPLEMENTED; 4B (paid run) NOT STARTED
 
-- [ ] `make eval` with five metrics and model name
-- [ ] Alternate dataset and failure scenarios
-- [ ] Failure analysis
+Baseline: Phase 3 and the token-limit fix are committed locally as `871750a` (not pushed). No secrets in the commit
+(`.env`, venv, caches ignored; key-pattern scan clean).
 
-Acceptance: `eval/results.json` comes from a real run on all 20 cases.
-Verify: `make eval`
+### 4A: evaluation framework (no paid run)
+- [x] `eval/metrics.py`: deterministic scoring of expected answers vs results and traces; five assignment metrics plus `clarification_accuracy`
+- [x] `eval/evaluate.py`: `python -m eval.evaluate` (live run then score) and `--score-only RUN_DIR --results FILE` (no model calls); `make eval` runs the first
+- [x] Metric formulas, numerators, denominators and acceptable alternatives defined (DESIGN.md "Evaluation"; module docstring)
+- [x] `eval/reply_rules.json`: hand-written product/amount rules for reply checks; `data/expected.jsonl` and the dataset unchanged
+- [x] Infrastructure failures (HTTP 402, model/tool failure after retry, startup) reported separately, never credited, never dropped from denominators
+- [x] Trace now records the IDs each tool result returned (`tool_result.args.ids`) so citation provenance is checked from the trace alone
+- [x] Controlled-fixture tests (`tests/test_eval.py`, 53): wrong amounts, statuses, priorities; missing agents (planned-only and skipped do not count); missing and forbidden tools; alternative evidence; fabricated, unretrieved, foreign-customer and nonexistent citations; valid alternative articles; zero denominators (null); infrastructure and all-402 runs; schema and trace violations; more than 10 requests; reply with the correct amount but the wrong product or payment method; clarification leaks; results-file structure; production code never reads expected answers
+- [ ] 4B: run `make eval` on all 20 cases with the paid model and record the real scores (NOT done: instructed not to run it yet)
+
+Verification (`.venv311`, Python 3.11.15):
+- `python -m pytest tests -q`: **351 passed, 0 failed** (about 115 s): the existing 296 unchanged, plus 53 in `test_eval.py` and 2 in `test_cli.py`
+  (the live path of `python -m eval.evaluate` against the local fake model, and its configuration-error exit). `pip check`: clean.
+- Mutation checks (temporary, reverted): counting planned delegations as executed, dropping the citation provenance check,
+  treating infrastructure abstentions as normal, and disabling the product-association check each made tests fail.
+- No `eval/results.json` exists: tests write only to temporary folders, and `--score-only` refuses to overwrite it.
+
+Defects found while building 4A:
+- An empty or failed run could earn tool-choice credit for a case whose only constraint is "do not call tool X" (G18), which
+  inflates scores. Fixed: a case that failed, produced no result, or ran no agent or tool earns no sub-agent, tool or citation credit.
+- `score_run` was called with the database path in the `rules_path` slot in the live path; the offline end-to-end test caught it.
+- An earlier phase.md edit damaged two headings (`## Phase ## Phase 3`, a truncated Phase 4 heading); repaired here.
+
+Limitations: reply checks are lexical, so unusual product names or payment wording can be misjudged either way; the expected
+agents and tools are the minimum sets I defined per case, not the only valid way to solve it; `refunds_list` is the only tool
+with accepted alternatives; the 20 golden cases are the only cases scored (no held-out set).
+
+Phase 4B acceptance: `eval/results.json` comes from a real run on all 20 cases, `evaluation_complete: true`, then failure analysis.
+Verify: `make eval` (or `python -m eval.evaluate`). Needs OpenRouter credit (see Phase 3 blockers); about 200 model requests.
 
 ## Phase 5: Documentation, audit, packaging. NOT STARTED (2 h)
 
