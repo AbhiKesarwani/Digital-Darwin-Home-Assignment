@@ -1,8 +1,7 @@
 # Section B — Hinglish Order Complaint Extraction (Small-LM Fine-Tuning)
 
-> **Status: Phase 07 verified (2026-12-11).** Dataset frozen (2,080 records, 1600/240/240); base model and LoRA fine-tuned Qwen3-1.7B
-> evaluated on the frozen test split with identical settings; results below were independently recomputed from the saved raw predictions.
-> Still to do: prediction CLI (Phase 08), `scratch.py`, `answers.md`, Hugging Face publication, final packaging.
+> **Status (2026-12-11): Section B complete and published.** Model: <https://huggingface.co/AbhiKesarwani/dd-hinglish-order-complaint-qwen3-1.7b-lora>
+> (public LoRA adapter, Apache-2.0, commit `4ed6493e…`). Results below are independently recomputed from saved predictions. Remaining: final audit/packaging (Phase 12).
 
 Digital Darwin home assignment, Section B: fine-tune a small language model (LoRA/QLoRA, free T4 GPU) to extract
 `intent, sentiment, order_id, product_name, city, amount_inr` from English/Hinglish order-complaint messages as JSON.
@@ -11,6 +10,28 @@ Planning and engineering documentation lives in [`docs/`](docs/). Start with [`d
 
 Final sections to be completed before submission: install/run/test instructions, dataset methodology, results table
 (base vs fine-tuned), evaluation commands, Hugging Face testing, five failure examples, limitations.
+
+## Quick start
+**Model (Hugging Face):** [AbhiKesarwani/dd-hinglish-order-complaint-qwen3-1.7b-lora](https://huggingface.co/AbhiKesarwani/dd-hinglish-order-complaint-qwen3-1.7b-lora) — LoRA adapter on `Qwen/Qwen3-1.7B@70d244cc86cc…`, best checkpoint (step 200), adapter SHA-256 `8a932f61…c74`.
+```bash
+# install (Python 3.11)
+python -m venv .venv && source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt                           # exact pins; add -r requirements-dev.txt to run the tests
+# predict with the published model (downloads base + adapter; CUDA -> fp16, otherwise CPU fp32, slow)
+python predict.py --model-dir AbhiKesarwani/dd-hinglish-order-complaint-qwen3-1.7b-lora --input examples/fresh_complaints.jsonl --output preds.jsonl
+# or with a local adapter folder
+python predict.py --model-dir path/to/best_adapter --input in.jsonl --output out.jsonl
+# tests / checks (CPU)
+python -m pytest tests -q                                  # full suite (356 tests, ~3-6 min)
+python -m pytest tests/test_scratch.py -q                  # attention from scratch (scratch.py)
+python scripts/verify_answers.py                           # re-derives every number in answers.md
+python scripts/evaluate.py --config configs/baseline.yaml --check-only   # frozen dataset hashes
+```
+**How the models were tested:** the frozen test split (240 records) was run once for the base model and once for the fine-tuned model with identical prompt/decoding/parser/metrics
+(`scripts/evaluate.py`; GPU steps via `notebooks/kaggle_gpu_execution.ipynb`, see `docs/KAGGLE_RUNBOOK.md`); metrics were recomputed from the saved raw predictions
+(`scripts/phase07_analysis.py`). **Hugging Face check (Phase 11):** the published repo was resolved anonymously by `predict.py --model-dir AbhiKesarwani/dd-hinglish-order-complaint-qwen3-1.7b-lora`,
+which loaded the pinned base + remote adapter on CPU and produced 5/5 schema-valid records for `examples/fresh_complaints.jsonl`, byte-identical to the predictions made with the local adapter
+(`artifacts/phase11/`). Reproduce training: `notebooks/kaggle_gpu_execution.ipynb` (one T4, ≈1.5–2 h) or `scripts/train.py` (see "Fine-tuning" below). Math answers: [`answers.md`](answers.md).
 
 ## Results (Phase 07 — verified from saved predictions)
 
@@ -119,8 +140,8 @@ python predict.py --model-dir <folder | Hugging Face repo id> --input test.jsonl
 * **Failures:** invalid input (malformed JSON, missing `id`/`input`, duplicate ids) exits 3 with line numbers and writes nothing; model loading/generation failure exits 4;
   the output file is written atomically, so a failed run never leaves a partial file (an existing output is kept).
 * Example: `python predict.py --model-dir artifacts/kaggle/best_adapter_20261211T074615Z/best_adapter --input examples/fresh_complaints.jsonl --output out.jsonl --device cpu`
-  (the adapter weights are not in Git; they are in the Kaggle archive / will be on Hugging Face in Phase 11).
-  Verified on CPU (float32, ≈4.5 min incl. model loading for 5 records): `examples/fresh_complaints.jsonl` → `artifacts/phase08/smoke_predictions.jsonl`. Loading from a Hub repo is implemented and unit-tested but untested against a real repo until Phase 11.
+  (the adapter weights are not in Git; they are in the Kaggle archive and on Hugging Face).
+  Verified on CPU (float32, ≈4.5 min incl. model loading for 5 records): `examples/fresh_complaints.jsonl` → `artifacts/phase08/smoke_predictions.jsonl`. Loading from the published Hugging Face repo was verified in Phase 11 (identical output). The CUDA path of `predict.py` itself has not been run on this machine (CPU-only torch).
 
 ## Attention from scratch (`scratch.py`, Phase 09) and written answers (`answers.md`, Phase 10)
 `scratch.py` implements `sdpa(q, k, v, causal=False, key_padding_mask=None)` in plain PyTorch (23 physical lines; masks, stable softmax, zero rows for fully masked queries, autograd).

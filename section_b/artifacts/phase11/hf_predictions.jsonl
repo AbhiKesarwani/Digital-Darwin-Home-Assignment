@@ -1,0 +1,5 @@
+{"id": "demo-1", "output": {"intent": "late_delivery", "sentiment": "negative", "order_id": "7781203", "product_name": "steel water bottle", "city": "Pune", "amount_inr": 649}}
+{"id": "demo-2", "output": {"intent": "damaged_item", "sentiment": "neutral", "order_id": "OD998877665544", "product_name": "bluetooth speaker", "city": "Jaipur", "amount_inr": 1899}}
+{"id": "demo-3", "output": {"intent": "cancel_order", "sentiment": "neutral", "order_id": "ORD-55120", "product_name": "running shoes", "city": null, "amount_inr": null}}
+{"id": "demo-4", "output": {"intent": "refund_status", "sentiment": "neutral", "order_id": "40918822", "product_name": "laptop bag", "city": null, "amount_inr": 2450}}
+{"id": "demo-5", "output": {"intent": "other", "sentiment": "positive", "order_id": null, "product_name": null, "city": null, "amount_inr": null}}

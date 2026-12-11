@@ -1,0 +1,36 @@
+{
+ "repo": "AbhiKesarwani/dd-hinglish-order-complaint-qwen3-1.7b-lora",
+ "url": "https://huggingface.co/AbhiKesarwani/dd-hinglish-order-complaint-qwen3-1.7b-lora",
+ "commit": "4ed6493ee59a21cebb9ccc82c795bbc3f2f4f798",
+ "published_utc": "2026-12-11T13:03:31Z",
+ "files": {
+  "adapter_config.json": {
+   "size": 1233,
+   "sha256": "6862e56202ccc0f8d8f08c62303e0e22c310159fda2fa3cf32ff31bc46c1a694"
+  },
+  "adapter_model.safetensors": {
+   "size": 69782384,
+   "sha256": "8a932f6124acd0c28b1709fb704d74c0cf301c03235cc5cf5b3a1b40a26d8c74"
+  },
+  "chat_template.jinja": {
+   "size": 4168,
+   "sha256": "a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8"
+  },
+  "LICENSE": {
+   "size": 11558,
+   "sha256": "1eb85fc97224598dad1852b5d6483bbcf0aa8608790dcc657a5a2a761ae9c8c6"
+  },
+  "README.md": {
+   "size": 6815,
+   "sha256": "cd3196d7129f54b03f3ce4f0b73946b5836f272638db79f38254e00fe7a63818"
+  },
+  "tokenizer.json": {
+   "size": 11422650,
+   "sha256": "be75606093db2094d7cd20f3c2f385c212750648bd6ea4fb2bf507a6a4c55506"
+  },
+  "tokenizer_config.json": {
+   "size": 694,
+   "sha256": "04b1682c59acbd057f4c9072297faa73d56fc9de053094c659cdb4c464f58f86"
+  }
+ }
+}

@@ -154,3 +154,5 @@ As of Phase 00 the user has approved nothing beyond the PRM workflow; "C" items 
 | P-84 | P | Annotation guideline corrected: 32 frozen records (26/4/2) have only a non-delivery city and are labelled `city: null`; data and hashes untouched | documentation matched to data |
 | P-85 | P | Language-gap wording: Hinglish 11/96 vs English 9/144 wrong (Fisher exact p = 0.16) is "suggestive, not established", not "within noise" | do not over- or under-claim |
 | P-86 | P | Correction to P-78: `artifacts/kaggle/kaggle_gpu_execution_executed.ipynb` was already committed by the project owner (7e65fce); it contains the private HF backup repo id and the Kaggle dataset owner name, no credentials. History is not rewritten; see RK-65 | audit result |
+| P-87 | P | Published only the adapter (+ tokenizer/chat-template copies, LICENSE, model card) at the pinned base revision; the base tokenizer is what `predict.py` uses; no merged model (keeps ~70 MB, avoids fp16 merge rounding) | size, fidelity to evaluated model |
+| P-88 | P | Apache-2.0 for the adapter repo, matching the Qwen3 base license; LICENSE text included | requirement |

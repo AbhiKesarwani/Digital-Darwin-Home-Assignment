@@ -446,3 +446,14 @@ Inputs: `artifacts/kaggle/{dd_evidence,dd_best_adapter,dd_resume_checkpoints}_20
 | F7.02 | Epoch count: `epochs_completed` counts full epochs (+ `last_epoch_index_zero_based`); regression tests; original evidence unchanged | DONE | tests/test_training.py |
 | F7.03 | Language-gap wording → "suggestive, not established" (p = 0.16) | DONE | PHASE07_ERROR_ANALYSIS.md |
 | F7.04 | Git/publication audit | DONE | RK-65..RK-68, DECISIONS P-86 |
+
+### Phase 11 tracker (2026-12-11) — Hugging Face publication
+| ID | Task | Status | Evidence |
+|---|---|---|---|
+| P11.01 | Pre-publication checks: authenticated as the repo owner, target repo public + Apache-2.0, adapter = step-200 best checkpoint (val loss 0.007208919964531853), hashes = verified Kaggle MANIFEST, base Qwen/Qwen3-1.7B @ 70d244cc…, no token in any file/log | VERIFIED | `scripts/phase11_publish.py build` asserts; grep of evidence files for token patterns: 0 |
+| P11.02 | Staged package (git-ignored): adapter_model.safetensors, adapter_config.json, tokenizer.json, tokenizer_config.json, chat_template.jinja, LICENSE (Apache-2.0), README.md model card; no optimizer/checkpoints/notebooks/zips | VERIFIED | 7 files, 81,229,502 bytes; `artifacts/phase11/model_card_published.md` |
+| P11.03 | Upload to the public repo (private training-backup repo untouched) | VERIFIED | commit `4ed6493ee59a21cebb9ccc82c795bbc3f2f4f798`, 2026-12-11T13:03:31Z; `artifacts/phase11/publication_record.json` |
+| P11.04 | Remote verification without credentials: HEAD = published commit, public, license apache-2.0, every file re-downloaded = local package, adapter sha256 = verified manifest | VERIFIED | `artifacts/phase11/remote_verification.json` |
+| P11.05 | Real remote loading via `predict.py --model-dir <repo id>` (anonymous, CPU fp32, cached base) | VERIFIED | 5/5 `model_strict`, 0 fallbacks, order/ids preserved, six keys, output byte-identical to the Phase 08 local-adapter smoke predictions; 1 m 56 s; `artifacts/phase11/hf_*` |
+| P11.06 | README final (link, install, commands, how tested, results, failures, limits) | DONE | README "Quick start" |
+| P11.07 | CUDA path of the CLI | NOT TESTED locally (CPU-only torch) | documented |

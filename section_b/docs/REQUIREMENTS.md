@@ -25,9 +25,9 @@ Status values: NOT STARTED / IN PROGRESS / DONE / VERIFIED. All are NOT STARTED 
 | R15 | Fine-tune with LoRA/QLoRA on free Colab/Kaggle T4 | ASG §B | M | train script, notebook, logs | Training actually ran on T4; evidence of GPU in logs | Logged `nvidia-smi` + trainer log | VERIFIED (LoRA trained on a Kaggle T4 2026-12-11, 300/300 steps; GPU info + logs in `artifacts/kaggle/evidence_20261211T074615Z/`, `training_run_…/`; Phase 07) |
 | R16 | fp16 on T4, not bf16 | ASG §B | M | training config | `fp16=True`, `bf16=False`; logged | Config + log | VERIFIED (fp16 autocast + GradScaler; `amp_fp16: true` in training_summary.json; bf16 rejected by config validation) |
 | R17 | Loss curve saved | ASG §B | M | `artifacts/.../loss_curve.png` + raw log | Plot from actual trainer_state log | File inspection | VERIFIED (real curve from the 300-step history: `artifacts/analysis/phase07/loss_curve.png`; PNG valid, history = train log) |
-| R18 | Fine-tuned model or LoRA adapter on Hugging Face; link sent | ASG §B/Submission | M | HF repo | Repo public/accessible; loadable | Load via predict.py from HF id | NOT STARTED |
+| R18 | Fine-tuned model or LoRA adapter on Hugging Face; link sent | ASG §B/Submission | M | HF repo | Repo public/accessible; loadable | Load via predict.py from HF id | VERIFIED (public adapter repo published; anonymous download = local package; loaded by predict.py from the repo id) |
 | R19 | CLI `python predict.py --model-dir X --input I --output O` | ASG §B | M | `predict.py` | Exact flags; exit 0 on success | CLI integration test | VERIFIED (33 tests + real CPU smoke test with the trained adapter on 5 fresh complaints, `artifacts/phase08/`) |
-| R20 | `--model-dir` accepts local folder or HF repo (incl. adapter) | ASG §B | M | `predict.py` | Both work | Tested both (local + HF) | IMPLEMENTED (local adapter/merged tested end-to-end on a tiny model; Hub path with a fake listing; real Hub repo only in Phase 11) |
+| R20 | `--model-dir` accepts local folder or HF repo (incl. adapter) | ASG §B | M | `predict.py` | Both work | Tested both (local + HF) | VERIFIED (local adapter, local merged tiny model, and the real Hub repo id) |
 | R21 | One output line per input row, same order, `{"id","output"}`; ids preserved | ASG §B | M | `predict.py` | N out lines for N in lines, order identical | Test | VERIFIED (tests: order/id preservation over multiple batches) |
 | R22 | Input `output` may be missing; never used as feature | ASG §B / PRM | M | `predict.py` | Works with/without gt; code path never reads gt | Test + code review | VERIFIED (tests: gold canary never reaches the generator; works with/without `output`) |
 | R23 | Inference has no external LLM API dependency | PRM (implied by ASG) | M\* | predict.py | No network LLM calls (HF download only) | Code review | VERIFIED locally (no network LLM calls; only Hub downloads of the base model/adapter) |
@@ -42,7 +42,7 @@ Status values: NOT STARTED / IN PROGRESS / DONE / VERIFIED. All are NOT STARTED 
 | R32 | README table: base vs fine-tuned — share valid JSON, field F1, exact match | ASG §B | M | README | Real numbers from saved artifacts | Cross-check vs artifacts | IMPLEMENTED (README "Results (Phase 07)" generated from `artifacts/analysis/phase07/*.json`, recomputed from raw predictions; final README re-check in Phase 11/12) |
 | R33 | README explains how both models were tested + commands | ASG §B | M | README | Reproducible commands | Run them | NOT STARTED |
 | R34 | 5 genuine wrong-prediction examples with explanations | ASG §B | M | README, `artifacts/reports` | Real failures from test preds, unaltered | Trace to raw preds | IMPLEMENTED (5 of the 20 incorrect test records in README; full list in `docs/PHASE07_ERROR_ANALYSIS.md`; ids trace to raw_predictions.jsonl) |
-| R35 | README explains how models were tested on Hugging Face | ASG Submission | M | README | Section present, matches real procedure | Review | NOT STARTED |
+| R35 | README explains how models were tested on Hugging Face | ASG Submission | M | README | Section present, matches real procedure | Review | IMPLEMENTED (README "Quick start": how the models were tested incl. the Hugging Face loading check) |
 | R36 | `section_b/README.md` with install, run, test | ASG Submission | M | README | Fresh-user instructions work | Clean-env run | NOT STARTED |
 | R37 | `requirements.txt` with exact versions, Python 3.11 | ASG Submission | M | requirements.txt | All `==`; installs on 3.11 | Clean venv install | IN PROGRESS (candidate `requirements.txt`; local 3.11.15 venv verified; Colab verification + torch pin pending) |
 | R38 | `.env.example` with names only | ASG Submission | M | `.env.example` | No values | Inspection | DONE (Phase 00; re-verify in Phase 12) |
@@ -50,7 +50,7 @@ Status values: NOT STARTED / IN PROGRESS / DONE / VERIFIED. All are NOT STARTED 
 | R40 | No venv, `.git`, keys, passwords, weights, caches in ZIP | ASG Submission | M | ZIP | Content audit clean | Scripted ZIP listing | NOT STARTED |
 | R41 | ZIP `YourName_code.zip` with `section_a/` and `section_b/` (overall); data may be excluded if >25 MB, stated in email | ASG Submission | M | ZIP | Size checked | Final audit | NOT STARTED |
 | R42 | GitHub link, same code + all data, openable; weights NOT on GitHub | ASG Submission | M | repo | Accessible logged-out | Browser check | NOT STARTED |
-| R43 | Hugging Face link to fine-tuned model | ASG Submission | M | HF repo | Accessible | Browser/`from_pretrained` | NOT STARTED |
+| R43 | Hugging Face link to fine-tuned model | ASG Submission | M | HF repo | Accessible | Browser/`from_pretrained` | VERIFIED (https://huggingface.co/AbhiKesarwani/dd-hinglish-order-complaint-qwen3-1.7b-lora, public) |
 | R44 | Deadline 12 Dec 2026 22:00 IST (whole assignment) | ASG | M | — | Email sent before deadline | — | AT RISK (see RISK RK-21) |
 | R45 | Single email, subject "Home Assignment - Your Name", to the thread / priyam.yadav@digitaldarwin.ai | ASG Submission | M | email | Includes ZIP, Section C docx, GitHub, HF links | Manual (user) | NOT STARTED |
 | R46 | Required metrics also: schema validity, per-field acc, intent/sentiment macro F1, hallucination rate, EN vs HI split, confusion matrices | PRM | O | `evaluation/` | Computed from raw preds | Tests | IMPLEMENTED (Phase 04 evaluation/metrics.py; tested) |
@@ -77,3 +77,6 @@ R15/R16/R17 → `src/training.py`, `src/training_data.py`, `src/collator.py`, `s
 
 ### Phase 07 traceability (2026-12-11)
 R13/R15/R16/R17 VERIFIED, R32/R34 IMPLEMENTED from the Kaggle T4 evidence: `scripts/verify_kaggle_evidence.py` (archive integrity), `scripts/phase07_analysis.py` (independent recomputation + error analysis), `scripts/phase07_report.py`, `tests/test_phase07.py`. Hugging Face upload (R18/R43) and everything from Phase 08 on remain NOT STARTED.
+
+### Phase 11 traceability (2026-12-11)
+R18/R20/R43 VERIFIED via `scripts/phase11_publish.py`, `artifacts/phase11/*`; R42 (GitHub) still NOT STARTED.

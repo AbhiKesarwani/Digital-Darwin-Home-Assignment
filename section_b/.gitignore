@@ -67,3 +67,7 @@ artifacts/kaggle/*.zip
 *.ckpt
 artifacts/kaggle/training_run_*/run_metadata.json
 artifacts/kaggle/training_run_*/run/run_metadata.json
+
+# Phase 11: publication staging (contains weights) is never committed
+artifacts/phase11/publication_package/
+artifacts/phase11/remote_download_check/

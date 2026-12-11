@@ -1,0 +1,29 @@
+{
+ "anonymous_api_access": true,
+ "private": false,
+ "license": "apache-2.0",
+ "head_sha": "4ed6493ee59a21cebb9ccc82c795bbc3f2f4f798",
+ "head_equals_published_commit": true,
+ "remote_files": [
+  ".gitattributes",
+  "LICENSE",
+  "README.md",
+  "adapter_config.json",
+  "adapter_model.safetensors",
+  "chat_template.jinja",
+  "tokenizer.json",
+  "tokenizer_config.json"
+ ],
+ "downloaded_matches_local_package": {
+  "adapter_config.json": true,
+  "adapter_model.safetensors": true,
+  "chat_template.jinja": true,
+  "LICENSE": true,
+  "README.md": true,
+  "tokenizer.json": true,
+  "tokenizer_config.json": true
+ },
+ "adapter_sha256_remote": "8a932f6124acd0c28b1709fb704d74c0cf301c03235cc5cf5b3a1b40a26d8c74",
+ "adapter_sha256_equals_verified_manifest": true,
+ "ok": true
+}
