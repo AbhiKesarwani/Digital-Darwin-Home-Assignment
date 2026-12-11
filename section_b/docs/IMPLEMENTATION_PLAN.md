@@ -457,3 +457,15 @@ Inputs: `artifacts/kaggle/{dd_evidence,dd_best_adapter,dd_resume_checkpoints}_20
 | P11.05 | Real remote loading via `predict.py --model-dir <repo id>` (anonymous, CPU fp32, cached base) | VERIFIED | 5/5 `model_strict`, 0 fallbacks, order/ids preserved, six keys, output byte-identical to the Phase 08 local-adapter smoke predictions; 1 m 56 s; `artifacts/phase11/hf_*` |
 | P11.06 | README final (link, install, commands, how tested, results, failures, limits) | DONE | README "Quick start" |
 | P11.07 | CUDA path of the CLI | NOT TESTED locally (CPU-only torch) | documented |
+
+### Phase 12A tracker (2026-12-11) — Section B publication audit (read-only; no remote action)
+| ID | Task | Status | Finding |
+|---|---|---|---|
+| 12A.01 | Deliverable checklist | VERIFIED | all present (see PROGRESS Phase 12A); two README wording defects recorded as non-blocking (12A.08) |
+| 12A.02 | Tracked-file security scan | VERIFIED | no token/key/password patterns; only email = assignment contact; 2 committed logs contain local Windows paths (`hf_predict_run.log`: user-profile cache path; `full_pytest_final.log`: project path) |
+| 12A.03 | Git history scan (25 commits, all blobs) | VERIFIED | no secrets, weights, checkpoints, ZIPs, `.env`, venvs; largest blob 2 MB; only questionable history item = executed Kaggle notebook (7e65fce) |
+| 12A.04 | Remote state | VERIFIED | GitHub repo is **already public** and `origin/main` = local HEAD 9f4ccea (anonymous `ls-remote`/API; read-only), i.e. everything incl. history is already published |
+| 12A.05 | Frozen data + archives | VERIFIED | 18/18 hashes; 3 Kaggle archive sha256 unchanged |
+| 12A.06 | Repository structure | VERIFIED | repo root `D:\DD B` has `section_b/` and `section_c/`; no `section_a/` (not started); adding it later does not touch Section B |
+| 12A.07 | Size estimate | VERIFIED | tracked 14.55 MB raw / ~3.1 MB zipped (500 files); proposed clean package 13.99 MB / ~2.9 MB (457 files); under the 25 MB limit |
+| 12A.08 | Owner decisions | PENDING | see report: notebook untracking, local-path logs, README stale sentences, assignment docx / CLAUDE.md, author e-mail |
