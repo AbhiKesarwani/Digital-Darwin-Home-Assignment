@@ -388,3 +388,13 @@ never ran.**
 | R.11 | Tests, lint, tiny end-to-end recovery diagnostic | VERIFIED (local) | `pytest tests -q` 275 passed; ruff F,E9 clean; `tests/test_recovery.py` (18) incl. CLI tiny-model train→lose disk→restore-backup→finalize-only; CPU only, not GPU evidence |
 | R.12 | Fresh source ZIP + commit | IMPLEMENTED | built from the clean commit with `make_source_zip.py --require-clean`; path + sha256 in the hand-over report |
 | R.13 | Actual retraining on T4 | PENDING | user execution |
+
+### Kaggle execution tracker (2026-12-11) — `notebooks/kaggle_gpu_execution.ipynb`
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| K.01 | Kaggle notebook derived from the Colab master (platform cells only) | IMPLEMENTED | `scripts/build_kaggle_notebook.py`; 13 platform cells replaced, all gates/training/baseline cells shared verbatim (test enforces the exact set) |
+| K.02 | Platform adaptation: source/evidence from `/kaggle/input` (zip or Kaggle-extracted), HF secret via `kaggle_secrets`, one T4 (`CUDA_VISIBLE_DEVICES=0`), internet gate, venv in `/tmp`, exports in `/kaggle/working` | VERIFIED (local) | A3 and R1 executed in-process against the real source ZIP and the real evidence in both forms; no Colab/Drive references remain |
+| K.03 | Fine-tuned evaluation D4–D7 (validation, frozen test once under the baseline approval, comparison) | VERIFIED (local helpers) / PENDING (GPU) | `colab_support make-finetuned-config` (adapter integrity + pinned revision/base), `compare-eval` (protocol equality enforced); evaluate.py unchanged |
+| K.04 | Tests + lint | VERIFIED (local) | `tests/test_kaggle_notebook.py` (16); full-suite result in PROGRESS.md |
+| K.05 | docs/KAGGLE_RUNBOOK.md, source ZIP | IMPLEMENTED | ZIP built from the clean commit |
+| K.06 | Actual Kaggle run (training, fine-tuned eval, export) | PENDING | user execution; no fine-tuned metric exists yet |

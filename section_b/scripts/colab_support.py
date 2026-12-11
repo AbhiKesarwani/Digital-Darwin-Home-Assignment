@@ -687,6 +687,69 @@ def cmd_backup_check(a) -> int:
     return out({"ok": True, **rep})
 
 
+# ------------------------------------------------------------------------------------------------ fine-tuned evaluation
+def cmd_make_finetuned_config(a) -> int:
+    """Evaluation config for the fine-tuned model = the (approved) baseline config + the verified best adapter.
+    Generation settings, prompt, dtype and model revision are copied unchanged, so the baseline inference approval
+    applies; only adapter_dir / run_name / output_dir differ."""
+    import yaml
+    from src.training import verify_dir
+    cfg = yaml.safe_load(Path(a.baseline_config).read_text(encoding="utf-8"))
+    adapter = Path(a.adapter_dir)
+    errs = verify_dir(adapter)
+    meta: dict = {}
+    if not errs:
+        try:
+            meta = json.loads((adapter / "adapter_config.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            errs.append(f"adapter_config.json unreadable: {e}")
+        if meta.get("revision") != cfg["model"]["revision"]:
+            errs.append(f"adapter was trained on revision {meta.get('revision')!r}, evaluation uses {cfg['model']['revision']!r}")
+        if meta.get("base_model_name_or_path") != cfg["model"]["name"]:
+            errs.append(f"adapter base model {meta.get('base_model_name_or_path')!r} != {cfg['model']['name']!r}")
+    if errs:
+        return out({"ok": False, "error": "best adapter is not usable for evaluation", "problems": errs[:5]}, False)
+    cfg["model"]["adapter_dir"] = str(adapter)
+    cfg["run_name"] = "finetuned-" + str(cfg["run_name"]).removeprefix("baseline-")
+    cfg["output_dir"] = str(a.output_dir)
+    Path(a.out_config).parent.mkdir(parents=True, exist_ok=True)
+    Path(a.out_config).write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+    return out({"ok": True, "config": str(a.out_config), "adapter_revision": meta.get("revision"), "run_name": cfg["run_name"],
+                "output_dir": cfg["output_dir"], "generation": cfg["generation"]})
+
+
+def cmd_compare_eval(a) -> int:
+    """Side-by-side strict headline metrics, base vs fine-tuned, for every split both have complete (no cherry picking)."""
+    base, ft = Path(a.baseline_dir), Path(a.finetuned_dir)
+    keys = ("valid_json_rate", "schema_valid_rate", "field_f1_micro", "exact_match", "intent_macro_f1", "sentiment_macro_f1")
+    rep: dict = {"note": "strict metrics (EVALUATION_SPEC section 10); same frozen inference settings and prompt for both models",
+                 "splits": {}}
+    problems = []
+    for split in a.splits:
+        try:
+            (mb, fb), (mf, ff) = _load_baseline(base, split), _load_baseline(ft, split)
+        except OSError as e:
+            problems.append(f"{split}: {e}")
+            continue
+        if mb["partial_run"] or mf["partial_run"] or mb["n_records"] != mf["n_records"]:
+            problems.append(f"{split}: incomplete or differently sized runs")
+            continue
+        same = all(fb.get(k) == ff.get(k) for k in ("model_revision", "prompt_sha256", "split_sha256", "generation", "dtype"))
+        if not same:
+            problems.append(f"{split}: runs used different revision/prompt/data/generation settings")
+        lang = lambda m: {k: v["exact_match"] for k, v in (m["metrics"]["strict"].get("by_language") or {}).items()}  # noqa: E731
+        rep["splits"][split] = {
+            "n_records": mf["n_records"], "same_protocol": same,
+            "base": {k: mb["headline"][k] for k in keys}, "finetuned": {k: mf["headline"][k] for k in keys},
+            "delta": {k: round(mf["headline"][k] - mb["headline"][k], 6) for k in keys},
+            "exact_match_by_language": {"base": lang(mb), "finetuned": lang(mf)},
+            "finetuned_generation": {k: mf["generation_diagnostics"][k] for k in ("truncation_rate", "eos_completion_rate", "generation_error_rate")}}
+    rep["problems"], rep["ok"] = problems, not problems and bool(rep["splits"])
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    Path(a.out).write_text(json.dumps(rep, indent=1), encoding="utf-8")
+    return out(rep, rep["ok"])
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -712,6 +775,10 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("restore"); p.add_argument("--zip", required=True); p.add_argument("--dest", required=True); p.set_defaults(fn=cmd_restore)
     p = sub.add_parser("restore-evidence"); p.add_argument("--zip", required=True); p.add_argument("--kind", required=True, choices=sorted(EVIDENCE_KINDS))
     p.add_argument("--dest", required=True); p.add_argument("--expect-sha256"); p.set_defaults(fn=cmd_restore_evidence)
+    p = sub.add_parser("make-finetuned-config"); p.add_argument("--baseline-config", required=True); p.add_argument("--adapter-dir", required=True)
+    p.add_argument("--output-dir", required=True); p.add_argument("--out-config", required=True); p.set_defaults(fn=cmd_make_finetuned_config)
+    p = sub.add_parser("compare-eval"); p.add_argument("--baseline-dir", required=True); p.add_argument("--finetuned-dir", required=True)
+    p.add_argument("--splits", nargs="+", default=["validation", "test"]); p.add_argument("--out", required=True); p.set_defaults(fn=cmd_compare_eval)
     p = sub.add_parser("backup-check"); p.add_argument("--backup", required=True); p.add_argument("--run-name", required=True)
     p.set_defaults(fn=cmd_backup_check)
     p = sub.add_parser("check-compat"); p.add_argument("--config", required=True); p.add_argument("--lock", required=True)

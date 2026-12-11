@@ -62,3 +62,5 @@ Qualitative only (no unsupported probabilities). Severity/Likelihood: Low / Med 
 | RK-56 | HF backend only tested against a fake API locally | Med | Med | A7 probe (upload, download, hash, delete) on the real repo before any GPU time | A7 output | Drive backend | Open |
 | RK-57 | Backup uploads add time (~0.2 GiB × 12 checkpoints) | Low | Med | measured per event in backup_log.jsonl; retention 2 | `[backup]` lines | raise save_steps (not a methodology change) only with approval | Open |
 | RK-58 | Very low training/validation loss could hide a defect | Low | High | audited (R.04): masking, normalization, leakage verified; low loss explained by deterministic JSON skeleton + verbatim copied entities | R.04 | — | Closed |
+| RK-59 | Kaggle driver may be older than the CUDA 13.2 runtime of the default torch 2.15.0 wheel | Med | High | A6 real CUDA check; TORCH_INDEX_URL escape hatch; no silent version change | A6 | stop and report | Open |
+| RK-60 | Kaggle extracts uploaded ZIPs (zip hashes unverifiable) | Med | Low | manifest + EXPECTED_COMMIT for source; gates + content checks for evidence | A3/R1 output | — | Open |
