@@ -1,0 +1,34 @@
+2026-12-10 20:38:17,056 INFO RUN_DIR=/content/dd_persist/phase01/runs/20261210T203816Z_qwen3-1.7b_2x8
+2026-12-10 20:38:20,160 INFO === stage: env
+2026-12-10 20:38:21,164 INFO === stage: tokenizer
+2026-12-10 20:38:23,623 INFO HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-1.7B/tree/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+2026-12-10 20:38:23,721 INFO HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-1.7B/tree/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-12-10 20:38:24,356 INFO HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-1.7B "HTTP/1.1 200 OK"
+2026-12-10 20:38:24,400 INFO === stage: model_lora
+2026-12-10 20:38:43,021 INFO HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-1.7B/revision/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e "HTTP/1.1 200 OK"
+2026-12-10 20:38:43,088 INFO revision check: {'requested': '70d244cc86ccca08cf5af4e1e306ecf908b1ad5e', 'requested_is_symbolic_ref': False, 'hub_sha': '70d244cc86ccca08cf5af4e1e306ecf908b1ad5e', 'loaded_commit_hash': None, 'requested_matches_hub_sha': True, 'requested_matches_loaded': None, 'loaded_matches_hub_sha': None, 'ok': True}
+2026-12-10 20:38:46,017 INFO === stage: train
+2026-12-10 20:38:47,411 INFO warmup_natural step 1/3 loss=0.8238 gnorm=5.070 skipped=False 1.319s
+2026-12-10 20:38:47,739 INFO warmup_natural step 2/3 loss=0.2713 gnorm=2.958 skipped=False 0.327s
+2026-12-10 20:38:48,062 INFO warmup_natural step 3/3 loss=0.4142 gnorm=8.782 skipped=False 0.322s
+2026-12-10 20:38:48,386 INFO measured_natural step 1/8 loss=0.1969 gnorm=2.603 skipped=False 0.322s
+2026-12-10 20:38:48,709 INFO measured_natural step 2/8 loss=0.0836 gnorm=1.053 skipped=False 0.322s
+2026-12-10 20:38:49,032 INFO measured_natural step 3/8 loss=0.0368 gnorm=1.086 skipped=False 0.322s
+2026-12-10 20:38:49,352 INFO measured_natural step 4/8 loss=0.0375 gnorm=0.539 skipped=False 0.319s
+2026-12-10 20:38:49,669 INFO measured_natural step 5/8 loss=0.0384 gnorm=1.155 skipped=False 0.316s
+2026-12-10 20:38:49,992 INFO measured_natural step 6/8 loss=0.0130 gnorm=0.528 skipped=False 0.322s
+2026-12-10 20:38:50,337 INFO measured_natural step 7/8 loss=0.0069 gnorm=0.374 skipped=False 0.344s
+2026-12-10 20:38:50,656 INFO measured_natural step 8/8 loss=0.0147 gnorm=0.690 skipped=False 0.319s
+2026-12-10 20:38:54,258 INFO warmup_worstcase step 1/2 loss=1.9721 gnorm=6.483 skipped=False 1.082s
+2026-12-10 20:38:55,251 INFO warmup_worstcase step 2/2 loss=1.6692 gnorm=4.343 skipped=False 0.992s
+2026-12-10 20:38:56,249 INFO measured_worstcase step 1/8 loss=1.3573 gnorm=3.002 skipped=False 0.996s
+2026-12-10 20:38:57,243 INFO measured_worstcase step 2/8 loss=1.0867 gnorm=2.361 skipped=False 0.994s
+2026-12-10 20:38:58,236 INFO measured_worstcase step 3/8 loss=0.8869 gnorm=1.429 skipped=False 0.992s
+2026-12-10 20:38:59,228 INFO measured_worstcase step 4/8 loss=0.7379 gnorm=1.226 skipped=False 0.990s
+2026-12-10 20:39:00,227 INFO measured_worstcase step 5/8 loss=0.6004 gnorm=0.934 skipped=False 0.999s
+2026-12-10 20:39:01,229 INFO measured_worstcase step 6/8 loss=0.4920 gnorm=0.893 skipped=False 1.000s
+2026-12-10 20:39:02,225 INFO measured_worstcase step 7/8 loss=0.3837 gnorm=0.853 skipped=False 0.995s
+2026-12-10 20:39:03,220 INFO measured_worstcase step 8/8 loss=0.2943 gnorm=1.691 skipped=False 0.994s
+2026-12-10 20:39:05,353 INFO === stage: persistence
+2026-12-10 20:39:30,844 INFO OVERALL: PASS | technical_gpu_feasibility(natural)=True | assignment_compliance=full | failed=[] unresolved=[]
+2026-12-10 20:39:30,845 INFO artifacts in /content/dd_persist/phase01/runs/20261210T203816Z_qwen3-1.7b_2x8

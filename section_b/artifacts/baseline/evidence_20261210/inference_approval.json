@@ -1,0 +1,36 @@
+{
+ "kind": "inference_settings_approval",
+ "approved_split": "validation",
+ "approved_utc": "2026-12-10T20:50:07Z",
+ "approved_by": "user (notebook flag)",
+ "note": "Reviewed all 240 validation records' aggregate metrics. Zero truncation, 100% EOS completion, zero generation errors. Maximum generated tokens 78 out of 128. Batch size 8, max_new_tokens 128, greedy decoding, thinking disabled and existing prompt approved. Inference settings frozen before test evaluation.",
+ "fingerprint": {
+  "model_name": "Qwen/Qwen3-1.7B",
+  "model_revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "adapter_dir": null,
+  "dtype": "float16",
+  "device": "auto",
+  "prompt_version": "extract-v1",
+  "prompt_sha256": "8d07c60df21b3cf8a0bfc6048648114d9c8772a27b25ca30f627c07ca3aa3763",
+  "split": "validation",
+  "split_sha256": "9f9cc659829403a52077d9887695bcf01346c2754137cf1c884d0495dc1068b4",
+  "generation": {
+   "batch_size": 8,
+   "max_new_tokens": 128,
+   "do_sample": false,
+   "enable_thinking": false
+  }
+ },
+ "validation_headline": {
+  "valid_json_rate": 1.0,
+  "schema_valid_rate": 0.9958333333333333,
+  "field_f1_micro": 0.8134362233318202,
+  "exact_match": 0.275,
+  "intent_macro_f1": 0.8411966426056386,
+  "sentiment_macro_f1": 0.4374735075018361
+ },
+ "truncation_rate": 0.0,
+ "accepted_truncation": false,
+ "eos_completion_rate": 1.0,
+ "statement": "Inference settings were reviewed on VALIDATION results only; the test split was not used to choose them."
+}

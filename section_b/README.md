@@ -62,5 +62,9 @@ from google.colab import drive; drive.mount('/content/drive')
 ```
 Outputs (`<output-dir>/qwen3-1.7b-lora-r16/`): `run_metadata.json`, `trainable_parameters.json`, `schedule.json`, `train_log.jsonl`, `loss_history.json` (train/val/lr), `loss_curve.png`, `training_summary.json` (duration, throughput, peak GPU memory, reload check), `best_adapter/` (adapter + tokenizer + metadata), `checkpoints/step-N/` (resume only; never committed). Copy everything except weights/checkpoints into `artifacts/training/` in the repo; publish `best_adapter` to Hugging Face (Phase 11).
 
-## Colab execution (prepared, not yet run)
-`notebooks/master_gpu_execution.ipynb` orchestrates GPU smoke test, baseline and training. Build the source snapshot with `python scripts/make_source_zip.py --require-clean`; follow `docs/COLAB_RUNBOOK.md` (cell-by-cell steps, recovery). No GPU result exists yet.
+## Colab execution
+`notebooks/master_gpu_execution.ipynb` orchestrates the GPU smoke test, baseline and training; follow `docs/COLAB_RUNBOOK.md`.
+Verified on a Colab T4 (archived evidence in `artifacts/`): the Phase 01B smoke test (2×768, fp16) and the Phase 04 base-model
+baseline (test, strict: valid JSON 1.0, schema 0.996, field-F1 0.821, exact match 0.333). The first fine-tuning run finished
+its optimization but was lost before finalization (see Phase 06 recovery in `docs/IMPLEMENTATION_PLAN.md`); **no fine-tuned
+result exists yet**. Production training now requires a verified external backup (Drive or a private HF repo).

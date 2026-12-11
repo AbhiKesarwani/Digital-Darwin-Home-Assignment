@@ -37,12 +37,12 @@ Subphase: **01A + 01A corrections done (local, approved); 01B (Colab T4 run) AWA
 | 01.07 | Architecture + LoRA target modules | IMPLEMENTED | Config dims from pinned `config.json`; script asserts module presence/dims and compares PEFT count vs module-derived vs config-derived (17,432,576 expected for r=16). Verified only on tiny random Qwen3 locally | scripts/gpu_smoke_test.py | Real-model confirmation in 01B |
 | 01.08 | GPU smoke-test script | IMPLEMENTED (corrected, see 01A.C01–C12) | `scripts/gpu_smoke_test.py`; CPU-tiny debug run: all 5 stages pass (env, tokenizer, model_lora, train, persistence); pytest 6 passed | scripts/gpu_smoke_test.py, tests/test_smoke_helpers.py | Not GPU-validated |
 | 01.09 | Colab notebook | IMPLEMENTED | 19 cells, valid nbformat 4, code cells parse; default REPO_URL = developer repo | notebooks/phase01_gpu_verification.ipynb | Requires push of this work to GitHub first |
-| 01.10 | T4 environment verification | PENDING | awaiting Colab run | artifacts/phase01/{gpu_info,environment}.json | Developer |
-| 01.11 | FP16 LoRA training smoke test | PENDING | T4 run 20261210T195131Z (2x8) FAILED at persistence (GPU.F01); training stages passed; re-run with the patch | artifacts/phase01/smoke_test.json | Developer |
-| 01.12 | Memory/throughput/duration | PENDING | awaiting Colab run | same | Developer |
-| 01.13 | Adapter save/reload/inference | PENDING | failed on T4 (logit diff 0.316, root cause hub kernels); fix implemented locally, awaiting T4 re-run | same | Developer |
-| 01.14 | QLoRA / fallback if needed | PENDING | decided only after 01.11–01.12 | — | — |
-| 01.15 | Finalize verified pins | PENDING | needs Colab freeze | requirements.txt | 01C |
+| 01.10 | T4 environment verification | VERIFIED | Colab T4, Python 3.11.18, torch 2.15.0+cu132 (run 20261210T203816Z) | artifacts/phase01/verified_20261210T203816Z_2x8/ | Developer |
+| 01.11 | FP16 LoRA training smoke test | VERIFIED | 2nd T4 run 20261210T203816Z (2x8, 768) overall pass, compliance full; 1st run failed (kept) | artifacts/phase01/verified_20261210T203816Z_2x8/smoke_test.json | Developer |
+| 01.12 | Memory/throughput/duration | VERIFIED | peak 11.816 GiB at 2×768 worst case; 0.995 s per micro-batch step | same | Developer |
+| 01.13 | Adapter save/reload/inference | VERIFIED | patched run: logit diff 0.0, greedy ids identical, native layers, pinned revision in adapter_config | same | Developer |
+| 01.14 | QLoRA / fallback if needed | NOT_REQUIRED | 2x8 fits (11.8 of 14.6 GiB) | — | — |
+| 01.15 | Finalize verified pins | VERIFIED | environment_lock.json ok (0 pin mismatches); torch==2.15.0 pinned in requirements.txt | artifacts/phase01/verified_20261210T203816Z_2x8/environment_lock.json | 01C |
 | 01.16 | Model + method recommendation | IMPLEMENTED (provisional) | MODEL_SELECTION §6 | docs/MODEL_SELECTION.md | Finalize in 01C |
 | 01.17 | Update plan/progress/traceability | IMPLEMENTED | this file, PROGRESS, DECISIONS, REQUIREMENTS, RISK_REGISTER, CLAUDE.md | docs/* | Update again after 01B |
 | 01.18 | Acceptance review + approval | PENDING | after 01B/01C | — | User |
@@ -272,8 +272,8 @@ Never compress by skipping baseline-first, manual inspection, or frozen-test dis
 | 04.11 | Unit and integration tests | VERIFIED | pytest 133 passed; ruff F,E9 clean (CPU tiny random model; no real weights); local implementation approved 2026-12-10 |
 | 04.12 | Colab execution instructions | IMPLEMENTED |  |
 | 04.13 | Documentation and requirement traceability | IMPLEMENTED |  |
-| 04.14 | Actual GPU baseline execution | DEFERRED | needs Colab T4 (Phase 01B/01C also pending) |
-| 04.15 | Baseline results verification | PENDING | needs 04.14 |
+| 04.14 | Actual GPU baseline execution | VERIFIED | Colab T4 2026-12-10: validation + test (240 each), approval before test; evidence artifacts/baseline/ (phase04_baseline_evidence.zip sha256 de5b7e02…) |
+| 04.15 | Baseline results verification | VERIFIED | re-checked 2026-12-11: headline metrics, fingerprints, dataset + prompt hashes, approval (Phase 06 recovery R.02) |
 
 **Phase 04 closure hardening (2026-12-10, after user approval of local implementation):** (1) malformed predictions: FN for gold non-null fields, never FP, always in denominator — tested; (2) `run_fingerprint.json` per split dir (model name/revision, adapter, dtype, device, prompt version+SHA-256, split SHA-256, batch size, max_new_tokens, do_sample, enable_thinking): resume and `--rescore` refuse on any difference or on raw predictions without a fingerprint; (3) `generation_diagnostics` in metrics.json (EOS vs truncation counts/rates, truncated-but-valid, EOS-but-invalid, new-token mean/max); (4) `batch_size=8` and `max_new_tokens=128` remain provisional until validated on Colab; (5) dependency graph corrected: Phase 05 development depends only on 01 + frozen dataset (runs of 06 need both 04.14 baseline and 05). **Still PENDING/DEFERRED:** 01.10–01.15 (Phase 01B/01C), 04.14, 04.15. No Phase 05 work started.
 
@@ -296,7 +296,7 @@ Never compress by skipping baseline-first, manual inspection, or frozen-test dis
 | 05.14 | Local unit and integration tests | VERIFIED | pytest 177 passed, ruff F,E9 clean |
 | 05.15 | Colab execution commands | IMPLEMENTED | below + README |
 | 05.16 | Documentation and traceability | IMPLEMENTED | |
-| 05.17 | Actual GPU training | DEFERRED | Phase 06; needs 01B evidence + baseline 04.14 |
+| 05.17 | Actual GPU training | BLOCKED | first production run reached 300/300 steps but crashed in loss-curve plotting and the temporary runtime was lost (no adapter survived); re-run after Phase 06 recovery |
 
 **Key measured fact (2026-12-10, real pinned Qwen3 tokenizer, `artifacts/analysis/token_length_stats.json`):** with the extract-v1 prompt every example is 528–709 tokens (train p99 686; validation 530–695); completion 38–72 tokens. max_seq_len 512 would truncate 100 % of examples ⇒ provisional max_seq_len **768** (DECISIONS P-53). The Phase 01 smoke test must therefore be (re-)run at `--max-len 768`.
 
@@ -365,3 +365,26 @@ Evidence: `artifacts/phase01/failed_20261210T195131Z_2x8/` (T4, Python 3.11.18, 
 | GPU.F06 | Update docs | IMPLEMENTED | this table, PROGRESS, DECISIONS P-66..P-68, RISK RK-53..RK-54 |
 
 T4 verification of the fix: **PENDING** (01.11/01.13 stay PENDING until the patched smoke test passes on T4).
+
+### Phase 06 recovery tracker (started 2026-12-11) — post-training failure + runtime loss
+Facts: production run (Qwen3-1.7B, T4, fp16, 2×8, 768, 3 epochs) reached 300/300 optimizer steps and 12/12 validation rounds
+(best val loss 0.00719 @ step 200 as reported by the user), then exited 1 in `plot_loss_curve` (`import matplotlib`:
+inherited `MPLBACKEND=module://matplotlib_inline.backend_inline`). Storage was local `/content/dd_persist` (Drive mount
+failed) → runtime reset destroyed checkpoints/adapter. **No trained adapter exists; finalization and reload verification
+never ran.**
+
+| ID | Task | Status | Notes / evidence |
+|---|---|---|---|
+| R.01 | Inventory evidence archives | VERIFIED | `artifacts/phase01/phase01_verified_evidence.zip` (sha256 894eb0a2…), `artifacts/baseline/phase04_baseline_evidence.zip` (sha256 de5b7e02…); CRC-clean, no ARCHIVE_MANIFEST (manual exports, recorded hashes are the provenance); readable copies committed: `artifacts/phase01/verified_20261210T203816Z_2x8/`, `artifacts/baseline/evidence_20261210/`. No trained adapter or production checkpoint exists anywhere |
+| R.02 | Verify baseline numbers vs evidence | VERIFIED | test metrics.json headline equals user-reported values exactly; per-language EM en 0.36806 (144) / hi 0.28125 (96); truncation 0, EOS 1.0, gen errors 0; fingerprints: rev 70d244cc…, bs 8, 128 new tokens, greedy, thinking off, prompt 8d07c60df21b…; split hashes = frozen data |
+| R.03 | Verify phase01 evidence | VERIFIED | run 20261210T203816Z overall pass, compliance full (incl. native_layers_no_hub_kernels), logit diff 0.0; env lock ok; failed run 195131Z byte-identical to committed copy |
+| R.04 | Loss-level audit (masking/normalization/leakage) | VERIFIED | no defect: prompt fully masked; 0 id/text overlap; val→train word-3gram Jaccard max 0.278; supervised tokens = 50.6% JSON skeleton, 30.4% entities copied verbatim (100% present in input), 13.8% labels, 3.2% null, 2.0% EOS ⇒ mean token CE ≈0.007 ≈0.36 nats/record |
+| R.05 | Headless Matplotlib fix | VERIFIED (local) | `src/runtime_env.configure_headless_matplotlib()` sets MPLBACKEND=Agg BEFORE import (called at the top of scripts/train.py and inside plot_loss_curve); notebook children get MPLBACKEND=Agg; PNG written atomically + signature-checked. Tests reproduce the failure with the inherited Colab value and prove the fix in a subprocess |
+| R.06 | Real-time logging | VERIFIED (local) | train.py line-buffers stdout/stderr and logs timestamped, flushed `[init]/[eval]/[ckpt]/[best]/[backup]/[finalize]` lines; step lines with s/step, ETA, peak GPU; notebook `sh()` sets PYTHONUNBUFFERED=1 and flushes; machine-readable train_log.jsonl / progress.json / backup_log.jsonl. Test: first line reaches a pipe reader ~3 s before the second WITHOUT PYTHONUNBUFFERED (control: plain print is held back) |
+| R.07 | Durable, idempotent finalization (+ finalize-only) | VERIFIED (local) | `finalize()`: loss history + provisional summary + backup first, then loss curve (failure recorded, not fatal), best-adapter integrity + reload check, final summary + backup; `complete` only if all succeed; exit 11 = finalize again with `--finalize-only` (refuses without a FINISHED intact checkpoint; never optimizes; best adapter never rewritten). Tests: simulated plot failure after 100% optimization → finalize-only completes with identical adapter hashes, unchanged train log, same step count; idempotent |
+| R.08 | Verified external backup | IMPLEMENTED (dir backend VERIFIED locally; HF backend tested with a fake API only) | `src/backup.py`: Drive dir (staged `.partial-*` copy, full re-hash, swap) or PRIVATE HF repo (atomic commit, per-file size + sha256/git-sha1 check; public repo refused); every checkpoint (25 steps) + best adapter + run files; bounded retention (save_total_limit); retries then exit 10; production refuses without `--backup` (or explicit `--allow-temporary-storage`) and refuses to start fresh when the backup already holds checkpoints; `--restore-backup` rebuilds a run dir from the newest verifying copy. Real Drive/HF behaviour: PENDING (T4 run) |
+| R.09 | Evidence restoration + compatibility | VERIFIED (local, real archives) | `colab_support restore-evidence` (hash, CRC, traversal/symlink/weights refusal, required files, staging dir, identical re-restore OK, different evidence REFUSED, provenance record outside the evidence) and `check-compat` (Python minor + locked versions, production smoke gate, baseline gate, approval = validation fingerprint, test settings = approved). On the real archives: smoke + baseline gates pass; the failed first smoke run is refused |
+| R.10 | Notebook + runbook recovery workflow | IMPLEMENTED | notebook A0–A7, B1, R1–R2, B2–B4, C1–C6, D1–D3, E1–E3 (B2/C1–C5 self-skip when evidence is reused); docs/COLAB_RUNBOOK.md rewritten (cell table, exit codes, timing, recovery). Not executed on Colab |
+| R.11 | Tests, lint, tiny end-to-end recovery diagnostic | VERIFIED (local) | `pytest tests -q` 275 passed; ruff F,E9 clean; `tests/test_recovery.py` (18) incl. CLI tiny-model train→lose disk→restore-backup→finalize-only; CPU only, not GPU evidence |
+| R.12 | Fresh source ZIP + commit | IMPLEMENTED | built from the clean commit with `make_source_zip.py --require-clean`; path + sha256 in the hand-over report |
+| R.13 | Actual retraining on T4 | PENDING | user execution |

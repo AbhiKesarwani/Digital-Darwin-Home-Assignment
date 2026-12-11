@@ -336,7 +336,7 @@ def cmd_freeze_env(a) -> int:
         except md.PackageNotFoundError:
             missing.append(m.group(1))
             continue
-        if have != m.group(2):
+        if have.split("+")[0] != m.group(2):          # local labels (+cu132 / +cpu) are build variants of the same release
             mism.append(f"{m.group(1)}: pinned {m.group(2)} installed {have}")
     rep = {"utc": now(), "python": platform.python_version(), "python_is_3_11": sys.version_info[:2] == (3, 11),
            "n_frozen": len(freeze.splitlines()), "freeze_sha256": hashlib.sha256(freeze.encode()).hexdigest(),
@@ -534,6 +534,159 @@ def cmd_restore(a) -> int:
                 "next": "re-run the training cell: it resumes automatically from the newest intact checkpoint"}, not errors)
 
 
+# ------------------------------------------------------------------------------------------------ evidence restore (Phase 06 recovery)
+EVIDENCE_KINDS = {
+    "phase01": {"required": ["environment_lock.json", "pip_freeze_colab.txt"], "required_glob": ["runs/*/smoke_test.json"]},
+    "baseline": {"required": ["inference_approval.json"] + [f"{s}/{f}" for s in ("validation", "test")
+                              for f in ("metrics.json", "run_fingerprint.json", "raw_predictions.jsonl", "run_config.json")],
+                 "required_glob": []},
+}
+
+
+def _unsafe_member(info: zipfile.ZipInfo) -> str | None:
+    n = info.filename
+    if n.startswith(("/", "\\")) or "\\" in n or ":" in n or ".." in n.split("/"):
+        return "unsafe path"
+    if (info.external_attr >> 16) & 0o170000 == 0o120000:
+        return "symlink"
+    if not n.endswith("/") and _forbidden(n, allow_weights=False):
+        return _forbidden(n, allow_weights=False)
+    return None
+
+
+def cmd_restore_evidence(a) -> int:
+    """Restore a historical evidence ZIP (phase01 | baseline) into DEST without ever modifying or overwriting evidence.
+    Checks: zip sha256 (if expected given), CRCs, member paths, no symlinks/weights/secrets, required files present.
+    DEST missing -> extracted via a staging dir; DEST present -> every member must be byte-identical (idempotent),
+    otherwise REFUSED. A provenance record is written NEXT TO the evidence (<DEST>.restore_record.json)."""
+    zp, dest = Path(a.zip), Path(a.dest)
+    spec = EVIDENCE_KINDS[a.kind]
+    rep: dict = {"zip": zp.name, "kind": a.kind, "dest": str(dest)}
+    if not zp.is_file():
+        return out({**rep, "ok": False, "error": "zip not found"}, False)
+    rep["zip_sha256"] = sha256_file(zp)
+    if a.expect_sha256 and rep["zip_sha256"] != a.expect_sha256.lower():
+        return out({**rep, "ok": False, "error": f"zip sha256 != expected {a.expect_sha256}"}, False)
+    try:
+        z = zipfile.ZipFile(zp)
+    except zipfile.BadZipFile as e:
+        return out({**rep, "ok": False, "error": f"corrupt archive: {e}"}, False)
+    with z:
+        try:
+            bad_crc = z.testzip()
+        except Exception as e:  # noqa: BLE001 - zlib/struct errors on damaged members
+            return out({**rep, "ok": False, "error": f"corrupt archive: {type(e).__name__}: {e}"}, False)
+        if bad_crc:
+            return out({**rep, "ok": False, "error": f"CRC error in member {bad_crc}"}, False)
+        problems = [f"{i.filename}: {why}" for i in z.infolist() if (why := _unsafe_member(i))]
+        if problems:
+            return out({**rep, "ok": False, "error": "refused members", "members": problems[:20]}, False)
+        files = {i.filename: i for i in z.infolist() if not i.filename.endswith("/")}
+        if sum(i.file_size for i in files.values()) > CAP_EVIDENCE:
+            return out({**rep, "ok": False, "error": "evidence archive larger than the evidence cap"}, False)
+        import fnmatch
+        missing = [r for r in spec["required"] if r not in files]
+        missing += [g for g in spec["required_glob"] if not any(fnmatch.fnmatch(n, g) for n in files)]
+        if missing:
+            return out({**rep, "ok": False, "error": "required evidence files missing", "missing": missing}, False)
+        hashes = {n: hashlib.sha256(z.read(n)).hexdigest() for n in sorted(files)}
+        if dest.exists() and any(dest.iterdir()):
+            conflicts = [n for n, h in hashes.items() if (dest / n).exists() and sha256_file(dest / n) != h]
+            absent = [n for n in hashes if not (dest / n).exists()]
+            if conflicts or absent:
+                return out({**rep, "ok": False, "error": "destination holds DIFFERENT evidence; refusing to overwrite or mix",
+                            "conflicts": conflicts[:20], "absent_in_dest": absent[:20]}, False)
+            rep["status"] = "already_restored_identical"
+        else:
+            stage = dest.with_name(dest.name + f".restoring-{secrets.token_hex(3)}")
+            z.extractall(stage)
+            after = {n: sha256_file(stage / n) for n in hashes}
+            if after != hashes:
+                shutil.rmtree(stage, ignore_errors=True)
+                return out({**rep, "ok": False, "error": "post-extraction hash mismatch"}, False)
+            if dest.exists():
+                dest.rmdir()
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            stage.rename(dest)
+            rep["status"] = "restored"
+    rec = {**rep, "utc": now(), "files": hashes}
+    dest.with_name(dest.name + ".restore_record.json").write_text(json.dumps(rec, indent=1), encoding="utf-8")
+    return out({**rep, "ok": True, "n_files": len(hashes)})
+
+
+def _installed(pkg: str) -> str | None:
+    import importlib.metadata as md
+    try:
+        return md.version(pkg).split("+")[0]
+    except md.PackageNotFoundError:
+        return None
+
+
+def cmd_check_compat(a) -> int:
+    """May the restored smoke + baseline evidence be reused in THIS runtime? Never edits evidence; only decides.
+    reuse_smoke: same Python minor + identical locked package versions + production GPU gate passes.
+    reuse_baseline: the same, + baseline gate (model/revision/dataset/prompt/thinking, complete runs) + the inference
+    approval matches the validation fingerprint and the test run used exactly the approved settings."""
+    import yaml
+    tr = _load_script("train")
+    cfg = yaml.safe_load(Path(a.config).read_text(encoding="utf-8"))
+    if a.smoke_json:
+        cfg["gates"]["gpu_smoke_test_json"] = a.smoke_json
+    lock = json.loads(Path(a.lock).read_text(encoding="utf-8"))
+    env = {"python": platform.python_version(), "lock_python": lock.get("python"),
+           "python_match": platform.python_version().rsplit(".", 1)[0] == str(lock.get("python", "")).rsplit(".", 1)[0],
+           "packages": {k: {"locked": v, "installed": _installed(k)} for k, v in (lock.get("packages") or {}).items()}}
+    env["package_mismatches"] = [k for k, v in env["packages"].items() if v["installed"] != v["locked"]]
+    env["ok"] = bool(lock.get("ok")) and env["python_match"] and not env["package_mismatches"]
+    smoke_errs = tr.check_gpu_evidence(cfg)
+    from src.dataset_io import load_profile
+    root = load_profile(cfg["data"]["profile"], None)[3].root
+    base_errs = tr.check_baseline_evidence(cfg, root)
+    bdir = Path(cfg["gates"]["baseline_dir"])
+    bdir = bdir if bdir.is_absolute() else ROOT / bdir
+    appr_errs = []
+    try:
+        appr = json.loads((bdir / "inference_approval.json").read_text(encoding="utf-8"))
+        vfp = json.loads((bdir / "validation" / "run_fingerprint.json").read_text(encoding="utf-8"))
+        tfp = json.loads((bdir / "test" / "run_fingerprint.json").read_text(encoding="utf-8"))
+        if appr.get("approved_split") != "validation" or appr.get("fingerprint") != vfp:
+            appr_errs.append("approval does not match the validation run fingerprint")
+        strip = lambda f: {k: v for k, v in f.items() if k not in ("split", "split_sha256")}  # noqa: E731
+        if strip(tfp) != strip(appr.get("fingerprint", {})):
+            appr_errs.append("test run settings differ from the approved validation settings")
+        libs = json.loads((bdir / "test" / "run_config.json").read_text(encoding="utf-8")).get("model", {}).get("libraries", {})
+        lib_mm = [k for k in ("torch", "transformers", "peft", "tokenizers")
+                  if k in libs and (libs[k] or "").split("+")[0] != (_installed(k) or "")]
+        if lib_mm:
+            appr_errs.append(f"baseline library versions differ from this runtime: {lib_mm}")
+    except (OSError, ValueError) as e:
+        appr_errs.append(f"approval/fingerprint unreadable: {type(e).__name__}: {e}")
+    reuse_smoke = env["ok"] and not smoke_errs
+    reuse_baseline = env["ok"] and not base_errs and not appr_errs
+    actions = []
+    if not env["ok"]:
+        actions.append("environment differs from the verified lock: install the locked versions (A5) or re-run B2 smoke + C baseline")
+    if not reuse_smoke:
+        actions.append("re-run the smoke test (B1-B3); the gate is not weakened")
+    if not reuse_baseline:
+        actions.append("baseline cannot be reused: re-run validation (C1-C4) and the test baseline (C5) once")
+    rep = {"environment": env, "smoke_gate_errors": smoke_errs, "baseline_gate_errors": base_errs, "approval_errors": appr_errs,
+           "reuse_smoke": reuse_smoke, "reuse_baseline": reuse_baseline, "actions": actions}
+    return out(rep, reuse_smoke and reuse_baseline)
+
+
+def cmd_backup_check(a) -> int:
+    """Prove the external backup destination works BEFORE any GPU time is spent (write/read-back/hash; HF: private repo)."""
+    from src.backup import make_backend
+    try:
+        b = make_backend(a.backup, a.run_name)
+        rep = b.check()
+        rep["existing_checkpoints_in_backup"] = b.list_dirs("checkpoints")
+    except Exception as e:  # noqa: BLE001 - any failure = no verified external storage
+        return out({"ok": False, "backup": a.backup.split(":", 1)[0], "error": f"{type(e).__name__}: {str(e)[:400]}"}, False)
+    return out({"ok": True, **rep})
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -557,6 +710,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--selected-config-dir"); p.add_argument("--source-manifest"); p.add_argument("--keep-checkpoints", type=int, default=2)
     p.set_defaults(fn=cmd_export)
     p = sub.add_parser("restore"); p.add_argument("--zip", required=True); p.add_argument("--dest", required=True); p.set_defaults(fn=cmd_restore)
+    p = sub.add_parser("restore-evidence"); p.add_argument("--zip", required=True); p.add_argument("--kind", required=True, choices=sorted(EVIDENCE_KINDS))
+    p.add_argument("--dest", required=True); p.add_argument("--expect-sha256"); p.set_defaults(fn=cmd_restore_evidence)
+    p = sub.add_parser("backup-check"); p.add_argument("--backup", required=True); p.add_argument("--run-name", required=True)
+    p.set_defaults(fn=cmd_backup_check)
+    p = sub.add_parser("check-compat"); p.add_argument("--config", required=True); p.add_argument("--lock", required=True)
+    p.add_argument("--smoke-json"); p.set_defaults(fn=cmd_check_compat)
     a = ap.parse_args(argv)
     return a.fn(a)
 

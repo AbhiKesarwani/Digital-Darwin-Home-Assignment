@@ -1,10 +1,7 @@
-# CANDIDATE PINS -- PROPOSED, NOT YET RUNTIME-VERIFIED ON COLAB/T4 (Phase 01A, 2026-12-10).
-# These are the versions that resolved and imported on local Windows, Python 3.11.15.
-# They are replaced by tested versions after the Phase 01B T4 run. Do not treat as final.
-#
-# torch is intentionally NOT listed yet: on Colab the preinstalled torch is used (not replaced);
-# the verified torch version (from the T4 run) will be pinned here in Phase 01C.
-# Locally: `uv pip install torch` (CPU wheel on Windows) is enough for tests.
+# VERIFIED PINS -- Colab T4 run 2026-12-10 (Phase 01C): Python 3.11.18, environment_lock.json ok, 0 pin mismatches
+# (artifacts/phase01/verified_20261210T203816Z_2x8/environment_lock.json, freeze sha256 1aa1828e...). Locally the same
+# versions resolve on Windows / Python 3.11 (torch as the +cpu build; the T4 used the default PyPI build, +cu132 runtime).
+torch==2.15.0
 transformers==5.27.0
 peft==0.22.0
 accelerate==1.16.0
@@ -15,5 +12,5 @@ tokenizers==0.23.3
 # Phase 02 data tooling (installed + imported in the local Python 3.11.15 venv; pydantic pins pydantic-core==2.50.5 itself).
 pydantic==2.14.4
 PyYAML==6.0.4
-# Phase 05: loss-curve PNG (preinstalled on Colab; installed + imported locally on 3.11.15). Candidate pin, provisional.
+# Phase 05: loss-curve PNG (in the T4 venv freeze; there is NO matplotlib-inline in the venv -> headless Agg is forced).
 matplotlib==3.11.2

@@ -1,0 +1,406 @@
+{
+  "run_id": "20261210T203816Z_qwen3-1.7b_2x8",
+  "run_dir": "/content/dd_persist/phase01/runs/20261210T203816Z_qwen3-1.7b_2x8",
+  "started_utc": "2026-12-10T20:38:20+00:00",
+  "args": {
+    "model_id": "Qwen/Qwen3-1.7B",
+    "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+    "out_dir": "/content/section_b/artifacts/phase01",
+    "run_dir": "/content/dd_persist/phase01/runs/20261210T203816Z_qwen3-1.7b_2x8",
+    "work_dir": "/content/smoke_work/20261210T203816Z_qwen3-1.7b_2x8",
+    "max_len": 768,
+    "micro_batch": 2,
+    "grad_accum": 8,
+    "warmup_steps": 3,
+    "measure_steps": 8,
+    "grad_ckpt": false,
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.05,
+    "lr": 0.0002,
+    "seed": 42,
+    "gen_tokens": 48,
+    "logit_tol": 0.001,
+    "assume_train_rows": 1600,
+    "assume_epochs": 3,
+    "allow_non_t4": false,
+    "debug_cpu_tiny": false
+  },
+  "overall": "pass",
+  "stages": {
+    "env": {
+      "status": "pass",
+      "seconds": 1.0,
+      "result": {
+        "gpu_name": "Tesla T4",
+        "is_t4": true,
+        "python": "3.11.18",
+        "python_is_3_11": true,
+        "torch": "2.15.0+cu132",
+        "cuda_runtime": "13.2",
+        "fp16_matmul_finite": true
+      }
+    },
+    "tokenizer": {
+      "status": "pass",
+      "seconds": 3.24,
+      "result": {
+        "eos_token": "<|im_end|>",
+        "eos_token_id": 151645,
+        "pad_token": "<|endoftext|>",
+        "pad_token_id": 151643,
+        "padding_side": "right",
+        "vocab_size": 151669,
+        "generation_prompt_tail_nonthinking": "|>user\nx<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+        "nonthinking_prompt_ends_with_empty_think_block": true,
+        "default_prompt_tail_thinking_enabled": ">user\nx<|im_end|>\n<|im_start|>assistant\n",
+        "default_template_does_not_close_think": true,
+        "chat_template_sha256": "a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8",
+        "masking": {
+          "prompt_tokens_masked": true,
+          "all_target_tokens_supervised": true,
+          "eos_supervised_as_last_token": true,
+          "supervised_tokens_decode_to_target": true,
+          "padding_labels_ignored": true,
+          "pad_equals_eos_collision": false,
+          "no_truncation": true,
+          "token_boundary_consistent": true,
+          "passed": true
+        },
+        "diag_example_token_lengths": [
+          170,
+          145,
+          171,
+          124,
+          154,
+          154
+        ],
+        "diag_prompt_lengths": [
+          116,
+          99,
+          118,
+          85,
+          106,
+          101
+        ],
+        "diag_completion_lengths": [
+          54,
+          46,
+          53,
+          39,
+          48,
+          53
+        ],
+        "diag_words": [
+          34,
+          27,
+          26,
+          18,
+          24,
+          22
+        ],
+        "tokens_per_word_user_text": 1.636,
+        "system_prompt_tokens": 46,
+        "max_len": 768,
+        "sample_batch_shape": [
+          2,
+          170
+        ]
+      }
+    },
+    "model_lora": {
+      "status": "pass",
+      "seconds": 21.62,
+      "result": {
+        "total_params_base": 1720574976,
+        "fp16_weight_gib_estimate": 3.205,
+        "trainable_params_counted": 17432576,
+        "trainable_params_peft_reported": 17432576,
+        "trainable_params_expected_from_modules": 17432576,
+        "counts_match": true,
+        "trainable_pct": 1.003,
+        "trainable_dtypes": [
+          "torch.float32"
+        ],
+        "base_dtypes": [
+          "torch.float16"
+        ],
+        "lora_B_zero_at_init": true,
+        "load_seconds": 15.22,
+        "bf16_params_present": false,
+        "base_frozen_check_at_wrap": {
+          "expected": 11,
+          "checked": 11,
+          "missing": [],
+          "changed": [],
+          "not_frozen": [],
+          "ok": true,
+          "resolved_examples": {
+            "model.embed_tokens.weight": "base_model.model.model.embed_tokens.weight",
+            "model.layers.0.self_attn.q_proj.weight": "base_model.model.model.layers.0.self_attn.q_proj.base_layer.weight",
+            "model.layers.27.input_layernorm.weight": "base_model.model.model.layers.27.input_layernorm.weight",
+            "model.layers.27.post_attention_layernorm.weight": "base_model.model.model.layers.27.post_attention_layernorm.weight"
+          }
+        },
+        "revision_check": {
+          "requested": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+          "requested_is_symbolic_ref": false,
+          "hub_sha": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+          "loaded_commit_hash": null,
+          "requested_matches_hub_sha": true,
+          "requested_matches_loaded": null,
+          "loaded_matches_hub_sha": null,
+          "ok": true
+        },
+        "hub_kernels": {
+          "env": "NO",
+          "kernelized_models": [],
+          "disabled": true
+        }
+      }
+    },
+    "train": {
+      "status": "pass",
+      "seconds": 19.33,
+      "result": {
+        "precision": {
+          "autocast": "fp16",
+          "bf16": false,
+          "grad_scaler": true,
+          "base_weights": "torch.float16",
+          "adapter_weights": [
+            "torch.float32"
+          ]
+        },
+        "hub_kernels": {
+          "env": "NO",
+          "kernelized_models": [],
+          "disabled": true
+        },
+        "micro_batch": 2,
+        "max_len": 768,
+        "grad_checkpointing": false,
+        "warmup": {
+          "steps": 3,
+          "memory_after_warmup": {
+            "allocated_gib": 3.4,
+            "peak_allocated_gib": 5.357,
+            "peak_reserved_gib": 6.016
+          },
+          "mean_step_seconds": 0.6561
+        },
+        "natural_length_measured": {
+          "steps": 8,
+          "mean_step_seconds": 0.3233,
+          "min_step_seconds": 0.3165,
+          "max_step_seconds": 0.3439,
+          "skipped_by_scaler": 0,
+          "tokens_padded_per_second": 1029.3,
+          "tokens_nonpad_per_second": 945.8,
+          "supervised_tokens_per_second": 300.8,
+          "samples_per_second": 6.186,
+          "loss_first": 0.1969100832939148,
+          "loss_last": 0.014742105267941952,
+          "all_losses_finite": true,
+          "all_grads_finite_nonskipped": true,
+          "memory": {
+            "allocated_gib": 3.4,
+            "peak_allocated_gib": 5.357,
+            "peak_reserved_gib": 6.016
+          }
+        },
+        "natural_sequence_lengths": {
+          "mean_tokens": 153.0,
+          "max_tokens": 171
+        },
+        "verdict_natural": {
+          "ran_without_oom": true,
+          "steps_recorded": 11,
+          "all_losses_finite": true,
+          "all_grads_finite_on_applied_steps": true,
+          "optimizer_steps_applied": 11,
+          "at_least_one_optimizer_step": true,
+          "passed": true,
+          "optimizer_step_updated_adapter": true,
+          "adapter_tensors_changed": 392,
+          "adapter_tensors_total": 392,
+          "lora_B_nonzero": true,
+          "base_frozen_check": {
+            "expected": 11,
+            "checked": 11,
+            "missing": [],
+            "changed": [],
+            "not_frozen": [],
+            "ok": true,
+            "resolved_examples": {
+              "model.embed_tokens.weight": "base_model.model.model.embed_tokens.weight",
+              "model.layers.0.self_attn.q_proj.weight": "base_model.model.model.layers.0.self_attn.q_proj.base_layer.weight",
+              "model.layers.27.input_layernorm.weight": "base_model.model.model.layers.27.input_layernorm.weight",
+              "model.layers.27.post_attention_layernorm.weight": "base_model.model.model.layers.27.post_attention_layernorm.weight"
+            }
+          }
+        },
+        "max_len_config": {
+          "config": {
+            "micro_batch": 2,
+            "max_len": 768,
+            "note": "synthetic filler tokens; every row exactly max_len"
+          },
+          "measured": {
+            "steps": 8,
+            "mean_step_seconds": 0.995,
+            "min_step_seconds": 0.9903,
+            "max_step_seconds": 1.0001,
+            "skipped_by_scaler": 0,
+            "tokens_padded_per_second": 1543.8,
+            "tokens_nonpad_per_second": 1543.8,
+            "supervised_tokens_per_second": 257.3,
+            "samples_per_second": 2.01,
+            "loss_first": 1.3573143482208252,
+            "loss_last": 0.2943178117275238,
+            "all_losses_finite": true,
+            "all_grads_finite_nonskipped": true,
+            "memory": {
+              "allocated_gib": 3.4,
+              "peak_allocated_gib": 11.816,
+              "peak_reserved_gib": 12.307
+            }
+          },
+          "oom": false
+        },
+        "verdict_max_len_config": {
+          "ran_without_oom": true,
+          "steps_recorded": 10,
+          "all_losses_finite": true,
+          "all_grads_finite_on_applied_steps": true,
+          "optimizer_steps_applied": 10,
+          "at_least_one_optimizer_step": true,
+          "passed": true,
+          "base_frozen_check_after": {
+            "expected": 11,
+            "checked": 11,
+            "missing": [],
+            "changed": [],
+            "not_frozen": [],
+            "ok": true,
+            "resolved_examples": {
+              "model.embed_tokens.weight": "base_model.model.model.embed_tokens.weight",
+              "model.layers.0.self_attn.q_proj.weight": "base_model.model.model.layers.0.self_attn.q_proj.base_layer.weight",
+              "model.layers.27.input_layernorm.weight": "base_model.model.model.layers.27.input_layernorm.weight",
+              "model.layers.27.post_attention_layernorm.weight": "base_model.model.model.layers.27.post_attention_layernorm.weight"
+            }
+          }
+        },
+        "loss_trace_natural": [
+          0.8238,
+          0.2713,
+          0.4142,
+          0.1969,
+          0.0836,
+          0.0368,
+          0.0375,
+          0.0384,
+          0.013,
+          0.0069,
+          0.0147
+        ],
+        "estimate": {
+          "is_estimate": true,
+          "assumptions": {
+            "train_rows": 1600,
+            "epochs": 3,
+            "micro_batch": 2,
+            "grad_accum": 8,
+            "note": "forward+backward+optimizer step per micro-batch is timed; the real run's grad-accumulation does one optimizer step per 8 micro-batches, so optimizer cost here is a slight overestimate; no eval/checkpoint time included"
+          },
+          "lower_bound_natural_lengths": {
+            "micro_batch_steps": 2400,
+            "hours": 0.22
+          },
+          "upper_bound_all_rows_padded_to_max_len": {
+            "micro_batch_steps": 2400,
+            "hours": 0.66
+          }
+        }
+      }
+    },
+    "persistence": {
+      "status": "pass",
+      "seconds": 25.49,
+      "result": {
+        "adapter_dir_is_temporary": "/content/smoke_work/20261210T203816Z_qwen3-1.7b_2x8/adapter",
+        "adapter_files": [
+          "README.md",
+          "adapter_config.json",
+          "adapter_model.safetensors",
+          "chat_template.jinja",
+          "tokenizer.json",
+          "tokenizer_config.json"
+        ],
+        "adapter_bytes": 81216313,
+        "memory_after_release": {
+          "allocated_gib": 0.0,
+          "peak_allocated_gib": 11.816,
+          "peak_reserved_gib": 12.307
+        },
+        "logits_max_abs_diff": 0.0,
+        "logits_tolerance": 0.001,
+        "logits_match": true,
+        "generated_ids_identical": true,
+        "generated_token_count": 48,
+        "generated_text_untrained_diagnostic": "{\"intent\": \"damaged_item\", \"sentiment\": \"negative\", \"order_id\": \"O7821\", \"product_name\": \"basmati rice\", \"city\": \"Lucknow\", \"amount_inr\":",
+        "tokenizer_reload": {
+          "eos_equal": true,
+          "pad_equal": true,
+          "vocab_equal": true,
+          "chat_template_equal": true,
+          "padding_side_equal": true,
+          "examples_identical": true,
+          "ok": true
+        },
+        "adapter_config_base": {
+          "base_model_name_or_path": "Qwen/Qwen3-1.7B",
+          "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+          "r": 16,
+          "lora_alpha": 32
+        },
+        "reloaded_adapter_dtypes": [
+          "torch.float32"
+        ],
+        "hub_kernels": {
+          "original": {
+            "env": "NO",
+            "kernelized_models": [],
+            "disabled": true
+          },
+          "reloaded": {
+            "env": "NO",
+            "kernelized_models": [],
+            "disabled": true
+          }
+        },
+        "adapter_config_revision_pinned": true
+      }
+    }
+  },
+  "finished_utc": "2026-12-10T20:39:30+00:00",
+  "compliance": {
+    "technical_gpu_feasibility_natural_length": true,
+    "checks": {
+      "real_gpu_run_not_debug": true,
+      "gpu_is_t4": true,
+      "python_is_3_11": true,
+      "fp16_only_no_bf16": true,
+      "model_revision_verified": true,
+      "tokenizer_and_masking_ok": true,
+      "natural_length_training_ok": true,
+      "max_len_config_training_ok": true,
+      "adapter_save_reload_and_tokenizer_ok": true,
+      "native_layers_no_hub_kernels": true
+    },
+    "assignment_compliance": "full",
+    "failed_checks": [],
+    "unresolved_checks": [],
+    "python_version_mismatch": null
+  }
+}

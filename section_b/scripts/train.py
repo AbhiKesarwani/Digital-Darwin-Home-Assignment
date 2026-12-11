@@ -4,6 +4,13 @@
   python scripts/train.py --config configs/training.yaml --token-stats [--tokenizer DIR]   # real token-length analysis
   python scripts/train.py --config configs/training.yaml --gpu-evidence PATH      # PRODUCTION (refuses unless every gate passes)
   python scripts/train.py --config configs/training.yaml --resume                 # continue from the latest checkpoint
+  python scripts/train.py --config C --gpu-evidence P --backup dir:/content/drive/MyDrive/dd_backup   # PRODUCTION + verified backup
+  python scripts/train.py --config C --gpu-evidence P --finalize-only --backup ...   # finished checkpoint -> loss curve + reload check, NO training
+  python scripts/train.py --restore-backup dir:/content/drive/MyDrive/dd_backup --run-name R --output-dir /content/train_runs
+
+Exit codes: 0 complete | 2 usage/config | 3 dataset hash | 5 production gate | 6 revision | 7 training aborted |
+8 adapter reload check failed | 10 external backup failed | 11 optimization finished but finalization incomplete
+(loss curve failed: re-run with --finalize-only, nothing is retrained).
   python scripts/train.py --config configs/training.yaml --diagnostic --tiny-model --max-steps 4   # local CPU pipeline check
 
 Production gates: frozen dataset hashes; Phase 01B GPU smoke-test evidence for the same model+revision; genuine,
@@ -16,11 +23,17 @@ import argparse
 import json
 import platform
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+
+from src.runtime_env import configure_headless_matplotlib, line_buffered_stdio  # noqa: E402
+
+line_buffered_stdio()                         # progress must stream through the notebook pipe, not arrive in bursts
+_INHERITED_MPLBACKEND = configure_headless_matplotlib()   # before anything can import matplotlib
 
 from src.dataset_io import load_profile, load_yaml  # noqa: E402
 from src.integrity import load_manifest, split_sha256, verify_dataset  # noqa: E402
@@ -31,6 +44,13 @@ from src.training import TrainingAbort, attach_lora, config_fingerprint, total_s
 from src.training_data import assert_no_overlap, length_report, prepare_split  # noqa: E402
 
 DIAG_DIR = "artifacts/training_diagnostic"
+_T0 = time.time()
+
+
+def log(msg: str) -> None:
+    """Timestamped, flushed progress line (also visible when stdout is a pipe)."""
+    el = int(time.time() - _T0)
+    print(f"[{time.strftime('%H:%M:%S')} +{el // 60:d}m{el % 60:02d}s] {msg}", flush=True)
 
 
 def _abs(p: str | Path) -> Path:
@@ -148,7 +168,25 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--data-root")
     ap.add_argument("--gpu-evidence", help="path to the Phase 01B smoke_test.json (overrides gates.gpu_smoke_test_json)")
     ap.add_argument("--verify-checkpoints", metavar="RUN_DIR", help="re-hash every checkpoint + best adapter in RUN_DIR (e.g. a Drive copy); no model")
+    ap.add_argument("--backup", metavar="SPEC", help="external backup: dir:<persistent path> or hf:<user>/<PRIVATE repo>; "
+                    "verified before training and after every checkpoint/best adapter")
+    ap.add_argument("--allow-temporary-storage", action="store_true",
+                    help="production WITHOUT external backup (explicit user decision; everything is lost if the runtime resets)")
+    ap.add_argument("--finalize-only", action="store_true", help="finished checkpoint -> loss curve + reload check; never trains")
+    ap.add_argument("--restore-backup", metavar="SPEC", help="rebuild <output-dir>/<run-name> from a backup (no model)")
+    ap.add_argument("--run-name", help="with --restore-backup")
     a = ap.parse_args(argv)
+    if a.restore_backup:
+        from src.backup import BackupError, make_backend, restore_run
+        if not (a.run_name and a.output_dir):
+            ap.error("--restore-backup needs --run-name and --output-dir")
+        try:
+            rep = restore_run(make_backend(a.restore_backup, a.run_name), Path(a.output_dir) / a.run_name, log)
+        except BackupError as e:
+            print(json.dumps({"ok": False, "error": str(e)}, indent=1))
+            return 10
+        print(json.dumps({"ok": True, **rep}, indent=1, default=str))
+        return 0
     if a.verify_checkpoints:
         from src.training import BEST_DIR, valid_checkpoints, verify_dir
         run = Path(a.verify_checkpoints)
@@ -237,11 +275,41 @@ def main(argv: list[str] | None = None) -> int:
             print("REFUSING production training; failed gates:\n" + json.dumps(gates, indent=1), file=sys.stderr)
             return 5
         out_dir = _abs(a.output_dir or cfg["output_dir"]) / cfg["run_name"]
+        if not a.backup and not a.allow_temporary_storage:
+            print("REFUSING production training without verified external backup: pass --backup dir:<Drive path> or "
+                  "hf:<user>/<private repo> (or, only as an explicit decision, --allow-temporary-storage)", file=sys.stderr)
+            return 5
+    log(f"[init] gates {'BYPASSED (diagnostic)' if a.diagnostic else 'passed'}; run dir {out_dir}")
+    if _INHERITED_MPLBACKEND:
+        log(f"[init] overrode inherited MPLBACKEND={_INHERITED_MPLBACKEND!r} -> Agg (headless)")
+    backup = None
+    if a.backup:
+        from src.backup import BackupError, ExternalBackup, make_backend
+        try:
+            backend = make_backend(a.backup, cfg["run_name"])
+            chk = backend.check()
+        except Exception as e:  # noqa: BLE001 - any failure here means "no verified external storage"
+            print(f"REFUSING: external backup storage is not usable ({type(e).__name__}: {e}). Fix storage or choose "
+                  "another backend; see docs/COLAB_RUNBOOK.md", file=sys.stderr)
+            return 10
+        local_has_ckpt = (out_dir / "checkpoints").exists() and any((out_dir / "checkpoints").glob("step-*"))
+        remote = backend.list_dirs("checkpoints")
+        if remote and not local_has_ckpt and not a.finalize_only:
+            print(f"REFUSING: the backup already holds checkpoints {remote} for run '{cfg['run_name']}' but {out_dir} has none. "
+                  "Restore them first (--restore-backup) so the run resumes, or use a new run name; a fresh run would "
+                  "overwrite a recoverable backup.", file=sys.stderr)
+            return 10
+        out_dir.mkdir(parents=True, exist_ok=True)
+        backup = ExternalBackup(backend, out_dir, keep_checkpoints=cfg["checkpointing"]["save_total_limit"], log=log)
+        log(f"[init] external backup verified: {chk}")
+    elif not a.diagnostic:
+        log("[init] WARNING: --allow-temporary-storage: NO external backup; a runtime reset loses this run")
 
     import torch
     from src.model_loader import resolve_device
     device = "cpu" if a.tiny_model else resolve_device(cfg["model"].get("device", "auto"))
     ms = cfg["training"]["max_seq_len"]
+    log("[init] tokenizing train/validation")
     train_ex, train_rep = prepare_split(tok, train_recs, ms, "train", cfg["prompt"]["enable_thinking"])
     val_ex, val_rep = prepare_split(tok, val_recs, ms, "validation", cfg["prompt"]["enable_thinking"])
 
@@ -255,6 +323,7 @@ def main(argv: list[str] | None = None) -> int:
         return lm.model
 
     torch.manual_seed(cfg["training"]["seed"])
+    log(f"[init] {len(train_ex)} train / {len(val_ex)} validation examples; loading base model on {device}")
     base = base_factory()
     resolved = getattr(base.config, "_commit_hash", None)
     if not a.tiny_model and resolved and resolved != cfg["model"]["revision"]:
@@ -276,18 +345,35 @@ def main(argv: list[str] | None = None) -> int:
             "platform": platform.platform(), "libraries": library_versions(), "cli": vars(a)}
     (out_dir / "run_metadata.json").write_text(json.dumps(meta, indent=1, default=str), encoding="utf-8")
     (out_dir / "trainable_parameters.json").write_text(json.dumps(lora["report"], indent=1, default=str), encoding="utf-8")
+    log(f"[init] LoRA attached ({lora['report']['trainable_params']} trainable params); starting "
+        f"{'FINALIZATION ONLY' if a.finalize_only else 'training'}")
+    from src.backup import BackupError
     try:
-        summary = train(cfg, model, tok, train_ex, val_ex, out_dir, fingerprint=fp, device=device, resume=a.resume,
-                        base_factory=base_factory)
+        summary = train(cfg, model, tok, train_ex, val_ex, out_dir, fingerprint=fp, device=device,
+                        resume=a.resume or a.finalize_only, base_factory=base_factory, log=log, backup=backup,
+                        finalize_only=a.finalize_only)
     except TrainingAbort as e:
-        print(f"TRAINING ABORTED: {e}", file=sys.stderr)
+        print(f"TRAINING ABORTED: {e}", file=sys.stderr, flush=True)
         return 7
+    except BackupError as e:
+        print(f"EXTERNAL BACKUP FAILED (local run dir kept; fix storage, then --resume): {e}", file=sys.stderr, flush=True)
+        return 10
     summary["mode"] = meta["mode"]
-    (out_dir / "training_summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
+    (out_dir / "training_summary.json").write_text(json.dumps(summary, indent=1, default=str), encoding="utf-8")
+    if backup is not None:
+        try:
+            backup.run_files()
+        except BackupError as e:
+            print(f"EXTERNAL BACKUP FAILED for the final run files: {e}", file=sys.stderr, flush=True)
+            return 10
     print(json.dumps({k: summary.get(k) for k in ("mode", "global_step", "best_step", "best_val_loss", "skipped_steps",
-                                                   "finished", "early_stopped", "adapter_reload_check")}, default=str))
-    ok = summary.get("adapter_reload_check", {}).get("ok", False)
-    return 0 if ok else 8
+                                                   "finished", "early_stopped", "adapter_reload_check", "finalization",
+                                                   "complete")}, default=str), flush=True)
+    if summary.get("complete"):
+        return 0
+    if (summary.get("adapter_reload_check") or {}).get("ok") is False or summary.get("best_adapter_integrity_errors"):
+        return 8
+    return 11
 
 
 if __name__ == "__main__":

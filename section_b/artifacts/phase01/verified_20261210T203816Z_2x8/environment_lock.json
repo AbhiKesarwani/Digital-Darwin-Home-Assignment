@@ -1,0 +1,20 @@
+{
+ "utc": "2026-12-10T20:40:23Z",
+ "python": "3.11.18",
+ "python_is_3_11": true,
+ "n_frozen": 76,
+ "freeze_sha256": "1aa1828e3ecb25841f043bc6aab4ad78d5daf264285763065ed81704f1eadf90",
+ "requirements_sha256": "37b60c7c303d01636e2b3f36594378e3f9f238a9cf720ca974613a905c18ded3",
+ "pin_mismatches": [],
+ "pins_not_installed": [],
+ "packages": {
+  "torch": "2.15.0",
+  "transformers": "5.27.0",
+  "peft": "0.22.0",
+  "accelerate": "1.16.0",
+  "tokenizers": "0.23.3",
+  "pydantic": "2.14.4",
+  "safetensors": "0.8.0"
+ },
+ "ok": true
+}

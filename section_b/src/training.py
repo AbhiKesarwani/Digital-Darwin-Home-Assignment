@@ -238,6 +238,7 @@ class TrainerState:
     examples_seen: int = 0
     history: list = field(default_factory=list)
     eval_history: list = field(default_factory=list)
+    peak_gpu_gib: float | None = None          # max over all sessions (a finalize-only session must not report ~0)
 
 
 def _hms(seconds: float) -> str:
@@ -536,8 +537,8 @@ def verify_adapter_reload(base_factory: Callable[[], Any], adapter_dir: Path, ex
 
 # ----------------------------------------------------------------------------------------------- loss curve
 def plot_loss_curve(state: TrainerState, path: Path, title: str) -> Path:
-    import matplotlib
-    matplotlib.use("Agg")
+    from src.runtime_env import configure_headless_matplotlib
+    configure_headless_matplotlib()        # BEFORE the import: an inherited invalid MPLBACKEND makes `import matplotlib` raise
     import matplotlib.pyplot as plt
     fig, ax = plt.subplots(figsize=(8, 4.5), dpi=120)
     tr = [(h["step"], h["loss"]) for h in state.history if h.get("loss") is not None and math.isfinite(h["loss"])]
@@ -554,16 +555,24 @@ def plot_loss_curve(state: TrainerState, path: Path, title: str) -> Path:
     ax.grid(alpha=0.3)
     ax.legend()
     fig.tight_layout()
-    fig.savefig(path)
+    tmp = Path(path).with_name(Path(path).name + ".tmp.png")
+    fig.savefig(tmp)
     plt.close(fig)
+    if tmp.stat().st_size == 0 or tmp.read_bytes()[:8] != b"\x89PNG\r\n\x1a\n":
+        raise RuntimeError("loss curve is not a valid PNG")
+    tmp.replace(path)
     return path
 
 
 # ----------------------------------------------------------------------------------------------- training loop
 def train(cfg: dict, model, tok, train_ex: Sequence[TrainExample], val_ex: Sequence[TrainExample], out_dir: Path, *,
           fingerprint: dict, device: str, resume: bool = False, base_factory: Callable[[], Any] | None = None,
-          log: Callable[[str], None] = print) -> dict:
-    """`model` must already be LoRA-wrapped (attach_lora). Returns a summary dict; artifacts are written to out_dir."""
+          log: Callable[[str], None] = print, backup=None, finalize_only: bool = False) -> dict:
+    """`model` must already be LoRA-wrapped (attach_lora). Returns a summary dict; artifacts are written to out_dir.
+
+    `backup` (src.backup.ExternalBackup): every verified checkpoint and best adapter is mirrored + verified externally;
+    a backup failure raises BackupError (training stops; the local copy stays resumable).
+    `finalize_only`: never optimizes -- requires an intact checkpoint marked finished, then (re)runs finalization."""
     import torch
     from transformers import get_cosine_schedule_with_warmup
 
@@ -593,6 +602,13 @@ def train(cfg: dict, model, tok, train_ex: Sequence[TrainExample], val_ex: Seque
         if not ckpts:   # nothing intact to resume from: refuse WITHOUT touching the evidence
             raise TrainingAbort("--resume requested but every checkpoint is corrupt/incomplete; refusing to silently restart")
         quarantine_rejected(out_dir, rejected)
+    if finalize_only:
+        if not ckpts:
+            raise TrainingAbort("--finalize-only: no intact checkpoint in the run directory (restore one first)")
+        if not json.loads((ckpts[-1] / TRAINER_STATE).read_text(encoding="utf-8"))["state"].get("finished"):
+            raise TrainingAbort(f"--finalize-only: newest checkpoint {ckpts[-1].name} is not a finished run; "
+                                "use --resume to continue training instead")
+        resume = True
     if ckpts and not resume:
         raise TrainingAbort(f"{out_dir} already has checkpoints ({ckpts[-1].name}); pass resume or use a new output dir")
     if resume and ckpts:
@@ -611,7 +627,7 @@ def train(cfg: dict, model, tok, train_ex: Sequence[TrainExample], val_ex: Seque
     elif not resume and ((out_dir / "train_log.jsonl").exists() or (out_dir / BEST_DIR).exists()):
         raise TrainingAbort(f"{out_dir} has a log/best adapter from another run; use a new output dir")
     if state.finished:
-        log("checkpoint says training already finished")
+        log("checkpoint says training already finished: no optimizer steps will run; finalizing")
     model.train()
     from src.model_loader import assert_no_hub_kernels
     assert_no_hub_kernels(model, "train mode")
@@ -641,10 +657,19 @@ def train(cfg: dict, model, tok, train_ex: Sequence[TrainExample], val_ex: Seque
             save_adapter(model, tok, out_dir / BEST_DIR, {"step": state.global_step, "epoch": state.epoch,
                          "val_loss": r["loss"], "fingerprint": fingerprint, "selection": "lowest validation loss"},
                          extras={"reload_reference.pt": reference_logits(model, ref_examples, collator, device, amp)})
+            log(f"[best] adapter saved + verified for step {state.global_step}")
+            if backup is not None:
+                backup.best_adapter(out_dir / BEST_DIR)
         else:
             state.evals_without_improvement += 1
         pat = ev["early_stopping_patience"]
         return pat is not None and state.evals_without_improvement >= pat
+
+    def _save_ckpt() -> None:
+        path = save_checkpoint(out_dir, model, opt, sched, scaler, state, fingerprint, ck["save_total_limit"])
+        log(f"[ckpt] {path.name} saved + verified")
+        if backup is not None:
+            backup.checkpoint(path)
 
     stop = state.finished or state.early_stopped
     t_start = time.perf_counter()
@@ -693,6 +718,8 @@ def train(cfg: dict, model, tok, train_ex: Sequence[TrainExample], val_ex: Seque
                 mean_s = sum(recent) / len(recent)
                 eta = (n_total - state.global_step) * mean_s
                 peak = round(torch.cuda.max_memory_allocated() / 2**30, 2) if device.startswith("cuda") else None
+                if peak is not None:
+                    state.peak_gpu_gib = max(state.peak_gpu_gib or 0.0, peak)
                 log(f"step {state.global_step}/{n_total} ep {state.epoch} loss {rec['loss']} lr {lr:.3e} gn {gnorm:.3f}"
                     f"{' SKIPPED' if skipped else ''} | {mean_s:.2f} s/step (last {len(recent)}) | ETA {_hms(eta)} "
                     f"(optimizer steps only; excludes evals/checkpoints) | peak GPU {peak if peak is not None else 'n/a'} GiB")
@@ -716,7 +743,7 @@ def train(cfg: dict, model, tok, train_ex: Sequence[TrainExample], val_ex: Seque
             if last or state.early_stopped:
                 state.finished = True
             if state.finished or (ck["save_steps"] and state.global_step % ck["save_steps"] == 0):
-                save_checkpoint(out_dir, model, opt, sched, scaler, state, fingerprint, ck["save_total_limit"])
+                _save_ckpt()
             if state.finished:
                 stop = True
                 break
@@ -726,8 +753,10 @@ def train(cfg: dict, model, tok, train_ex: Sequence[TrainExample], val_ex: Seque
             if ev.get("eval_each_epoch", True) and not (ev["eval_steps"] and state.global_step % ev["eval_steps"] == 0):
                 if do_eval():
                     state.early_stopped = state.finished = stop = True
-            save_checkpoint(out_dir, model, opt, sched, scaler, state, fingerprint, ck["save_total_limit"])
+            _save_ckpt()
     wall = time.perf_counter() - t_start
+    if device.startswith("cuda"):
+        state.peak_gpu_gib = max(state.peak_gpu_gib or 0.0, round(torch.cuda.max_memory_allocated() / 2**30, 3))
     summary = {"global_step": state.global_step, "epochs_completed": state.epoch, "finished": state.finished,
                "early_stopped": state.early_stopped, "best_val_loss": state.best_val_loss, "best_step": state.best_step,
                "skipped_steps": state.skipped_steps, "nonfinite_losses": state.nonfinite_losses,
@@ -735,18 +764,63 @@ def train(cfg: dict, model, tok, train_ex: Sequence[TrainExample], val_ex: Seque
                "tokens_seen": state.tokens_seen, "examples_seen": state.examples_seen,
                "tokens_per_second": round(state.tokens_seen / state.train_seconds, 2) if state.train_seconds else None,
                "examples_per_second": round(state.examples_seen / state.train_seconds, 3) if state.train_seconds else None,
-               "peak_gpu_memory_gib": round(torch.cuda.max_memory_allocated() / 2**30, 3) if device.startswith("cuda") else None,
-               **meta}
+               "peak_gpu_memory_gib": state.peak_gpu_gib, "finalize_only_session": finalize_only, **meta}
+    return finalize(cfg, state, summary, out_dir, tok=tok, collator=collator, ref_examples=ref_examples, device=device,
+                    amp=amp, base_factory=base_factory, backup=backup, log=log)
+
+
+def finalize(cfg: dict, state: TrainerState, summary: dict, out_dir: Path, *, tok, collator, ref_examples, device: str,
+             amp: bool, base_factory, backup=None, log: Callable[[str], None] = print) -> dict:
+    """Post-optimization steps, ordered so that nothing optional can destroy completed work, and safe to repeat:
+    1. durable records (loss history, provisional summary) -> 2. backup -> 3. loss curve (failure recorded, not fatal
+    here) -> 4. best-adapter integrity + reload check -> 5. final summary + backup. Never writes the best adapter or a
+    checkpoint. `complete` is True only when optimization finished AND the loss curve AND the reload check succeeded."""
+    import torch
+    out_dir = Path(out_dir)
+
+    def write_summary(s: dict) -> None:
+        tmp = out_dir / "training_summary.json.tmp"
+        tmp.write_text(json.dumps(s, indent=1, default=str), encoding="utf-8")
+        tmp.replace(out_dir / "training_summary.json")
+
     (out_dir / "loss_history.json").write_text(json.dumps({"train": state.history, "validation": state.eval_history,
                                                            "lr": [[h["step"], h["lr"]] for h in state.history]}, indent=1), encoding="utf-8")
-    plot_loss_curve(state, out_dir / "loss_curve.png", cfg.get("run_name", "LoRA fine-tuning"))
+    summary["finalization"] = {"status": "in_progress", "loss_curve": None, "adapter_reload_check": None}
+    summary["complete"] = False
+    write_summary(summary)
+    if backup is not None:
+        backup.run_files()
+    fin = summary["finalization"]
+    log("[finalize] optimization records saved; generating loss curve")
+    try:
+        p = plot_loss_curve(state, out_dir / "loss_curve.png", cfg.get("run_name", "LoRA fine-tuning"))
+        fin["loss_curve"] = {"ok": True, "path": p.name, "bytes": p.stat().st_size}
+        log(f"[finalize] loss curve written ({p.stat().st_size} bytes)")
+    except Exception as e:  # noqa: BLE001 - recorded; the trained adapter and checkpoints are untouched
+        fin["loss_curve"] = {"ok": False, "error": f"{type(e).__name__}: {str(e)[:500]}"}
+        log(f"[finalize] LOSS CURVE FAILED (artifacts preserved; re-run with --finalize-only): {fin['loss_curve']['error']}")
     best_dir = out_dir / BEST_DIR
     summary["best_adapter_integrity_errors"] = verify_dir(best_dir) if best_dir.exists() else ["best_adapter missing"]
     if base_factory is not None and not summary["best_adapter_integrity_errors"]:
-        if device.startswith("cuda"):
-            torch.cuda.empty_cache()
-        ref = torch.load(best_dir / "reload_reference.pt", weights_only=False)
-        summary["adapter_reload_check"] = verify_adapter_reload(base_factory, best_dir, ref_examples, ref,
-                                                                collator, device, amp, cfg["evaluation"].get("reload_logit_tolerance", 1e-3), tok)
-    (out_dir / "training_summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
+        log("[finalize] verifying best adapter reload on a fresh base model")
+        try:
+            if device.startswith("cuda"):
+                torch.cuda.empty_cache()
+            ref = torch.load(best_dir / "reload_reference.pt", weights_only=False)
+            summary["adapter_reload_check"] = verify_adapter_reload(
+                base_factory, best_dir, ref_examples, ref, collator, device, amp,
+                cfg["evaluation"].get("reload_logit_tolerance", 1e-3), tok)
+        except Exception as e:  # noqa: BLE001 - recorded as a failed check
+            summary["adapter_reload_check"] = {"ok": False, "error": f"{type(e).__name__}: {str(e)[:500]}"}
+        log(f"[finalize] adapter reload check: {summary['adapter_reload_check']}")
+    fin["adapter_reload_check"] = (summary.get("adapter_reload_check") or {}).get("ok")
+    curve_ok = bool(fin["loss_curve"] and fin["loss_curve"].get("ok"))
+    summary["complete"] = bool(state.finished and curve_ok and fin["adapter_reload_check"] is True
+                               and not summary["best_adapter_integrity_errors"])
+    fin["status"] = "complete" if summary["complete"] else "incomplete"
+    write_summary(summary)
+    if backup is not None:
+        backup.run_files()
+    log(f"[finalize] {fin['status'].upper()}: finished={state.finished} loss_curve={curve_ok} "
+        f"reload={fin['adapter_reload_check']} best_step={state.best_step}")
     return summary

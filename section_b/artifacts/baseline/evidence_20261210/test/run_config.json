@@ -1,0 +1,77 @@
+{
+ "utc": "2026-12-10T20:50:24Z",
+ "split": "test",
+ "config": {
+  "run_name": "baseline-qwen3-1.7b",
+  "model": {
+   "name": "Qwen/Qwen3-1.7B",
+   "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+   "adapter_dir": null,
+   "dtype": "float16",
+   "device": "auto"
+  },
+  "generation": {
+   "batch_size": 8,
+   "max_new_tokens": 128,
+   "do_sample": false,
+   "enable_thinking": false
+  },
+  "data": {
+   "profile": "final",
+   "splits": [
+    "validation",
+    "test"
+   ]
+  },
+  "output_dir": "/content/dd_persist/baseline"
+ },
+ "cli_args": {
+  "config": "/content/section_b/configs/selected/baseline.yaml",
+  "split": [
+   "test"
+  ],
+  "confirm_test": true,
+  "rescore": false,
+  "check_only": false,
+  "limit": null,
+  "approval": "/content/dd_persist/baseline/inference_approval.json",
+  "allow_unfrozen": false,
+  "data_root": null,
+  "output_dir": null,
+  "batch_size": null,
+  "max_new_tokens": null
+ },
+ "prompt_version": "extract-v1",
+ "prompt_sha256": "8d07c60df21b3cf8a0bfc6048648114d9c8772a27b25ca30f627c07ca3aa3763",
+ "data_sha256": {
+  "test.jsonl": "852175ecf13c9469fb3d2da4061def7ff375334446b5524712669f97a4489a19"
+ },
+ "dataset_verified_against_manifest": true,
+ "git_commit": null,
+ "python": "3.11.18",
+ "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+ "model": {
+  "model_name": "Qwen/Qwen3-1.7B",
+  "requested_revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "resolved_commit": null,
+  "adapter_dir": null,
+  "dtype": "float16",
+  "device": "cuda",
+  "chat_template_sha256": "a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8",
+  "hub_kernels": {
+   "env": "NO",
+   "kernelized_models": [],
+   "disabled": true
+  },
+  "eos_token_id": 151645,
+  "pad_token_id": 151643,
+  "libraries": {
+   "torch": "2.15.0+cu132",
+   "transformers": "5.27.0",
+   "peft": "0.22.0",
+   "accelerate": "1.16.0",
+   "tokenizers": "0.23.3",
+   "pydantic": "2.14.4"
+  }
+ }
+}

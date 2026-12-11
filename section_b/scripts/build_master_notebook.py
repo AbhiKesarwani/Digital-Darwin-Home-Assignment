@@ -24,13 +24,13 @@ def code(text: str) -> None:
 # =====================================================================================================================
 md("""
 # Digital Darwin — Section B: master GPU execution notebook (Colab T4)
-Runs **Phase 01B/01C smoke test → Phase 04 baseline → Phase 06 LoRA fine-tuning → export**, strictly by calling the repository scripts.
+Runs **setup → evidence restore + compatibility checks (smoke test / baseline reused only if every gate agrees) → Phase 06 LoRA fine-tuning with verified external backups → finalization → export**, strictly by calling the repository scripts.
 Nothing is trained or evaluated inside the notebook, and **no stage continues if its acceptance gate fails**.
 
 **How to use:** run the cells top to bottom. Every stage has *GATE* cells: if one prints `GATE FAILED`, stop and use the recovery table in `docs/COLAB_RUNBOOK.md` (do not edit around a failed gate).
 Edit only the **settings cell** (A0) and the two approval flags in C4. Runtime must be **GPU = T4** (Runtime → Change runtime type).
 
-⚠ **Local Colab storage (`/content`) is temporary.** Prefer Google Drive (A2). If Drive is unavailable the notebook falls back to local storage and tells you to download archives (stage E) regularly.
+⚠ **Local Colab storage (`/content`) is temporary — the first production run was lost this way.** Production training REFUSES to start without a verified external backup (Google Drive folder or a PRIVATE Hugging Face repo; A2 + A7). Temporary-only storage needs an explicit `ALLOW_TEMPORARY_STORAGE = True`.
 """)
 
 # ----------------------------------------------------------------------------------------------------- STAGE A
@@ -47,8 +47,17 @@ GITHUB_COMMIT = ''             # FULL 40-hex pinned commit (only valid if that c
 PROFILE = '2x8'                # '2x8' (micro-batch 2 x accum 8) | '1x16' | '1x16_gc' (1x16 + gradient checkpointing) | '0.6b'
 APPROVED_QWEN3_0_6B = False    # the 0.6b profile is refused unless the USER explicitly set this to True
 
-STORAGE = 'auto'               # 'drive' | 'local' | 'auto' (try Drive, fall back to local with a warning)
+BACKUP = 'drive'               # 'drive' (Google Drive folder) | 'hf' (PRIVATE Hugging Face repo; HF_TOKEN secret with write scope)
 DRIVE_DIR = 'MyDrive/dd_sectionb'
+HF_BACKUP_REPO = ''            # '<your-hf-user>/dd-sectionb-backup' (must exist and be PRIVATE) when BACKUP == 'hf'
+ALLOW_TEMPORARY_STORAGE = False  # True ONLY as an explicit decision: no external copy, a runtime reset loses the run
+
+# Evidence from the earlier T4 sessions (None -> an upload dialog opens). Expected hashes: docs/COLAB_RUNBOOK.md.
+RESTORE_EVIDENCE = True        # False = fresh smoke test + fresh baseline (only if the compatibility check refuses reuse)
+PHASE01_EVIDENCE_ZIP = None
+PHASE01_EVIDENCE_SHA256 = '894eb0a23d0f0d182df72ba6743f8dc821c09a8cd005bc12f6a2e4cedc37ad7b'
+BASELINE_EVIDENCE_ZIP = None
+BASELINE_EVIDENCE_SHA256 = 'de5b7e02bab3316351719a668e6081044d9a7ea6fd9e5364e113e44caf0dc5ea'
 PY311_METHOD = 'auto'          # 'auto' | 'uv' | 'deadsnakes'  (how to obtain Python 3.11)
 TORCH_INDEX_URL = ''           # optional, e.g. 'https://download.pytorch.org/whl/cu126'; '' = default PyPI wheel
 ALLOW_NON_T4 = False           # diagnostic only: results are then labelled NON-COMPLIANT
@@ -64,10 +73,12 @@ def sh(cmd, check=True, cwd=None, env=None):
     assert isinstance(cmd, (list, tuple)), 'pass a list'
     cmd = [str(c) for c in cmd]
     print('$', ' '.join(cmd), flush=True)
-    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1, cwd=cwd,
-                         env={**os.environ, **(env or {})})
+    # unbuffered + headless children: Colab exports MPLBACKEND=module://matplotlib_inline... which the venv cannot load,
+    # and a piped child block-buffers its stdout unless told otherwise (the scripts also line-buffer themselves)
+    child_env = {**os.environ, 'PYTHONUNBUFFERED': '1', 'MPLBACKEND': 'Agg', 'USE_HUB_KERNELS': 'NO', **(env or {})}
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1, cwd=cwd, env=child_env)
     for line in p.stdout:
-        print(line, end='')
+        print(line, end='', flush=True)
     rc = p.wait()
     if check and rc != 0:
         raise RuntimeError(f'command failed with exit code {rc}: {" ".join(cmd[:6])} ...')
@@ -87,32 +98,39 @@ gate(('T4' in smi.stdout) or ALLOW_NON_T4, 'GPU is a T4', 'the assignment requir
 ''')
 
 code('''
-# ===== A2. Persistent storage (Drive when possible, local fallback with a warning) ===================================
-PERSIST = None
-STORAGE_NOTE = ''
-if STORAGE in ('drive', 'auto'):
-    try:
-        from google.colab import drive
+# ===== A2. External storage: Google Drive folder or PRIVATE HF repo. NO silent fallback to temporary disk ============
+PERSIST, BACKUP_SPEC, STORAGE_NOTE = None, None, ''
+DRIVE_HELP = """Google Drive could not be mounted (e.g. 'credential propagation was unsuccessful'). Options:
+ 1. Runtime > Disconnect and delete runtime. Open the notebook with the SAME Google account that owns the Drive, allow
+    third-party cookies for colab.research.google.com, run A0-A2 again and accept every consent screen.
+ 2. Mount from the file browser (folder icon > 'Mount Drive'), then re-run A2.
+ 3. Private Hugging Face repo instead: create a PRIVATE model repo, add a WRITE token as the Colab secret HF_TOKEN
+    (key icon, notebook access ON), set BACKUP = 'hf' and HF_BACKUP_REPO in A0, re-run A0-A2.
+ 4. Only as an explicit decision: ALLOW_TEMPORARY_STORAGE = True (a runtime reset loses everything again)."""
+if BACKUP == 'drive':
+    from google.colab import drive
+    for attempt, kw in enumerate(({}, {'force_remount': True}), 1):
         try:
-            drive.mount('/content/drive')
-        except Exception as e1:
-            print('drive.mount failed:', type(e1).__name__, e1, '- retrying once with force_remount=True')
-            drive.mount('/content/drive', force_remount=True)
+            drive.mount('/content/drive', **kw)
+            break
+        except Exception as e:
+            print(f'drive.mount attempt {attempt} failed:', type(e).__name__, str(e)[:200])
+    if os.path.ismount('/content/drive'):
         PERSIST = pathlib.Path('/content/drive') / DRIVE_DIR
+        BACKUP_SPEC = 'dir:' + str(PERSIST / 'backups')
         STORAGE_NOTE = 'Google Drive'
-    except Exception as e:
-        print('Google Drive unavailable:', type(e).__name__, e)
-        print('Alternatives: (1) Runtime > Disconnect and delete runtime, then retry; (2) sign in to the SAME Google account in this browser;')
-        print('              (3) set STORAGE = "local" and rely on stage E downloads; (4) mount manually in a new cell: drive.mount("/content/drive", force_remount=True)')
-        if STORAGE == 'drive':
-            raise SystemExit('STORAGE="drive" was requested but Drive could not be mounted')
+    else:
+        print(DRIVE_HELP)
+elif BACKUP == 'hf':
+    assert HF_BACKUP_REPO.count('/') == 1, 'set HF_BACKUP_REPO = "<user>/<private repo>" in A0'
+    BACKUP_SPEC = 'hf:' + HF_BACKUP_REPO
+    STORAGE_NOTE = 'private HF repo for training state; evidence on local disk (export + download in E2)'
 if PERSIST is None:
     PERSIST = pathlib.Path('/content/dd_persist')
-    STORAGE_NOTE = 'LOCAL Colab disk (TEMPORARY)'
+gate(BACKUP_SPEC is not None or ALLOW_TEMPORARY_STORAGE, 'external storage selected for production training',
+     'see the options above; nothing is trained without it unless ALLOW_TEMPORARY_STORAGE = True')
 PERSIST.mkdir(parents=True, exist_ok=True)
-print('PERSIST =', PERSIST, '|', STORAGE_NOTE)
-if 'LOCAL' in STORAGE_NOTE:
-    print('\\n' + '!' * 78 + '\\n! WARNING: everything below is lost when the runtime ends. Run the stage-E export cell after each stage\\n! and download the archives, otherwise a disconnect costs you the whole run.\\n' + '!' * 78)
+print('PERSIST =', PERSIST, '|', STORAGE_NOTE or 'TEMPORARY local disk (explicitly allowed)', '| backup:', BACKUP_SPEC)
 ''')
 
 code('''
@@ -193,8 +211,9 @@ code('''
 if subprocess.run([sys.executable, '-m', 'uv', '--version'], capture_output=True).returncode != 0:
     sh([sys.executable, '-m', 'pip', 'install', '-q', 'uv'])
 UV = [sys.executable, '-m', 'uv']
-sh(UV + ['pip', 'install', '--python', PY, 'torch'] + (['--index-url', TORCH_INDEX_URL] if TORCH_INDEX_URL else []))   # torch is deliberately not pinned in requirements.txt (Phase 01C pins the verified one)
-sh(UV + ['pip', 'install', '--python', PY, '-r', 'requirements.txt', 'pip'])      # pip itself is only needed for `pip freeze` in B4
+if TORCH_INDEX_URL:                                                              # normally empty: the default PyPI wheel worked on the T4
+    sh(UV + ['pip', 'install', '--python', PY, 'torch==2.15.0', '--index-url', TORCH_INDEX_URL])
+sh(UV + ['pip', 'install', '--python', PY, '-r', 'requirements.txt', 'pip'])      # = the T4-verified lock (torch==2.15.0 ...); pip only for `pip freeze`
 sh([PY, '-c', 'import transformers, peft, tokenizers, pydantic, yaml, torch; print("torch", torch.__version__, "cuda", torch.version.cuda, "| transformers", transformers.__version__, "| peft", peft.__version__)'])
 try:                                                                             # optional HF token (public models do not need it); never printed
     from google.colab import userdata
@@ -213,6 +232,16 @@ rc2 = sh([PY, 'scripts/train.py', '--config', 'configs/training.yaml', '--check-
 print('(the production_gates block above is EXPECTED to show failures here: smoke test / baseline do not exist yet)')
 gate(rc2 == 0, 'config valid, dataset hashes verified, no train/val/test leakage')
 sh(CS + ['storage-check', '--path', str(PERSIST)])
+''')
+
+code('''
+# ===== A7. GATE A-storage: real write -> read-back -> hash on the EXTERNAL backup destination ========================
+if BACKUP_SPEC:
+    rc = sh(CS + ['backup-check', '--backup', BACKUP_SPEC, '--run-name', 'storage-probe'], check=False)
+    gate(rc == 0, 'external backup storage verified (write -> read back -> hash)',
+         'see the A2 options; HF: the repo must exist and be PRIVATE, and the token needs write scope')
+else:
+    print('!' * 78 + '\\n! NO EXTERNAL BACKUP (ALLOW_TEMPORARY_STORAGE=True): a runtime reset loses the run.\\n' + '!' * 78)
 print('\\nSTAGE A COMPLETE')
 ''')
 
@@ -234,21 +263,70 @@ gate(rc == 0, f'profile {PROFILE} selected and its training config validates')
 SEL = json.load(open(SEL_DIR / 'selection.json'))
 TRAIN_CFG, BASE_CFG = SEL['training_config'], SEL['baseline_config']
 print('model:', SEL['model'], '@', SEL['revision'][:12], '| micro x accum:', SEL['micro_batch'], 'x', SEL['grad_accum'], '| grad ckpt:', SEL['gradient_checkpointing'], '| run:', SEL['run_name'])
+REUSE_SMOKE = REUSE_BASELINE = False
+SMOKE_DIR = None
 ''')
 
 code('''
-# ===== B2. Phase 01B: run the smoke test with the SELECTED training shape (new evidence directory every run) =========
-RUN_ID = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '_' + SEL['model'].split('/')[-1].lower() + '_' + PROFILE.replace('.', 'p')
-SMOKE_DIR = PERSIST / 'phase01' / 'runs' / RUN_ID
-cmd = [PY, 'scripts/gpu_smoke_test.py', '--run-dir', str(SMOKE_DIR), '--work-dir', '/content/smoke_work/' + RUN_ID] + SEL['smoke_args'] + (['--allow-non-t4'] if ALLOW_NON_T4 else [])
-SMOKE_RC = sh(cmd, check=False)
-SMOKE_DIR.mkdir(parents=True, exist_ok=True)
-json.dump({'run_id': RUN_ID, 'exit_code': SMOKE_RC, 'command': cmd, 'profile': PROFILE}, open(SMOKE_DIR / 'exit_code.json', 'w'), indent=2)
-print('smoke exit code:', SMOKE_RC, '(0 = pass, 1 = a stage failed, 2 = partial: natural OK but max-length shape NOT proven)')
+# ===== R1. Restore the earlier T4 evidence (phase01 smoke + env lock, phase04 baseline). Never overwrites evidence ====
+def _get_zip(path, label):
+    if path:
+        return pathlib.Path(path)
+    from google.colab import files
+    print('Upload', label); up = files.upload()
+    return pathlib.Path('/content/' + next(iter(up)))
+
+if RESTORE_EVIDENCE:
+    for kind, zp, sha, dest in (('phase01', PHASE01_EVIDENCE_ZIP, PHASE01_EVIDENCE_SHA256, PERSIST / 'phase01'),
+                                ('baseline', BASELINE_EVIDENCE_ZIP, BASELINE_EVIDENCE_SHA256, PERSIST / 'baseline')):
+        z = _get_zip(zp, f'{kind} evidence ZIP')
+        rc = sh(CS + ['restore-evidence', '--zip', str(z), '--kind', kind, '--dest', str(dest), '--expect-sha256', sha], check=False)
+        gate(rc == 0, f'{kind} evidence restored and hash-verified (identical re-restore is fine; different evidence is refused)')
+else:
+    print('RESTORE_EVIDENCE = False: smoke test and baseline will be produced fresh in this runtime.')
 ''')
 
 code('''
-# ===== B3. GATE B: smoke evidence must be a FULL pass and match the training configuration ============================
+# ===== R2. Compatibility decision: may the restored evidence be REUSED here? (no gate is weakened) ===================
+if RESTORE_EVIDENCE:
+    passing = []
+    for sj in sorted((PERSIST / 'phase01' / 'runs').glob('*/smoke_test.json')):
+        st = json.load(open(sj))
+        if st.get('overall') == 'pass' and (st.get('compliance') or {}).get('assignment_compliance') == 'full':
+            passing.append(sj)
+    if passing:
+        res = subprocess.run(CS + ['check-compat', '--config', TRAIN_CFG, '--lock', str(PERSIST / 'phase01' / 'environment_lock.json'),
+                                   '--smoke-json', str(passing[-1])], capture_output=True, text=True)
+        print(res.stdout[-4000:], res.stderr[-2000:])
+        rep = json.loads(res.stdout)
+        REUSE_SMOKE, REUSE_BASELINE = rep['reuse_smoke'], rep['reuse_baseline']
+        if REUSE_SMOKE:
+            SMOKE_DIR = passing[-1].parent
+            import yaml
+            t = yaml.safe_load(open(TRAIN_CFG)); t['gates']['gpu_smoke_test_json'] = str(passing[-1])
+            open(TRAIN_CFG, 'w').write(yaml.safe_dump(t, sort_keys=False))
+    else:
+        print('no fully passing smoke run in the restored evidence')
+print('REUSE_SMOKE =', REUSE_SMOKE, '| REUSE_BASELINE =', REUSE_BASELINE,
+      '-> cells B2-B4 / C1-C5 run only for what cannot be reused')
+''')
+
+code('''
+# ===== B2. Phase 01B smoke test with the SELECTED shape -- SKIPPED when R2 verified the restored evidence ============
+if REUSE_SMOKE:
+    print('skipped: verified smoke evidence reused ->', SMOKE_DIR); SMOKE_RC = 0
+else:
+    RUN_ID = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '_' + SEL['model'].split('/')[-1].lower() + '_' + PROFILE.replace('.', 'p')
+    SMOKE_DIR = PERSIST / 'phase01' / 'runs' / RUN_ID
+    cmd = [PY, 'scripts/gpu_smoke_test.py', '--run-dir', str(SMOKE_DIR), '--work-dir', '/content/smoke_work/' + RUN_ID] + SEL['smoke_args'] + (['--allow-non-t4'] if ALLOW_NON_T4 else [])
+    SMOKE_RC = sh(cmd, check=False)
+    SMOKE_DIR.mkdir(parents=True, exist_ok=True)
+    json.dump({'run_id': RUN_ID, 'exit_code': SMOKE_RC, 'command': cmd, 'profile': PROFILE}, open(SMOKE_DIR / 'exit_code.json', 'w'), indent=2)
+    print('smoke exit code:', SMOKE_RC, '(0 = pass, 1 = a stage failed, 2 = partial: natural OK but max-length shape NOT proven)')
+''')
+
+code('''
+# ===== B3. GATE B: smoke evidence must be a FULL pass and match the training configuration (also for reused evidence) ===
 rc = sh(CS + ['check-smoke', '--smoke-json', str(SMOKE_DIR / 'smoke_test.json'), '--config', TRAIN_CFG], check=False)
 gate(rc == 0 and SMOKE_RC == 0, 'smoke test fully passed for the selected training shape (memory, finite loss/grads, params, adapter reload)',
      'OOM/partial -> switch PROFILE to the next fallback in A0 and re-run B1+B2; other failures -> docs/COLAB_RUNBOOK.md')
@@ -258,37 +336,43 @@ open(TRAIN_CFG, 'w').write(yaml.safe_dump(t, sort_keys=False))     # the product
 ''')
 
 code('''
-# ===== B4. Phase 01C: freeze the verified environment (pip freeze + version lock; pins checked against requirements.txt) ====
-rc = sh(CS + ['freeze-env', '--out-dir', str(PERSIST / 'phase01')], check=False)
+# ===== B4. Phase 01C environment record for THIS runtime (new folder; the restored lock is never overwritten) ===========
+rc = sh(CS + ['freeze-env', '--out-dir', str(PERSIST / ('phase01_runtime_' + datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')))], check=False)
 gate(rc == 0, 'environment frozen; every requirements.txt pin matches the installed version; Python is 3.11',
-     'a pin differs from what pip installed: do NOT edit around it - record it and decide in a reviewed commit (Phase 01C)')
-print('Artifacts: phase01/pip_freeze_colab.txt and phase01/environment_lock.json in', PERSIST)
-print('Promoting these versions into requirements.txt is a separate, reviewed local commit (Phase 01C) - not done here.')
-print('\\nSTAGE B COMPLETE (01.10-01.15 stay PENDING until you review this evidence and the repo docs are updated)')
+     'a pin differs from what pip installed: do NOT edit around it - record it and decide in a reviewed commit')
+print('\\nSTAGE B COMPLETE')
 ''')
 
 # ----------------------------------------------------------------------------------------------------- STAGE C
 md("""
-## Stage C — Actual baseline (Phase 04)
+## Stage C — Actual baseline (Phase 04) — skipped automatically when R2 reused the verified baseline
 Order: **pilot (16 validation records)** → **full validation (240)** → **report** → **your approval of the inference settings** → **frozen test baseline (240)**.
 Settings (`max_new_tokens`, `batch_size`) are tuned on **validation only**. The test split cannot be generated without an approval file whose settings match, and every test run is logged in `test_run_log.jsonl`.
 """)
 
 code('''
 # ===== C1. Validation pilot (16 records, separate output dir; a smoke check of the real model + parsing) ================
-PILOT = PERSIST / 'baseline_pilot'
-rc = sh([PY, 'scripts/evaluate.py', '--config', BASE_CFG, '--split', 'validation', '--limit', '16', '--output-dir', str(PILOT)], check=False)
-gate(rc == 0, 'pilot ran on the real model')
-sh(CS + ['report-baseline', '--dir', str(PILOT), '--split', 'validation'])
-print('Look at truncation_rate and eos_completion_rate: if truncation_rate > 0 raise generation.max_new_tokens in configs/selected/baseline.yaml (and use a NEW PERSIST subfolder).')
+BASE_DIR = PERSIST / 'baseline'
+if REUSE_BASELINE:
+    print('skipped: verified baseline reused (no pilot needed)')
+else:
+    PILOT = PERSIST / 'baseline_pilot'
+    rc = sh([PY, 'scripts/evaluate.py', '--config', BASE_CFG, '--split', 'validation', '--limit', '16', '--output-dir', str(PILOT)], check=False)
+    gate(rc == 0, 'pilot ran on the real model')
+    sh(CS + ['report-baseline', '--dir', str(PILOT), '--split', 'validation'])
+    print('Look at truncation_rate and eos_completion_rate: if truncation_rate > 0 raise generation.max_new_tokens in configs/selected/baseline.yaml (and use a NEW PERSIST subfolder).')
 ''')
 
 code('''
 # ===== C2. Full validation baseline (240 records; resumable - re-run this cell after a disconnect) ===================
 BASE_DIR = PERSIST / 'baseline'
-rc = sh([PY, 'scripts/evaluate.py', '--config', BASE_CFG, '--split', 'validation'], check=False)   # output_dir = PERSIST/baseline (set by make-config)
-gate(rc == 0, 'full validation baseline finished (240 records, none dropped)',
-     'if it says settings differ from saved raw predictions you changed the config mid-run: delete baseline/validation or use a new PERSIST subfolder')
+if REUSE_BASELINE:
+    print('skipped: verified validation baseline reused')
+else:
+    BASE_DIR = PERSIST / 'baseline'
+    rc = sh([PY, 'scripts/evaluate.py', '--config', BASE_CFG, '--split', 'validation'], check=False)   # output_dir = PERSIST/baseline (set by make-config)
+    gate(rc == 0, 'full validation baseline finished (240 records, none dropped)',
+         'if it says settings differ from saved raw predictions you changed the config mid-run: delete baseline/validation or use a new PERSIST subfolder')
 ''')
 
 code('''
@@ -298,21 +382,29 @@ sh(CS + ['report-baseline', '--dir', str(BASE_DIR), '--split', 'validation'])
 
 code('''
 # ===== C4. MANUAL APPROVAL GATE: freeze the inference settings (decided on VALIDATION results only) ================
-# Read the report above. Only set this True if you accept max_new_tokens / batch_size / prompt as the FINAL baseline protocol.
-# If the settings must change: edit configs/selected/baseline.yaml, delete the validation folder (or use a new PERSIST subfolder), re-run C2-C3.
-APPROVE_INFERENCE_SETTINGS = False
-ACCEPT_TRUNCATION = False        # only if you accept that some outputs hit max_new_tokens
-APPROVAL_NOTE = ''
-gate(APPROVE_INFERENCE_SETTINGS, 'you approved the inference settings (set APPROVE_INFERENCE_SETTINGS = True in this cell)')
-rc = sh(CS + ['approve-inference', '--dir', str(BASE_DIR), '--note', APPROVAL_NOTE] + (['--accept-truncation'] if ACCEPT_TRUNCATION else []), check=False)
-gate(rc == 0, 'approval record written (settings fingerprint + validation snapshot)')
+BASE_DIR = PERSIST / 'baseline'
+if REUSE_BASELINE:
+    print('skipped: approval record restored with the baseline evidence (inference_approval.json)')
+else:
+    # Read the report above. Only set this True if you accept max_new_tokens / batch_size / prompt as the FINAL baseline protocol.
+    # If the settings must change: edit configs/selected/baseline.yaml, delete the validation folder (or use a new PERSIST subfolder), re-run C2-C3.
+    APPROVE_INFERENCE_SETTINGS = False
+    ACCEPT_TRUNCATION = False        # only if you accept that some outputs hit max_new_tokens
+    APPROVAL_NOTE = ''
+    gate(APPROVE_INFERENCE_SETTINGS, 'you approved the inference settings (set APPROVE_INFERENCE_SETTINGS = True in this cell)')
+    rc = sh(CS + ['approve-inference', '--dir', str(BASE_DIR), '--note', APPROVAL_NOTE] + (['--accept-truncation'] if ACCEPT_TRUNCATION else []), check=False)
+    gate(rc == 0, 'approval record written (settings fingerprint + validation snapshot)')
 ''')
 
 code('''
 # ===== C5. Frozen TEST baseline (240 records; runs once; refuses unless the approval matches these exact settings) ====
-rc = sh([PY, 'scripts/evaluate.py', '--config', BASE_CFG, '--split', 'test', '--confirm-test', '--approval', str(BASE_DIR / 'inference_approval.json')], check=False)
-gate(rc == 0, 'test baseline finished (240 records)', 'exit 2/4 = approval missing or settings differ; never change settings after seeing test results')
-sh(CS + ['report-baseline', '--dir', str(BASE_DIR), '--split', 'test'])
+BASE_DIR = PERSIST / 'baseline'
+if REUSE_BASELINE:
+    print('skipped: verified frozen TEST baseline reused - the test split is NOT run again')
+else:
+    rc = sh([PY, 'scripts/evaluate.py', '--config', BASE_CFG, '--split', 'test', '--confirm-test', '--approval', str(BASE_DIR / 'inference_approval.json')], check=False)
+    gate(rc == 0, 'test baseline finished (240 records)', 'exit 2/4 = approval missing or settings differ; never change settings after seeing test results')
+    sh(CS + ['report-baseline', '--dir', str(BASE_DIR), '--split', 'test'])
 ''')
 
 code('''
@@ -329,52 +421,64 @@ print('\\nSTAGE C COMPLETE')
 # ----------------------------------------------------------------------------------------------------- STAGE D
 md("""
 ## Stage D — Actual LoRA fine-tuning (Phase 06)
-Calls `scripts/train.py` with the selected config (3 epochs, effective batch 16, 1,600 train / 240 validation records). The log shows loss, learning rate, seconds/step, an ETA from the first steps (and a `[projection]` line at step 5) and peak GPU memory.
-Checkpoints (SHA-256 verified) and the best adapter are written **directly to `PERSIST`**. **If the session dies: re-run A0–A6 and B1, then this cell — it resumes automatically.**
+`scripts/train.py` with the approved config (3 epochs, effective batch 16, 1,600 train / 240 validation, validation-loss best-checkpoint selection). The run directory lives on fast local disk (`/content/train_runs`); **every verified checkpoint (every 25 steps), the best adapter and the run files are mirrored to the external backup and re-verified there**. A backup failure stops training (exit 10) instead of continuing unprotected.
+Progress streams live: `[init]` milestones, a line every 10 steps with s/step + ETA + peak GPU memory, `[eval]`, `[ckpt]`, `[best]`, `[backup]`, `[finalize]`.
+**After a runtime reset:** run A0–A7, B1, R1–R2, B3, C6, then D1 — it restores the newest verified backup and resumes (or only finalizes if optimization had finished).
 """)
 
 code('''
-# ===== D1. Train (resumes automatically from the newest INTACT checkpoint if the run folder already exists) ==========
-RUN_DIR = PERSIST / 'training' / SEL['run_name']
-has_ckpt = (RUN_DIR / 'checkpoints').exists() and any((RUN_DIR / 'checkpoints').iterdir())
-resume = RUN_DIR.exists() and any(RUN_DIR.iterdir())      # also covers a crash before the first checkpoint (train.py then restarts cleanly)
+# ===== D1. Train with verified external backups (auto-restore + resume; never retrains a finished run) ==============
+RUN_ROOT = pathlib.Path('/content/train_runs')
+RUN_DIR = RUN_ROOT / SEL['run_name']
+SMOKE_JSON = str(SMOKE_DIR / 'smoke_test.json')
+if BACKUP_SPEC and not (RUN_DIR.exists() and any(RUN_DIR.iterdir())):
+    rc = sh([PY, 'scripts/train.py', '--restore-backup', BACKUP_SPEC, '--run-name', SEL['run_name'], '--output-dir', str(RUN_ROOT)], check=False)
+    print('restore from backup:', 'restored - training resumes from it' if rc == 0 else 'nothing restorable (fresh run; train.py refuses if the backup holds checkpoints it cannot use)')
+has_ckpt = (RUN_DIR / 'checkpoints').exists() and any((RUN_DIR / 'checkpoints').glob('step-*'))
+resume = RUN_DIR.exists() and any(RUN_DIR.iterdir())
 if has_ckpt:
-    print('Existing checkpoints found - verifying them before resuming ...')
     rcv = sh([PY, 'scripts/train.py', '--verify-checkpoints', str(RUN_DIR)], check=False)
-    gate(rcv == 0, 'checkpoints + best adapter verified intact', 'corrupt/partial copy: restore a good archive (E3) or delete the damaged step-* folder')
-cmd = [PY, 'scripts/train.py', '--config', TRAIN_CFG, '--gpu-evidence', str(SMOKE_DIR / 'smoke_test.json')] + (['--resume'] if resume else [])
-TRAIN_RC = sh(cmd, check=False)
-print('train exit code:', TRAIN_RC, '(0 = finished and adapter reload verified; 5 = a production gate refused; 7 = training aborted; 8 = reload check failed)')
+    gate(rcv == 0, 'local checkpoints + best adapter verified intact before resuming', 'docs/COLAB_RUNBOOK.md (recovery)')
+cmd = [PY, 'scripts/train.py', '--config', TRAIN_CFG, '--gpu-evidence', SMOKE_JSON, '--output-dir', str(RUN_ROOT)]
+cmd += ['--backup', BACKUP_SPEC] if BACKUP_SPEC else ['--allow-temporary-storage']
+TRAIN_RC = sh(cmd + (['--resume'] if resume else []), check=False)
+print('train exit code:', TRAIN_RC, '| 0 complete | 5 gate refused | 7 aborted | 8 reload check failed | 10 backup failed | 11 finalization incomplete -> run D2')
 ''')
 
 code('''
-# ===== D2. GATE D: finished run, finite training, best adapter intact and reloadable ==================================
+# ===== D2. Finalization ONLY (no optimizer steps): run if D1 ended with 11, or to redo the loss curve / reload check ===
+FINALIZE_ONLY = TRAIN_RC == 11
+if FINALIZE_ONLY:
+    cmd = [PY, 'scripts/train.py', '--config', TRAIN_CFG, '--gpu-evidence', SMOKE_JSON, '--output-dir', str(RUN_ROOT), '--finalize-only']
+    cmd += ['--backup', BACKUP_SPEC] if BACKUP_SPEC else ['--allow-temporary-storage']
+    TRAIN_RC = sh(cmd, check=False)
+    print('finalize-only exit code:', TRAIN_RC)
+else:
+    print('not needed (D1 exit code', TRAIN_RC, ')')
+''')
+
+code('''
+# ===== D3. GATE D: optimization finished, loss curve written, best adapter intact and reproduces its logits ===========
 gate((RUN_DIR / 'training_summary.json').exists(), 'training produced a summary (see the log above for the abort reason)')
 S = json.load(open(RUN_DIR / 'training_summary.json'))
 print({k: S.get(k) for k in ('global_step', 'total_steps', 'finished', 'best_step', 'best_val_loss', 'skipped_steps', 'nonfinite_losses',
                              'train_seconds_total', 'tokens_per_second', 'peak_gpu_memory_gib', 'best_adapter_integrity_errors')})
-print('adapter reload check:', S.get('adapter_reload_check'))
-gate(TRAIN_RC == 0 and S.get('finished') and not S.get('best_adapter_integrity_errors') and S.get('adapter_reload_check', {}).get('ok') is True,
-     'training finished, best adapter intact and reproduces its logits after reload')
+print('finalization:', S.get('finalization')); print('adapter reload check:', S.get('adapter_reload_check'))
+gate(TRAIN_RC == 0 and S.get('complete') is True,
+     'training finished, loss curve written, best adapter intact and reproduces its logits after reload',
+     'exit 11: re-run D2 (finalize only, no retraining); 8: reload check failed - stop and report')
 from IPython.display import Image, display
 display(Image(filename=str(RUN_DIR / 'loss_curve.png')))
 ''')
 
 # ----------------------------------------------------------------------------------------------------- STAGE E
 md("""
-## Stage E — Persistence, export and recovery
-Three archives are produced (no full model weights, no caches, no credentials; every file hashed in `ARCHIVE_MANIFEST.json`):
-`dd_evidence_*.zip` (JSON/log/PNG/predictions, smoke + baseline + training evidence, selected configs, source manifest), `dd_best_adapter_*.zip` (best LoRA adapter + tokenizer + run summary), `dd_resume_checkpoints_*.zip` (newest intact checkpoints, for resuming on a new runtime).
+## Stage E — Export immediately (then verify the external copy)
+Archives (no full model weights, caches or credentials; every file hashed in `ARCHIVE_MANIFEST.json`): `dd_evidence_*.zip` (smoke + baseline + training evidence, configs, source manifest), `dd_best_adapter_*.zip` (best LoRA adapter + tokenizer + summary), `dd_resume_checkpoints_*.zip`. They are written to `PERSIST/exports` and downloaded to your computer.
 """)
 
 code('''
-# ===== E1. Verify what is stored (checkpoints + best adapter re-hashed) ==============================================
-rc = sh([PY, 'scripts/train.py', '--verify-checkpoints', str(RUN_DIR)], check=False)
-print('checkpoint verification exit code:', rc, '(0 = resumable and intact)')
-''')
-
-code('''
-# ===== E2. Export + download archives (run after every stage; essential if STORAGE fell back to local) ===============
+# ===== E1. Export + download NOW (the external backup already holds checkpoints + best adapter) =====================
 EXPORT_DIR = PERSIST / 'exports'
 cmd = CS + ['export', '--persist-root', str(PERSIST), '--out-dir', str(EXPORT_DIR), '--training-run', str(RUN_DIR), '--kind', 'all',
             '--selected-config-dir', str(SEL_DIR), '--source-manifest', str(REPO / 'SOURCE_MANIFEST.json')]
@@ -386,24 +490,37 @@ try:
         print('downloading', z.name, round(z.stat().st_size / 2**20, 1), 'MiB'); files.download(str(z))
 except Exception as e:
     print('Automatic download unavailable (', e, '). Download the files from the Colab file browser:', EXPORT_DIR)
-print('REMINDER: storage was', STORAGE_NOTE)
 ''')
 
 code('''
-# ===== E3. RECOVERY on a fresh runtime: restore checkpoints from an archive, then re-run D1 (it resumes) ==============
-# Run A0-A6 and B1 first (same PROFILE). Then set RESTORE_ZIP to the dd_resume_checkpoints_*.zip you downloaded / kept on Drive.
-RESTORE_ZIP = None      # e.g. '/content/dd_resume_checkpoints_20261212T101500Z.zip'
+# ===== E2. Verify the EXTERNAL copy restores on its own (into a scratch dir; nothing is overwritten) =================
+if BACKUP_SPEC:
+    probe = pathlib.Path('/content/backup_restore_probe')
+    shutil.rmtree(probe, ignore_errors=True)
+    rc = sh([PY, 'scripts/train.py', '--restore-backup', BACKUP_SPEC, '--run-name', SEL['run_name'], '--output-dir', str(probe)], check=False)
+    gate(rc == 0, 'external backup restores: newest checkpoint + best adapter hash-verified')
+    rcv = sh([PY, 'scripts/train.py', '--verify-checkpoints', str(probe / SEL['run_name'])], check=False)
+    gate(rcv == 0, 'restored backup is resumable and intact')
+    shutil.rmtree(probe, ignore_errors=True)
+else:
+    print('no external backup configured - only the downloaded archives protect this run')
+''')
+
+code('''
+# ===== E3. RECOVERY from a downloaded archive (only if the external backup is unavailable) ==========================
+# Fresh runtime: A0-A7, B1, R1-R2, B3, C6; set RESTORE_ZIP to the dd_resume_checkpoints_*.zip, run this cell, then D1.
+RESTORE_ZIP = None
 if RESTORE_ZIP:
-    RUN_DIR = PERSIST / 'training' / SEL['run_name']
+    RUN_DIR = pathlib.Path('/content/train_runs') / SEL['run_name']
     rc = sh(CS + ['restore', '--zip', RESTORE_ZIP, '--dest', str(RUN_DIR)], check=False)
-    gate(rc == 0, 'checkpoints restored and verified; now re-run D1 to resume')
+    gate(rc == 0, 'checkpoints restored and verified; now re-run D1 to resume / finalize')
 else:
     print('Nothing to restore (RESTORE_ZIP is None).')
 ''')
 
 md("""
 ### Final checklist (what this notebook proves — and what it does not)
-After a full run you hold: Phase 01B smoke-test evidence for the training shape, the frozen environment (`pip_freeze_colab.txt`), validation + test baselines with the approval record, and the trained adapter with its loss curve.
+After a full run you hold: the restored (or fresh) Phase 01B smoke evidence and environment lock, the validation + test baselines with their approval record, the trained adapter with its loss curve and reload check, a verified external backup and downloaded archives.
 Updating `docs/` (01.10–01.15, 04.14/04.15, 05.17), reviewing the numbers and committing the evidence are **local follow-up steps** — the notebook does not mark anything VERIFIED.
 """)
 
