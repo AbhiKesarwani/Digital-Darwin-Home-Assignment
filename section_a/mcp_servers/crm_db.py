@@ -12,7 +12,7 @@ from typing import Any
 from mcp.server import MCPServer
 
 from mcp_servers._common import (
-    InputError, amount, announce, bounded, clean_id, configure_logging, iso, parse_as_of,
+    REFUND_RECORDS_NOTE, InputError, amount, announce, bounded, clean_id, configure_logging, iso, parse_as_of,
     require_database, reply, tool,
 )
 from services.db import (
@@ -120,19 +120,22 @@ def create_server() -> MCPServer:
 
     @server.tool()
     @tool
-    def order_get(order_id: str) -> dict[str, Any]:
+    def order_get(order_id: str, as_of: str | None = None) -> dict[str, Any]:
         """Get one order in full: owner customer_id, status, delivered_at, coupon, delivery fee,
         every item (sku, name, perishable, qty, unit price) and the refunds already recorded on it.
+        With as_of (the runtime supplies it), refunds created at or after that moment are left out: they
+        did not exist when the request was made.
 
         Compare customer_id with the customer you identified before sharing details.
         status 'not_found' means no such order.
         """
         oid = clean_id(order_id, "order_id")
+        when = parse_as_of(as_of) if as_of is not None else None
         with open_db() as conn:
             order = get_order(conn, oid)
             if order is None:
                 return reply("not_found", order_id=oid, message="no such order")
-            refunds = refunds_for_order(conn, oid)
+            refunds = refunds_for_order(conn, oid, when)
         refunded = sum((r.amount for r in refunds), Decimal(0))
         paid = paid_total(order)
         return reply(
@@ -148,32 +151,35 @@ def create_server() -> MCPServer:
                 "refundable_remaining_inr": amount(max(paid - refunded, Decimal(0))),
             },
             evidence=[f"orders:{order.order_id}", *[f"refunds:{r.refund_id}" for r in refunds]],
+            **({"refund_records_note": REFUND_RECORDS_NOTE} if refunds else {}),
         )
 
     @server.tool()
     @tool
     def refunds_list(customer_id: str | None = None, order_id: str | None = None,
-                     limit: int = 100) -> dict[str, Any]:
+                     limit: int = 100, as_of: str | None = None) -> dict[str, Any]:
         """List recorded refunds, newest first, for one customer (across all their orders) or one order.
 
         Give exactly one of customer_id or order_id. limit is 1 to 200 (default 100); total_count and
         total_amount_inr always cover every matching refund, and truncated says whether rows were left
         out. A recorded refund is a record only: it does not prove money was credited.
+        With as_of (the runtime supplies it), refunds created at or after that moment are not listed or counted.
         """
         if (customer_id is None) == (order_id is None):
             raise InputError("invalid_argument", "give exactly one of customer_id or order_id")
         cap = bounded(limit, "limit", 100, MAX_REFUND_LIST)
+        when = parse_as_of(as_of) if as_of is not None else None
         with open_db() as conn:
             if customer_id is not None:
                 scope, key = "customer", clean_id(customer_id, "customer_id")
                 if get_customer(conn, key) is None:
                     return reply("not_found", customer_id=key, message="no such customer")
-                refunds = refunds_for_customer(conn, key)
+                refunds = refunds_for_customer(conn, key, when)
             else:
                 scope, key = "order", clean_id(order_id, "order_id")
                 if get_order(conn, key) is None:
                     return reply("not_found", order_id=key, message="no such order")
-                refunds = refunds_for_order(conn, key)
+                refunds = refunds_for_order(conn, key, when)
         refunds.sort(key=lambda r: (-r.created_at.timestamp(), r.refund_id))
         shown = refunds[:cap]
         return reply(scope=scope, id=key, total_count=len(refunds),

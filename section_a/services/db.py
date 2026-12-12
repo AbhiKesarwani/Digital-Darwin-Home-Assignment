@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import sqlite3
 from contextlib import closing
+from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from services.policy import (
     Order,
     OrderItem,
     Refund,
+    as_aware,
     parse_timestamp,
     parse_valid_until,
 )
@@ -149,17 +151,27 @@ def list_orders(conn: sqlite3.Connection, customer_id: str) -> list[Order]:
     return [_order(conn, r) for r in rows]
 
 
-def refunds_for_order(conn: sqlite3.Connection, order_id: str) -> list[Refund]:
+def _known_at(refunds: list[Refund], before: datetime | None) -> list[Refund]:
+    """Point-in-time view: only refunds created strictly before `before` (the case's as_of) existed when the
+    customer wrote. Compared as instants (naive timestamps are IST), so offsets cannot change the result; the
+    boundary is the same half-open one the 30-day escalation window uses. None means no filter."""
+    if before is None:
+        return refunds
+    cutoff = as_aware(before)
+    return [r for r in refunds if as_aware(r.created_at) < cutoff]
+
+
+def refunds_for_order(conn: sqlite3.Connection, order_id: str, before: datetime | None = None) -> list[Refund]:
     rows = conn.execute(
         "SELECT * FROM refunds WHERE order_id = ? ORDER BY created_at, refund_id", (order_id,)
     ).fetchall()
-    return [_refund(r) for r in rows]
+    return _known_at([_refund(r) for r in rows], before)
 
 
-def refunds_for_customer(conn: sqlite3.Connection, customer_id: str) -> list[Refund]:
+def refunds_for_customer(conn: sqlite3.Connection, customer_id: str, before: datetime | None = None) -> list[Refund]:
     rows = conn.execute(
         "SELECT r.* FROM refunds r JOIN orders o ON o.order_id = r.order_id "
         "WHERE o.customer_id = ? ORDER BY r.created_at, r.refund_id",
         (customer_id,),
     ).fetchall()
-    return [_refund(r) for r in rows]
+    return _known_at([_refund(r) for r in rows], before)

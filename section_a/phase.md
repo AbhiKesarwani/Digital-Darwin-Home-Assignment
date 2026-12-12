@@ -376,6 +376,44 @@ not looser; scores on the incomplete run are unchanged. Tests: +3 in `tests/test
 Phase 4B acceptance: `eval/results.json` comes from a real run on all 20 cases, `evaluation_complete: true`, then failure analysis. MET.
 Verify: `make eval` (or `python -m eval.evaluate`); about 165 model requests, about 6 minutes, needs OpenRouter credit.
 
+## Post-freeze correctness fix: point-in-time refund history (committed locally, not pushed; offline-verified only, NOT live-validated)
+
+Found by independent manual acceptance testing (Nemotron through OpenRouter; manual outputs are untracked `manual_*` files, not part of the release).
+
+Root cause (reproduced without a model, through the real MCP tools): `mcp_servers/refund_policy.py::_context` loaded the order's refunds with
+`services/db.py::refunds_for_order(conn, oid)` and no time filter, so refunds created AFTER `as_of` entered `assess_claim`/`compute_refund`
+(`not order_refunds` whole-order test, delivery-fee eligibility, `refundable = paid - earlier refunds` cap), `already_refunded_inr` and `evidence`.
+The customer-level history was already filtered by `policy.recent_refunds` (`[as_of-30d, as_of)`), which is why `escalation_check` looked right.
+`crm_db.order_get` / `refunds_list` had no `as_of` at all, so agents were shown the future refunds too.
+
+| Case | Before (real tools, `data/saathi_mart.db`) | After |
+| --- | --- | --- |
+| FIN_06 (O1004, whole order, as_of 2026-08-03T13:10+05:30, R0001 71.45 created 16:16) | 249.55, fee 0.00, whole_order false, evidence includes `refunds:R0001` | **321.00**, fee 25.00, whole_order true, evidence `orders:O1004` |
+| FIN_07 (O1005, APPLE-1KG x1, as_of 2026-08-04T14:00+05:30, R0003 120.00 created 2026-08-05) | 48.00, already_refunded 120.00, evidence includes `refunds:R0003` | **120.00**, already_refunded 0.00, evidence `orders:O1005` |
+
+Fix (smallest generalizable): one rule, "a refund counts only if created strictly before `as_of`, compared as instants (no offset = IST)", in
+`services/db.py` (`_known_at`; `refunds_for_order` and `refunds_for_customer` gained an optional `before`). `refund_policy._context` passes `as_of` to both.
+`crm_db.order_get` and `refunds_list` gained an optional `as_of` (the runtime injects it for every call and hides it from the model; absent = unfiltered, so direct
+MCP use is unchanged). `mcp_servers/_common.REFUND_RECORDS_NOTE` is returned with refund data: records are order-level and do not say which item was refunded.
+The 30-day escalation window and all prices, dates and amounts are untouched; nothing is hard-coded to an ID, date or amount.
+
+Also fixed: `agents/graph.py::validate_plan` turned a string `missing_info` into a list of single characters (it iterated the string); now `_missing_info` keeps a
+bare string as one note and returns a list of at most 5 non-empty strings.
+
+Tests: `tests/test_point_in_time.py` (28), unfamiliar IDs (`PX-5xx`, `Q-7`, `FUT-1`), an evaluator-style untyped database, real MCP servers: future refund vs whole-order
+amount, delivery fee, partial item; earlier refund still reduces the balance; mixed history; as_of equality and offset equivalence (UTC offset, naive IST, an
+offset that sorts earlier as text but is later); future refunds absent from `order_get`, `refunds_list`, evidence and citations; direct MCP use unchanged; the
+30-day window edges and the 4th-refund escalation unchanged; the model cannot set `as_of`; end-to-end through the graph and finalizer (amount 255.00, no `refunds:FUT-1`
+citation; an earlier refund still gives 215.00); `missing_info` handling. Mutation: reverting the `refund_policy` filter fails 11 of them.
+
+Verification (`.venv311`): `python -m pytest tests -q` **392 passed** (364 + 28); `pip check` clean; `scripts/smoke_test.py mcp` PASS; the FIN_06/FIN_07 reproduction
+above run again against the fixed code.
+
+Impact on earlier evidence: none of the 20 benchmark cases mentions an order with a refund at or after its `as_of`, so their expected answers and the recorded results are
+unaffected by this change. But `eval/results.json`, `eval/run/` and `eval/robustness/` were produced on earlier source and the packaged release `5099f9d` (and the staging
+copy) do not contain this fix. No model call was made for this fix; it is NOT live-validated, and the FIN_05-FIN_08 manual outputs were produced before it.
+Limitation: a timestamp exactly equal to `as_of` is treated as not yet existing (same half-open rule as the 30-day window).
+
 ## Phase 5: Documentation, audit, packaging. 5A COMPLETE; 5B COMPLETE except a full benchmark on `b4d2622` (API credit exhausted)
 
 ### 5A: independent audit (offline, no model calls)

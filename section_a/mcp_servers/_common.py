@@ -52,6 +52,10 @@ def reply(status: str = "ok", **fields: Any) -> dict[str, Any]:
     return {"status": status, **fields}
 
 
+REFUND_RECORDS_NOTE = ("Refund records are order-level amounts. They do not say which items were refunded, so do not "
+                       "infer that any particular product was refunded from an amount.")
+
+
 def amount(value: Decimal) -> str:
     """Money as an exact two-decimal string."""
     return f"{money(value):.2f}"

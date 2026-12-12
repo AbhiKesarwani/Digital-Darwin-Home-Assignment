@@ -110,6 +110,15 @@ async def plan_node(state: CaseState, config: RunnableConfig) -> dict:
     return {"errors": errors, "fatal": "the orchestrator could not produce a valid plan"}
 
 
+def _missing_info(value: Any) -> list[str]:
+    """A list of short notes. A bare string is one note (iterating it would split it into characters)."""
+    if isinstance(value, str):
+        value = [value]
+    if not isinstance(value, list):
+        return []
+    return [str(m).strip() for m in value if str(m).strip()][:5]
+
+
 def validate_plan(raw: dict[str, Any] | None, identity_verified: bool = False) -> tuple[dict | None, str]:
     """Check names, structure and the identity-before-policy dependency.
 
@@ -138,7 +147,7 @@ def validate_plan(raw: dict[str, Any] | None, identity_verified: bool = False) -
         return None, "policy_agent needs account_agent to verify the order first"
     language = raw.get("language") if raw.get("language") in ("english", "hinglish") else "english"
     return {"language": language, "request_summary": str(raw.get("request_summary", ""))[:300],
-            "delegations": clean, "missing_info": [str(m) for m in raw.get("missing_info") or []][:5]}, ""
+            "delegations": clean, "missing_info": _missing_info(raw.get("missing_info"))}, ""
 
 
 # --- worker ---------------------------------------------------------------------------

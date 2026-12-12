@@ -127,6 +127,8 @@ correct abstentions, and make the run `evaluation_complete: false`. Exact defini
 | Request deadline fix (`core/llm.py`) and later documentation | `b4d2622` (current application code) | 364 automated tests pass; clean install from the exported tree passes (`pip check`, tests, MCP smoke check); live model smoke test passes |
 | Re-run of the 20-case benchmark on `b4d2622` | `b4d2622` | **Incomplete.** G01-G12 all scored correct on the four case-level metrics (8-10 requests each, three of them 10), then HTTP 402 (the account had no credit) stopped the run before G13 finished. G13-G20 were not run. These partial results are kept outside the package and are not a benchmark |
 
+| Point-in-time refund history fix (refunds created at or after `as_of` are ignored; `crm_db.order_get` and `refunds_list` take an optional runtime-injected `as_of`) | The commit after `5099f9d` | **Offline only**: 392 automated tests pass (28 new), real-MCP reproduction of two manual-test failures (₹249.55 became ₹321.00; ₹48.00 became ₹120.00). **Not live-validated** and not covered by the packaged benchmark or robustness runs, which pre-date it. None of the 20 benchmark cases mentions an order with a refund at or after its `as_of` |
+
 So the packaged 20/20 is **not a complete benchmark of the current revision**. The only application change since the benchmarked source is the
 per-request deadline in `core/llm.py` (a wall-clock limit that does not alter a normal response; covered by tests). That is not the same as a
 re-measurement. To re-measure: add model credit, run `make eval`, and re-run the four cases in `eval/robustness/`.
@@ -253,7 +255,7 @@ Three stdio servers, started by `core/mcp_client.py` with the current interprete
 | Module | Tools |
 | --- | --- |
 | `mcp_servers.helpdesk_kb` | `kb_search`, `kb_get_article` |
-| `mcp_servers.crm_db` | `customer_get`, `orders_list`, `order_get`, `refunds_list` |
+| `mcp_servers.crm_db` | `customer_get`, `orders_list`, `order_get`, `refunds_list` (the last two take an optional `as_of`, injected by the runtime, that hides refunds created at or after it) |
 | `mcp_servers.refund_policy` | `check_refund_eligibility`, `compute_refund_amount`, `escalation_check` |
 
 ```bash

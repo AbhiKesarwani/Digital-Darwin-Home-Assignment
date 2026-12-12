@@ -43,8 +43,8 @@ citations, an `evidence` list of IDs such as `orders:O1201` and `refunds:R0901`.
 | helpdesk_kb | `kb_get_article` | `article_id` | `title`, `text` (max 6,000 chars), `truncated` |
 | crm_db | `customer_get` | `customer_id` or `name`; both adds `name_matches` | `customer` (`tier`, `tier_valid_until`, `gold_active`) or `candidates` |
 | crm_db | `orders_list` | `customer_id`, `limit` (1-50, default 20) | `total_orders`, `truncated`, `orders[]` summaries |
-| crm_db | `order_get` | `order_id` | owner `customer_id`, items, `paid_total_inr`, recorded `refunds`, `refundable_remaining_inr` |
-| crm_db | `refunds_list` | exactly one of `customer_id` / `order_id`; `limit` (1-200, default 100) | `total_count`, `total_amount_inr`, `truncated`, `refunds[]` (newest first) |
+| crm_db | `order_get` | `order_id`; `as_of` (runtime-injected, hidden from the model) | owner `customer_id`, items, `paid_total_inr`, recorded `refunds`, `refundable_remaining_inr` |
+| crm_db | `refunds_list` | exactly one of `customer_id` / `order_id`; `limit` (1-200, default 100); `as_of` (runtime-injected, hidden from the model) | `total_count`, `total_amount_inr`, `truncated`, `refunds[]` (newest first) |
 | refund_policy | `check_refund_eligibility` | `order_id`, `items` | per line: `eligible`, `reason`, `window_hours`, `elapsed_hours`; `any_eligible`, `all_eligible` |
 | refund_policy | `compute_refund_amount` | `order_id`, `items` | `refund_amount_inr`, `items_amount_inr`, `delivery_fee_refund_inr`, `whole_order`, `capped_to_refundable`, per-line `lines[]`, `gold_active` |
 | refund_policy | `escalation_check` | `order_id`, `items` | `escalate`, `reasons`, `claim_value_inr`, `recent_refund_count`, `recent_refunds[]`, `history_window`, `refund_method` |
@@ -221,6 +221,9 @@ per model request, `core/llm.py`) is covered by 364 passing tests, a clean insta
 not completed on it: a re-run passed G01-G12 and then stopped with HTTP 402 (no credit). The packaged 20/20 is therefore evidence for the
 earlier source, not a complete measurement of the current revision.
 
+A later fix makes refund history point-in-time (see the "Refund history is point-in-time" row in the policy rules): it is verified offline (392 tests,
+real MCP tools) and has not been validated with a live model; the packaged benchmark and robustness runs pre-date it.
+
 **Infrastructure failures** (model credit or HTTP 402, a model failure after its retry, a tool failure after
 its retry, MCP or configuration startup failure, internal error) are detected from the trace as an abstention
 with an unrecoverable signal; one recovered failed attempt is not a failure. They are never credited: an
@@ -283,6 +286,7 @@ unless marked "planned".
 | Mixed eligibility | Eligible claimed lines are refunded, ineligible ones contribute 0. The order is then not a whole-order refund |
 | Earlier refunds | No item detail exists, so the amount is capped at amount paid minus amount already refunded on the order |
 | ₹5,000 | Strictly above. Claim value is the claimed lines after coupon, plus the delivery fee for a whole-order claim; counted even for ineligible lines |
+| Refund history is point-in-time | A refund created at or after `as_of` did not exist when the customer wrote. Every refund read (`refund_policy` balance, whole-order test, delivery fee, escalation count, evidence; `crm_db.order_get` and `refunds_list` when `as_of` is given) uses refunds created **strictly before** `as_of`, compared as instants (no offset = IST). The same half-open boundary as the 30-day window. Without `as_of` (direct MCP use) `crm_db` lists every record. Refund records are order-level: tool results say they do not show which items were refunded |
 | 4th refund | 3 or more refunds for the customer (any order) with `created_at` in `[as_of - 30 days, as_of)` make this claim the 4th, so it escalates. A refund exactly at the window start counts; one at `as_of` does not |
 | Escalation and Gold | Escalation takes precedence: an escalated claim is never an instant wallet refund |
 | Priority | P1 if escalation applies; else P2 if eligible; else P3. No replacement rule is given, so none is offered |

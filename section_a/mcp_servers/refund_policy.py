@@ -13,7 +13,7 @@ from mcp.server import MCPServer
 from pydantic import BaseModel, StrictInt
 
 from mcp_servers._common import (
-    InputError, amount, announce, clean_id, configure_logging, iso, parse_as_of, require_database, reply, tool,
+    REFUND_RECORDS_NOTE, InputError, amount, announce, clean_id, configure_logging, iso, parse_as_of, require_database, reply, tool,
 )
 from services.db import get_customer, get_order, open_db, refunds_for_customer, refunds_for_order
 from services.policy import (
@@ -53,7 +53,10 @@ def _context(order_id: str, as_of: str):
         if customer is None:
             return None, reply("data_error", code="orphan_order", order_id=oid,
                                message="the order's customer record is missing")
-        return (when, order, customer, refunds_for_order(conn, oid), refunds_for_customer(conn, customer.customer_id)), None
+        # Refunds created at or after as_of did not exist yet: they must not change the balance, the whole-order
+        # test, the delivery fee, the escalation count or the evidence.
+        return (when, order, customer, refunds_for_order(conn, oid, when),
+                refunds_for_customer(conn, customer.customer_id, when)), None
 
 
 def _assess(order_id: str, as_of: str, items: list[ClaimItem] | None):
@@ -147,6 +150,7 @@ def create_server() -> MCPServer:
             gold_active=is_gold_active(customer, when),
             note=NOT_EXECUTED,
             evidence=[f"orders:{order.order_id}", *[f"refunds:{r.refund_id}" for r in order_refunds]],
+            **({"refund_records_note": REFUND_RECORDS_NOTE} if order_refunds else {}),
         )
 
     @server.tool()
