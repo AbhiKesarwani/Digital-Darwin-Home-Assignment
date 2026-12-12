@@ -352,8 +352,8 @@ unless marked "planned".
 
 Partial against the assignment's wording: `triage_agent` reports the category and an urgency level, while the P1/P2/P3
 priority is computed in code from the policy results; the benchmark has one unanswerable case (two more are in the unscored
-manual set); `requirements.txt` pins direct dependencies only and does not list `langchain-core`, which
-`agents/graph.py` imports and which is installed by `langgraph`.
+manual set); `requirements.txt` pins the packages the code imports directly (and `tzdata`), not their transitive
+dependencies.
 
 ## Verification record
 
