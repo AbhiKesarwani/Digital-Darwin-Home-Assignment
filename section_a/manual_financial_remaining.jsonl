@@ -1,4 +1,0 @@
-{"case_id":"FIN_05","input":{"text":"I am Yash Tilak, customer C023. The Mushroom 200g in order O1004 arrived rotten. Please refund only the one mushroom pack.","as_of":"2026-08-03T13:10:00+05:30"}}
-{"case_id":"FIN_06","input":{"text":"I am Yash Tilak, customer C023. All products in order O1004 arrived damaged. Please refund the entire order including delivery charges.","as_of":"2026-08-03T13:10:00+05:30"}}
-{"case_id":"FIN_07","input":{"text":"Mera naam Yash Tilak hai, customer ID C023. Order O1005 mein Apple Shimla 1kg kharab aaya tha. Sirf ek apple pack ka refund chahiye.","as_of":"2026-08-04T14:00:00+05:30"}}
-{"case_id":"FIN_08","input":{"text":"I am Yash Tilak, customer C023. Please refund both damaged Dishwash Gel bottles from my order O1001.","as_of":"2026-08-02T10:10:00+05:30"}}

@@ -6,7 +6,7 @@ import time
 import pytest
 import pytest_asyncio
 
-from app.config import ConfigError, DEFAULT_MAX_TOKENS, parse_max_tokens
+from app.config import ConfigError, DEFAULT_MAX_TOKENS, DEFAULT_TIMEOUT_S, parse_max_tokens, parse_timeout
 from core.llm import Budget, LLMClient, LLMCreditError, LLMError, LLMTruncated
 from core.mcp_client import McpClientManager
 from llm_script import Script, call, final, findings, plan, reply, run_case
@@ -165,3 +165,30 @@ async def test_a_stalled_case_abstains_within_budget_and_the_next_case_is_unaffe
     ])
     result, _t, budget, _s = await run_case(mcp, ok, "How long do I have to report spoiled milk?", case_id="T2")
     assert result["status"] == "answered" and budget.used == 4
+
+
+# --- LLM_TIMEOUT_S -------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("raw, expected", [(None, 60.0), ("", 60.0), ("  ", 60.0), ("30", 30.0), (" 12.5 ", 12.5),
+                                           ("0.5", 0.5), ("600", 600.0)])
+def test_timeout_setting_valid(raw, expected):
+    assert parse_timeout(raw) == expected and DEFAULT_TIMEOUT_S == 60.0
+
+
+@pytest.mark.parametrize("raw", ["abc", "0", "-5", "nan", "inf", "-inf", "1e400", "30s"])
+def test_timeout_setting_invalid(raw):
+    with pytest.raises(ConfigError, match="LLM_TIMEOUT_S"):
+        parse_timeout(raw)
+
+
+def test_invalid_timeout_is_a_configuration_error_not_a_crash(monkeypatch, tmp_path):
+    from app.config import load_settings
+
+    monkeypatch.setenv("LLM_BASE_URL", "http://unused")
+    monkeypatch.setenv("LLM_MODEL", "m")
+    monkeypatch.setenv("LLM_FALLBACK_MODEL", "")
+    monkeypatch.setenv("LLM_TIMEOUT_S", "abc")
+    with pytest.raises(ConfigError, match="LLM_TIMEOUT_S"):
+        load_settings(tmp_path / "no.env")
+    monkeypatch.setenv("LLM_TIMEOUT_S", "")
+    assert load_settings(tmp_path / "no.env").llm_timeout_s == 60.0

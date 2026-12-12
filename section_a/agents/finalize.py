@@ -12,7 +12,8 @@ import re
 from decimal import Decimal
 from typing import Any
 
-from agents.evidence import Decision, amounts_in, policy_decision, refund_records, retrieved_articles, supporting_articles
+from agents.evidence import (Decision, amounts_in, ok_results, owner_record, policy_decision, refund_records, retrieved_articles,
+                             supporting_articles)
 from agents.roles import CATEGORIES
 from app.schemas import MAX_REPLY_WORDS, build_result, word_count
 from agents import replies
@@ -37,6 +38,7 @@ def finalize(state: dict[str, Any]) -> tuple[dict[str, Any], str]:
     triage = findings.get("triage_agent") or {}
     evidence = state.get("evidence") or []
     context = state.get("context") or {}
+    foreign = _foreign_names(evidence, context, state.get("message") or "")
     language = plan.get("language") if plan.get("language") in ("english", "hinglish") else triage.get("language", "english")
     category = _pick(review.get("category"), triage.get("category"), CATEGORIES, "other")
     request_type = _pick(review.get("request_type"), triage.get("request_type"),
@@ -80,7 +82,7 @@ def finalize(state: dict[str, Any]) -> tuple[dict[str, Any], str]:
     if request_type == "refund_claim":
         decision = policy_decision(evidence, order_id, state["as_of"])
         if decision is None or decision.state == "incomplete":
-            if review.get("status") == "needs_clarification" and _safe_question(reply):
+            if review.get("status") == "needs_clarification" and _safe_question(reply, foreign):
                 return out("needs_clarification", reply, "clarification requested by the orchestrator", kb=articles)
             note = decision.note if decision else "the refund rules were not applied to this order"
             return out("abstained", replies.abstain(language, replies.reason_insufficient(language)), f"abstained: {note}")
@@ -91,7 +93,7 @@ def finalize(state: dict[str, Any]) -> tuple[dict[str, Any], str]:
             return out("abstained", replies.abstain(language, replies.reason_data(language)), "inconsistent stored data")
         priority = "P1" if decision.escalate else ("P2" if decision.eligible else "P3")
         citations = [f"orders:{order_id}", *[f"refunds:{r}" for r in decision.refund_ids], *articles]
-        if not _reply_ok(reply, decision, allowed_extra=set()):
+        if not _reply_ok(reply, decision, allowed_extra=set(), foreign=foreign):
             reply = replies.decision(language, decision, order_id, context.get("item_names", {}))
         return out("answered", reply, f"refund decision {decision.signature}", priority=priority,
                    eligible=decision.eligible, amount=decision.amount, kb=articles, citations=citations)
@@ -102,18 +104,18 @@ def finalize(state: dict[str, Any]) -> tuple[dict[str, Any], str]:
         if records is None:
             return out("abstained", replies.abstain(language, replies.reason_insufficient(language)), "no refund records read")
         recorded = {Decimal(r["amount_inr"]) for r in records}
-        if not _reply_ok(reply, None, allowed_extra=recorded) or (records and not amounts_in(reply)) \
+        if not _reply_ok(reply, None, allowed_extra=recorded, foreign=foreign) or (records and not amounts_in(reply)) \
                 or STATUS_CLAIMS.search(reply):
             reply = replies.status(language, order_id, records)
         citations = [f"orders:{order_id}", *[f"refunds:{r['refund_id']}" for r in records], *articles]
         return out("answered", reply, "refund status from records", kb=articles, citations=citations)
 
     # 5. Information and complaints without a refundable claim: needs a supporting article.
-    if review.get("status") == "needs_clarification" and _safe_question(reply):
+    if review.get("status") == "needs_clarification" and _safe_question(reply, foreign):
         return out("needs_clarification", reply, "clarification requested by the orchestrator", kb=articles)
     if not articles:
         return out("abstained", replies.abstain(language, replies.reason_no_article(language)), "no supporting article")
-    if not _reply_ok(reply, None, allowed_extra=set()):
+    if not _reply_ok(reply, None, allowed_extra=set(), foreign=foreign):
         titles = retrieved_articles(evidence)
         reply = replies.information(language, [(a, titles[a]["title"]) for a in articles])
     # An answer that used a verified order's record cites it as well.
@@ -135,9 +137,9 @@ def _articles(review: dict, findings: dict, evidence: list[dict]) -> list[str]:
     return list(dict.fromkeys(chosen or supported))[:3]
 
 
-def _reply_ok(reply: str, decision: Decision | None, allowed_extra: set[Decimal]) -> bool:
+def _reply_ok(reply: str, decision: Decision | None, allowed_extra: set[Decimal], foreign: list[str] = ()) -> bool:
     """A model draft is kept only if it is short and agrees with the evidence."""
-    if not reply or word_count(reply) > MAX_REPLY_WORDS or PAST_PAYMENT.search(reply):
+    if not reply or word_count(reply) > MAX_REPLY_WORDS or PAST_PAYMENT.search(reply) or _names_any(reply, foreign):
         return False
     allowed = set(allowed_extra) | {Decimal("5000")}
     if decision is not None:
@@ -150,10 +152,41 @@ def _reply_ok(reply: str, decision: Decision | None, allowed_extra: set[Decimal]
     return all(any(a == b for b in allowed) for a in amounts_in(reply))
 
 
-def _safe_question(reply: str) -> bool:
-    """A clarification may not reveal amounts or record IDs."""
+def _safe_question(reply: str, foreign: list[str] = ()) -> bool:
+    """A clarification may not reveal amounts, record IDs or another customer's name."""
     return bool(reply) and "?" in reply and word_count(reply) <= MAX_REPLY_WORDS and not amounts_in(reply) \
-        and not ID_LIKE.search(reply) and not PAST_PAYMENT.search(reply)
+        and not ID_LIKE.search(reply) and not PAST_PAYMENT.search(reply) and not _names_any(reply, foreign)
+
+
+def _name_pattern(name: str) -> re.Pattern:
+    """The whole name, word by word, never part of a longer word."""
+    return re.compile(r"(?<!\w)" + r"\s+".join(re.escape(w) for w in name.split()) + r"(?!\w)", re.IGNORECASE)
+
+
+def _names_any(reply: str, names: list[str]) -> bool:
+    return any(_name_pattern(n).search(reply) for n in names)
+
+
+def _foreign_names(evidence: list[dict], context: dict, message: str) -> list[str]:
+    """Full names of customers read by tools in THIS case that the reply must not mention.
+
+    Only customer_get results (records and ambiguous-name candidates) are used: nothing else is queried. The verified
+    owner's name and any name the customer wrote in the message are allowed; with no verified owner every other
+    retrieved name is withheld. Single-word names are skipped, because they could match ordinary words. This covers
+    this one disclosure path only; it is not general personal-data protection.
+    """
+    verified = context.get("identity") == "verified" and context.get("customer_id")
+    owner = owner_record(evidence, context["customer_id"]) if verified else None
+    allowed = {" ".join(owner["name"].split()).casefold()} if owner else set()
+    names: dict[str, str] = {}
+    for entry in ok_results(evidence, "customer_get"):
+        data = entry["data"]
+        people = ([data["customer"]] if isinstance(data.get("customer"), dict) else []) + list(data.get("candidates") or [])
+        for person in people:
+            name = " ".join(str((person or {}).get("name") or "").split())
+            if len(name.split()) >= 2 and not (verified and person.get("customer_id") == context["customer_id"]):
+                names.setdefault(name.casefold(), name)
+    return [n for key, n in names.items() if key not in allowed and not _name_pattern(n).search(message)]
 
 
 def _fit(reply: str) -> str:

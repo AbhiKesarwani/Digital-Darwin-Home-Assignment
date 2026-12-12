@@ -7,6 +7,7 @@ The API key is held here only; it is never logged, traced or put in a prompt.
 
 from __future__ import annotations
 
+import math
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -17,6 +18,7 @@ from services.db import PROJECT_ROOT, db_path, docs_dir
 
 
 DEFAULT_MAX_TOKENS = 2048
+DEFAULT_TIMEOUT_S = 60.0
 MAX_TOKENS_RANGE = (256, 16384)
 
 
@@ -38,6 +40,19 @@ def parse_max_tokens(raw: str | None) -> int:
     return value
 
 
+def parse_timeout(raw: str | None) -> float:
+    """LLM_TIMEOUT_S: seconds allowed for each model request. Empty or unset means the default."""
+    if raw is None or not raw.strip():
+        return DEFAULT_TIMEOUT_S
+    try:
+        value = float(raw.strip())
+    except ValueError:
+        raise ConfigError(f"LLM_TIMEOUT_S must be a number of seconds, got {raw.strip()!r}") from None
+    if not math.isfinite(value) or value <= 0:
+        raise ConfigError(f"LLM_TIMEOUT_S must be a positive, finite number of seconds, got {raw.strip()!r}")
+    return value
+
+
 @dataclass(frozen=True)
 class Settings:
     llm_base_url: str
@@ -45,7 +60,7 @@ class Settings:
     llm_api_key: str = field(repr=False)  # never printed
     data_db: Path
     docs_dir: Path
-    llm_timeout_s: float = 60.0
+    llm_timeout_s: float = DEFAULT_TIMEOUT_S
     llm_max_tokens: int = DEFAULT_MAX_TOKENS
     llm_fallback_model: str | None = None
     tool_timeout_s: float = 30.0
@@ -68,7 +83,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
         llm_api_key=os.environ.get("LLM_API_KEY", "").strip() or "not-needed",
         data_db=db_path().resolve(),
         docs_dir=docs_dir().resolve(),
-        llm_timeout_s=float(os.environ.get("LLM_TIMEOUT_S", "60")),
+        llm_timeout_s=parse_timeout(os.environ.get("LLM_TIMEOUT_S")),
         llm_max_tokens=parse_max_tokens(os.environ.get("LLM_MAX_TOKENS")),
         llm_fallback_model=fallback,
     )

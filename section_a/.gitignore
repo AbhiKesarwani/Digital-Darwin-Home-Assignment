@@ -15,3 +15,10 @@ out/
 Digital_Darwin_-_Home_Assignment_1.docx
 eval/diagnostics/
 phase.md
+# Local developer test outputs (archived outside the repository; canonical evidence is in eval/).
+/manual_*.jsonl
+/manual_*_out/
+/manual_out/
+/manual_score.json
+/single_case.jsonl
+/out_single/

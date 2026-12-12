@@ -72,7 +72,7 @@ Edit `.env`. Do not commit it or share it.
 | `DATA_DB` | no | SQLite database. Empty means `data/saathi_mart.db` |
 | `DOCS_DIR` | no | Folder of `KB-*.md` articles. Empty means `data/docs` |
 | `LLM_MAX_TOKENS` | no | Output tokens per request, 256 to 16384. Empty means 2048 |
-| `LLM_TIMEOUT_S` | no | Seconds allowed for each model request. Default 60 |
+| `LLM_TIMEOUT_S` | no | Seconds allowed for each model request, a positive number. Empty means 60 |
 
 A variable already set in the shell takes priority over `.env`. To set one for the current session only:
 
@@ -275,6 +275,7 @@ DATA_DB=out/alt/evaluator.sqlite DOCS_DIR=out/alt/docs python -m app.run --input
 | --- | --- |
 | `configuration error: missing settings: ...` and every case abstained | `LLM_BASE_URL` or `LLM_MODEL` is empty. Check that `.env` is in `section_a` |
 | `configuration error: LLM_FALLBACK_MODEL must differ ...` | Both variables name the same model. Change or empty the fallback |
+| `configuration error: LLM_TIMEOUT_S ...` or `LLM_MAX_TOKENS ...` | Use a positive number of seconds, or 256 to 16384 tokens, or leave the variable empty |
 | HTTP 401 or 403 in the trace | Wrong, expired or unauthorised key. The fallback is not used |
 | HTTP 402, `model account problem` | No credit, or the token limit is too high for the balance. Add credit or lower `LLM_MAX_TOKENS`. With a fallback, it is tried first |
 | HTTP 429 | A rate limit. A limit on one model switches to the fallback. A shared per-minute limit: wait and rerun. A daily account quota: wait for the reset; changing model does not help |
@@ -306,4 +307,5 @@ built from whatever evidence was collected, or the case abstains.
   new refunds at what is left of the amount paid.
 - Retrieval is keyword based, with a limited Hinglish vocabulary. An irrelevant article can occasionally be cited.
 - Protection against instructions hidden in messages or articles has been shown on a few examples only. It is not complete.
-- A name plus order ID is not authentication.
+- A name plus order ID is not authentication. The reply check removes another customer's name only when that customer's
+  record was read during the same case.

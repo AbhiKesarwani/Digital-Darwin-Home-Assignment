@@ -445,3 +445,67 @@ async def test_fallback_reply_names_only_refundable_items_next_to_the_amount(mcp
     with_amount = [s for s in sentences if "162" in s]
     assert with_amount and all("Spinach" not in s for s in with_amount) and "Sunflower Oil 1L" in with_amount[0]
     assert any("Spinach Bunch" in s and "outside the refund window" in s for s in sentences)
+
+
+# --- another customer's name in the reply ---------------------------------------------------------
+
+def paneer_with_other_customer(review: dict) -> Script:
+    """Same paneer case, but account_agent also read another customer's record (Pooja Iyer, C007)."""
+    script = paneer_script(review)
+    script.steps[3] = reply(call("order_get", {"order_id": "O1201"}), call("customer_get", {"name": "Meera Kulkarni"}),
+                            call("customer_get", {"customer_id": "C007"}))
+    return script
+
+
+async def test_reply_naming_the_verified_owner_is_kept(mcp):
+    draft = "Meera Kulkarni, order O1201 qualifies for a refund of ₹77.50."
+    result, *_ = await run_case(mcp, paneer_with_other_customer(final("answered", "damaged_item", "refund_claim", draft,
+                                                                      ["KB-007"])), PANEER)
+    assert result["final_answer"]["reply_draft"] == draft
+
+
+async def test_reply_naming_another_retrieved_customer_is_replaced_and_money_is_kept(mcp):
+    draft = "Order O1201 qualifies for a refund of ₹77.50. Pooja Iyer reported the same problem."
+    result, trace, _b, _s = await run_case(mcp, paneer_with_other_customer(
+        final("answered", "damaged_item", "refund_claim", draft, ["KB-007"])), PANEER)
+    answer = result["final_answer"]
+    assert "pooja" not in answer["reply_draft"].lower() and "77.50" in answer["reply_draft"]
+    assert (result["status"], answer["priority"], answer["refund_eligible"], answer["refund_amount_inr"]) == (
+        "answered", "P2", True, 77.5)
+    assert result["citations"] == ["orders:O1201", "KB-007"]
+    assert "pooja" not in json.dumps(result).lower()
+
+
+async def test_reply_without_a_customer_name_is_kept(mcp):
+    draft = "Order O1201 qualifies for a refund of ₹77.50."
+    result, *_ = await run_case(mcp, paneer_with_other_customer(final("answered", "damaged_item", "refund_claim", draft,
+                                                                      ["KB-007"])), PANEER)
+    assert result["final_answer"]["reply_draft"] == draft
+
+
+async def test_without_a_verified_owner_no_retrieved_name_may_appear(mcp):
+    script = Script([
+        plan(("triage_agent", "answer the policy question", {}), ("account_agent", "look up the customer", {})),
+        reply(call("kb_search", {"query": "refund window perishable items 48 hours"})),
+        findings(category="other", request_type="information", supporting_article_ids=["KB-002"]),
+        reply(call("customer_get", {"customer_id": "C007"})),
+        findings(identity="missing"),
+        final("answered", "other", "information", "Pooja Iyer can report spoiled milk within 48 hours.", ["KB-002"]),
+    ])
+    result, *_ = await run_case(mcp, script, "How long do I have to report spoiled milk?")
+    assert result["status"] == "answered" and "pooja" not in result["final_answer"]["reply_draft"].lower()
+    assert result["citations"] == ["KB-002"]
+
+
+def test_name_check_uses_whole_names_only():
+    from agents.finalize import _foreign_names, _names_any
+
+    evidence = [{"ok": True, "tool": "customer_get", "args": {"name": "Asha Rao"},
+                 "data": {"status": "ambiguous", "candidates": [{"customer_id": "U-1", "name": "Asha Rao"},
+                                                                 {"customer_id": "U-2", "name": "Asha  Rao"}]}},
+                {"ok": True, "tool": "customer_get", "args": {"customer_id": "U-9"},
+                 "data": {"status": "ok", "customer": {"customer_id": "U-9", "name": "Rice"}}}]
+    names = _foreign_names(evidence, {"identity": "missing"}, "Where is my order?")
+    assert names == ["Asha Rao"]  # one-word names are never checked; spacing and case are folded
+    assert _names_any("Hi ASHA   rao, sorry.", names) and not _names_any("Asha Raoji or Rao alone.", names)
+    assert _foreign_names(evidence, {"identity": "missing"}, "I am Asha Rao") == []  # the writer's own name
