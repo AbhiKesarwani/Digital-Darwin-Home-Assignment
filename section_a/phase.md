@@ -431,7 +431,7 @@ Done and verified (commit `b4d2622`, clean tree, not pushed):
 - [x] Secret scan: key (length 73) in no file at HEAD, no commit, and not in the local archive.
 
 BLOCKED: the final 20-case benchmark on `b4d2622`.
-- The run (07:40 to 10:14 IST wall clock, `eval/run` at `b4d2622`, clean tree) completed G01-G12, then HTTP 402 during G13 (3 requests); the client stopped
+- The run (10:10:55 to about 10:14 IST, `eval/run` at `b4d2622`, clean tree) completed G01-G12, then HTTP 402 during G13 (3 requests); the client stopped
   sending, G14-G20 were not sent. Scored result: 12/20 with 8 infrastructure failures, `evaluation_complete: false`. This is an infrastructure
   failure, not an application result. `/credits` reports `total_credits: 0`; total usage on the key is about 0.16 USD.
 - G01-G12 on `b4d2622`: all 12 reached an answer with 8-10 requests, none over the limit (not a substitute for the full benchmark).
