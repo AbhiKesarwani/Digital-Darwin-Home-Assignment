@@ -118,7 +118,20 @@ per-case outcomes with failure reasons, LLM request counts, latency, schema viol
 `infrastructure` section. Infrastructure failures (for example HTTP 402) count as failures, are never credited as
 correct abstentions, and make the run `evaluation_complete: false`. Exact definitions: [DESIGN.md](DESIGN.md).
 
-### Benchmark results (verified)
+### Verification status and the revision behind each piece of evidence
+
+| Evidence | Source revision | Status |
+| --- | --- | --- |
+| 20-case benchmark: `eval/results.json`, `eval/run/` (traces) | Source identical to commit `c1afeac` (the file records `e860747` with `working_tree_dirty: true` because the run happened before that commit; the recorded metadata is left as it was) | Complete: 20 of 20 cases, 0 infrastructure failures |
+| Alternate-data and prompt-injection runs: `eval/robustness/` | Same source as the benchmark | Complete (4 cases, plus the hostile article fixture `KB-A99.md`) |
+| Request deadline fix (`core/llm.py`) and later documentation | `b4d2622` (current application code) | 364 automated tests pass; clean install from the exported tree passes (`pip check`, tests, MCP smoke check); live model smoke test passes |
+| Re-run of the 20-case benchmark on `b4d2622` | `b4d2622` | **Incomplete.** G01-G12 all scored correct on the four case-level metrics (8-10 requests each, three of them 10), then HTTP 402 (the account had no credit) stopped the run before G13 finished. G13-G20 were not run. These partial results are kept outside the package and are not a benchmark |
+
+So the packaged 20/20 is **not a complete benchmark of the current revision**. The only application change since the benchmarked source is the
+per-request deadline in `core/llm.py` (a wall-clock limit that does not alter a normal response; covered by tests). That is not the same as a
+re-measurement. To re-measure: add model credit, run `make eval`, and re-run the four cases in `eval/robustness/`.
+
+### Benchmark results (verified on the source of `c1afeac`)
 
 Runtime model `openai/gpt-4o-mini` via OpenRouter, real MCP servers, `python -m eval.evaluate`, all 20 golden cases,
 one run on one unchanged revision (`eval/results.json`, `evaluation_complete: true`, traces in `eval/run/`).
@@ -138,8 +151,9 @@ one run on one unchanged revision (`eval/results.json`, `evaluation_complete: tr
 | Mean latency per case (model + tools) | 18.0 s | 14.4 s |
 
 The initial run found real defects (below); they were fixed and **all 20 cases were re-run from scratch**. Results from
-different revisions are never mixed. Two earlier runs were invalid for infrastructure reasons and are kept only as
-diagnostics in `eval/diagnostics/`: an HTTP 402 run (no model credit) and a run broken by a network/host interruption.
+different revisions are never mixed. Three other runs are not benchmarks and are not in this package (they are kept in a local archive):
+an HTTP 402 run on the previous account (stopped after G01), a run broken by a network/host interruption (one request hung 716 s, then
+connection errors for 13 cases; it exposed the fallback-reply defect fixed below), and the incomplete run on `b4d2622` described above.
 
 **What the initial failures were, and what was changed (no case IDs, article IDs, names or amounts are special-cased):**
 

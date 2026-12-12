@@ -333,9 +333,9 @@ application used the `.env` key; `Settings.__repr__` does not leak it; a scan of
 `total_credits: 0` and `is_free_tier: true` for this account, but requests were served and no HTTP 402 occurred in any run.
 
 Runs, in order (outputs preserved):
-1. `eval/diagnostics/infra_failure_402_run1_e860747/`: previous account, HTTP 402 after G01. Infrastructure diagnostic only.
-2. `eval/diagnostics/initial_benchmark_e860747/`: **initial complete benchmark**, 0 infrastructure failures.
-3. `eval/diagnostics/network_outage_run_final_revision/`: an interrupted run (one 716 s hang, then connection errors for 13 cases, the host most likely slept). Invalid as a benchmark; it did expose the G07 fallback-template defect.
+1. (local archive `infra_failure_402_run1_e860747/`): previous account, HTTP 402 after G01. Infrastructure diagnostic only.
+2. (local archive `initial_benchmark_e860747/`): **initial complete benchmark**, 0 infrastructure failures.
+3. (local archive `network_outage_run_final_revision/`): an interrupted run (one 716 s hang, then connection errors for 13 cases, the host most likely slept). Invalid as a benchmark; it did expose the G07 fallback-template defect.
 4. `eval/results.json` + `eval/run/`: **final benchmark** on the corrected revision, 0 infrastructure failures. (Two tool-environment accidents lost partial runs before it: a killed background shell, and a 25-second wrapper test; both discarded, neither used.)
 
 | Metric | Initial run (`e860747` prompts) | Final run (this revision) |
@@ -403,7 +403,7 @@ Checks done:
 
 Findings (no production code changed in 5A; fixes proposed, awaiting approval):
 - MAJOR: `LLM_TIMEOUT_S` is not a total deadline. It is the HTTP client's per-read timeout, so a provider that keeps the connection
-  alive (as in the 716 s hang in `eval/diagnostics/network_outage_run_final_revision/`) can hold a request open indefinitely. README
+  alive (as in the 716 s hang in the archived `network_outage_run_final_revision` run) can hold a request open indefinitely. README
   says it "bounds each model request". Proposed fix: wrap `LLMClient._send` in `asyncio.timeout(timeout_s)`, plus one test.
 - MINOR: the production reply check verifies amounts, payment method and no "already paid" claims, but not which product an amount
   is attached to (only the eval checks that). Not observed in the 25 live final-revision replies.
@@ -438,7 +438,6 @@ BLOCKED: the final 20-case benchmark on `b4d2622`.
 - Preserved outside the repo at `D:\DD_B_local_archive\section_a_phase5b\infra_failure_402_b4d2622\`. The tracked `eval/results.json` and `eval/run`
   were restored to the Phase 4B benchmark (run on the same source as `c1afeac`, metadata `e860747` dirty). Its provenance is stated in 5A.
 - The alternate-data and three adversarial re-runs were not done (they need paid requests).
-- Not done: diagnostics removal from the submission tree and the staging archive (they depend on the final benchmark and docs).
 - To resume: add credit (or another key), `python -m eval.evaluate`, then the four robustness runs, manual reply check, doc numbers, diagnostics cleanup.
 
 - [ ] Diagrams and docs match the code; real example input, output, trace

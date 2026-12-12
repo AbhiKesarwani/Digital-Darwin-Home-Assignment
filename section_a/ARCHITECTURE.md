@@ -93,8 +93,8 @@ flowchart TD
     A -->|"1 (last turn)"| L["offer submit_findings only"]
     A -->|">1"| T["offer the role's MCP tools + submit_findings"]
     L --> REQ
-    T --> REQ["model request<br/>(counted before sending)"]
-    REQ -->|"provider error"| R{"second failure?"}
+    T --> REQ["model request<br/>(counted before sending,<br/>wall-clock deadline LLM_TIMEOUT_S)"]
+    REQ -->|"provider error or timeout"| R{"second failure?"}
     R -->|no| A
     R -->|yes| F["case abstains"]
     REQ -->|"one or more tool calls"| V{"each call"}

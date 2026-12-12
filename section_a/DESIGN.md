@@ -215,6 +215,12 @@ Cases are never dropped: every metric states its numerator and denominator, and 
 | `citation_accuracy` | Cases where every cited ID was returned by a tool during that case (recorded in the trace), exists in the data, and (for `orders:` / `refunds:`) belongs to the case's order and customer; every required citation is present; and, when an answer was expected, at least one cited article is in the acceptable list / all cases. Any acceptable article is a valid alternative |
 | `clarification_accuracy` | Expected-clarification cases with the right status and category, a reply that is a question, no amount, no other customer's name and no record ID that was not in the message / expected-clarification cases |
 
+**Verification status.** The packaged 20-case benchmark and the robustness runs were produced on source identical to commit `c1afeac`
+(`results.json` records `e860747`, dirty tree, because the run preceded that commit). The later change in `b4d2622` (a wall-clock deadline
+per model request, `core/llm.py`) is covered by 364 passing tests, a clean install and a live smoke test, but the 20-case benchmark was
+not completed on it: a re-run passed G01-G12 and then stopped with HTTP 402 (no credit). The packaged 20/20 is therefore evidence for the
+earlier source, not a complete measurement of the current revision.
+
 **Infrastructure failures** (model credit or HTTP 402, a model failure after its retry, a tool failure after
 its retry, MCP or configuration startup failure, internal error) are detected from the trace as an abstention
 with an unrecoverable signal; one recovered failed attempt is not a failure. They are never credited: an
