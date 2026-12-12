@@ -1,0 +1,1 @@
+{"case_id": "G01", "status": "answered", "final_answer": {"category": "damaged_item", "priority": "P2", "refund_eligible": true, "refund_amount_inr": 77.5, "kb_article_ids": ["KB-007", "KB-027"], "reply_draft": "Order O1201 (Paneer 200g) qualifies for a refund of ₹77.50. Sorry for the trouble."}, "citations": ["orders:O1201", "KB-007", "KB-027"]}
