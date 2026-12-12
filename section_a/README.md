@@ -36,7 +36,7 @@ cp .env.example .env      # then fill in the values
 
 | Variable | Meaning |
 | --- | --- |
-| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | Any OpenAI-compatible chat-completions service with native function (tool) calling, hosted or local. Verified live only with `openai/gpt-4o-mini` through OpenRouter. A local Ollama endpoint (`LLM_BASE_URL=http://localhost:11434/v1`, any non-empty key) is supported by configuration but has **not** been run live; the model must support tool calling. Other models may need prompt changes |
+| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | Any OpenAI-compatible chat-completions service with native function (tool) calling, hosted or local. Run live through OpenRouter with `openai/gpt-4o-mini` (benchmark) and the two models listed under "Model fallback". A local Ollama endpoint (`LLM_BASE_URL=http://localhost:11434/v1`, any non-empty key) is supported by configuration but has **not** been run live; the model must support tool calling. Other models may need prompt changes |
 | `LLM_FALLBACK_MODEL` | Optional second model on the same `LLM_BASE_URL` and key. Empty means no fallback (previous behaviour). Must differ from `LLM_MODEL`. See "Model fallback" below |
 | `LLM_MAX_TOKENS` | Optional. Output-token limit per model request, 256 to 16384; empty means 2048. Invalid values stop the run with a configuration error. Keep it modest on pay-per-token providers: some (OpenRouter, for example) reserve credit for the full limit and answer HTTP 402 if the account cannot cover it |
 | `DATA_DB` | SQLite file; empty means `data/saathi_mart.db` |
@@ -125,7 +125,7 @@ Example (both are free OpenRouter models; availability is **not guaranteed** and
 
 ```
 LLM_MODEL=nvidia/nemotron-3.5-super-vl:free
-LLM_FALLBACK_MODEL=google/gemma-4-31b-it:free
+LLM_FALLBACK_MODEL=meta/muse-ember-1.1:free
 ```
 
 If the primary fails with a recoverable, provider-side error (a rate limit on that model, HTTP 5xx, a connection failure, the request deadline, or
@@ -138,9 +138,15 @@ models fail, the case abstains with a reason. Each trace records, per request, t
 it was a `fallback`, and the `failure_kind`; the moment of a switch is also an `error` event with status `llm_fallback`.
 
 Limits to know: free models on OpenRouter share one **account-level daily request quota**, so switching models does **not** reset or raise it.
-Only the primary model of the current benchmark evidence (`openai/gpt-4o-mini`) and, in a separate manual test, NVIDIA Nemotron were run live;
-`google/gemma-4-31b-it:free` has **not** been verified for tool calling, and **automatic fallback between live models is unverified**: the fallback code is
-tested offline only (scripted provider failures). Rate-limit types are told apart by the provider's message text; an unclear 429 is treated as a limit on
+What has been checked live, with these two models:
+
+| Model | Native tool calling (smoke test) | Full multi-agent case | Automatic fallback activation |
+| --- | --- | --- | --- |
+| `nvidia/nemotron-3.5-super-vl:free` (primary) | Passed | Passed: the FIN_06 financial acceptance case (answered, ₹321.00, 10 of 10 requests, no failed request) | **Not verified live** |
+| `meta/muse-ember-1.1:free` (fallback) | Passed (2 requests) | **Not verified** | **Not verified live** |
+
+Automatic fallback is verified only by offline regression tests (scripted provider failures). `google/gemma-4-31b-it:free` was tried first and
+returned HTTP 429, so it was replaced. Rate-limit types are told apart by the provider's message text; an unclear 429 is treated as a limit on
 that one model, never as account exhaustion.
 
 ### Verification status and the revision behind each piece of evidence
@@ -149,14 +155,15 @@ that one model, never as account exhaustion.
 | --- | --- | --- |
 | 20-case benchmark: `eval/results.json`, `eval/run/` (traces) | Source identical to commit `c1afeac` (the file records `e860747` with `working_tree_dirty: true` because the run happened before that commit; the recorded metadata is left as it was) | Complete: 20 of 20 cases, 0 infrastructure failures |
 | Alternate-data and prompt-injection runs: `eval/robustness/` | Same source as the benchmark | Complete (4 cases, plus the hostile article fixture `KB-A99.md`) |
-| Request deadline fix (`core/llm.py`) and later documentation | `b4d2622` (current application code) | 364 automated tests pass; clean install from the exported tree passes (`pip check`, tests, MCP smoke check); live model smoke test passes |
+| Request deadline fix (`core/llm.py`) and later documentation | `b4d2622` | 364 automated tests pass; clean install from the exported tree passes (`pip check`, tests, MCP smoke check); live model smoke test passes |
 | Re-run of the 20-case benchmark on `b4d2622` | `b4d2622` | **Incomplete.** G01-G12 all scored correct on the four case-level metrics (8-10 requests each, three of them 10), then HTTP 402 (the account had no credit) stopped the run before G13 finished. G13-G20 were not run. These partial results are kept outside the package and are not a benchmark |
-
 | Point-in-time refund history fix (refunds created at or after `as_of` are ignored; `crm_db.order_get` and `refunds_list` take an optional runtime-injected `as_of`) | The commit after `5099f9d` | **Offline only**: 392 automated tests pass (28 new), real-MCP reproduction of two manual-test failures (₹249.55 became ₹321.00; ₹48.00 became ₹120.00). **Not live-validated** and not covered by the packaged benchmark or robustness runs, which pre-date it. None of the 20 benchmark cases mentions an order with a refund at or after its `as_of` |
+| Optional model fallback (`core/llm.py`) | `9d0cef1` (current application code) | 444 automated tests pass (52 for the fallback); mutation checks fail as expected. Offline only for the fallback itself |
+| Live checks after those changes | `9d0cef1` | FIN_06 end to end on Nemotron passed (with the point-in-time fix); a Meta Muse Ember tool-calling smoke test passed. No benchmark run on this code |
 
-So the packaged 20/20 is **not a complete benchmark of the current revision**. The only application change since the benchmarked source is the
-per-request deadline in `core/llm.py` (a wall-clock limit that does not alter a normal response; covered by tests). That is not the same as a
-re-measurement. To re-measure: add model credit, run `make eval`, and re-run the four cases in `eval/robustness/`.
+So the packaged 20/20 is **not a benchmark of the current revision or of the current models**. Since the benchmarked source, the application
+gained a per-request deadline, point-in-time refund history and the optional fallback, and the configured models changed from `openai/gpt-4o-mini`
+to the pair above. To re-measure: run `make eval` with a working model configuration and re-run the four cases in `eval/robustness/`.
 
 ### Benchmark results (verified on the source of `c1afeac`)
 
@@ -223,7 +230,7 @@ These show the safeguards worked on these examples. They do not prove immunity t
 - **Citation provenance is not semantic relevance.** The metric checks that every citation exists, was returned by a tool in the case, belongs to the customer's order, and that at least one acceptable article is present. An additional, irrelevant article can still pass.
 - **One expected-abstention case** (G15) among the 20, plus two expected clarifications: the abstention metric rests on a single case.
 - **Model-written replies**: production code checks amounts, payment method and "already paid" claims in the model's draft, but not which product an amount is next to; only the evaluation does that. The deterministic fallback replies are template-built and name only refundable items beside the amount.
-- **Provider**: tested with one model (`openai/gpt-4o-mini` via OpenRouter). Ollama and other providers are supported by configuration only.
+- **Provider**: only OpenRouter has been used live. The benchmark used `openai/gpt-4o-mini`; the current models have the limited live checks listed under "Model fallback". Ollama and other providers are supported by configuration only.
 - **Prompt injection**: resistance is demonstrated only on the three tested examples above; it is not proven in general.
 
 Reproduce: `make eval` or `python -m eval.evaluate` (calls the configured model, about 165 requests, about 6 minutes; it needs a working `LLM_*` configuration and, for pay-per-token providers, credit).

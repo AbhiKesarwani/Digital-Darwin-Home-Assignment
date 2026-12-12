@@ -20,7 +20,7 @@ in [ARCHITECTURE.md](ARCHITECTURE.md).
 | `core/mcp_client.py`, not `core/mcp.py` | Avoids a name clash with the `mcp` package |
 | No checkpointing or parallel agents | One short case needs neither |
 | Local `submit_plan` / `submit_findings` / `submit_final` / `request_more_work` functions | Structured hand-back through ordinary function calling: no provider-specific structured-output mode is needed. They never reach an MCP server and are not counted among the nine tools |
-| Plain OpenAI SDK, no LangChain model wrapper | Only standard chat-completions fields are sent (`model`, `messages`, `tools`, `temperature`, `max_tokens`), so any OpenAI-compatible service with function calling should work. Only OpenRouter with `openai/gpt-4o-mini` (benchmark) and NVIDIA Nemotron (manual test) have been run live; Ollama, the example fallback model and automatic live fallback are not verified. An optional `LLM_FALLBACK_MODEL` (same endpoint and key) is handled inside `core/llm.py::LLMClient`, which keeps the model name out of the agent logic |
+| Plain OpenAI SDK, no LangChain model wrapper | Only standard chat-completions fields are sent (`model`, `messages`, `tools`, `temperature`, `max_tokens`), so any OpenAI-compatible service with function calling should work. Only OpenRouter has been run live: `openai/gpt-4o-mini` (benchmark), NVIDIA Nemotron (tool calling and the FIN_06 case) and Meta Muse Ember 1.1 (tool-calling smoke test only). Ollama, a full multi-agent run on the fallback model and automatic live fallback are not verified. An optional `LLM_FALLBACK_MODEL` (same endpoint and key) is handled inside `core/llm.py::LLMClient`, which keeps the model name out of the agent logic |
 | `max_tokens` (`LLM_MAX_TOKENS`, default 2048) per request | Outputs are short; a bound also stops providers that reserve credit for the model's full output limit (HTTP 402 on OpenRouter) from refusing the request |
 
 ## MCP tool contracts
@@ -221,8 +221,9 @@ per model request, `core/llm.py`) is covered by 364 passing tests, a clean insta
 not completed on it: a re-run passed G01-G12 and then stopped with HTTP 402 (no credit). The packaged 20/20 is therefore evidence for the
 earlier source, not a complete measurement of the current revision.
 
-A later fix makes refund history point-in-time (see the "Refund history is point-in-time" row in the policy rules): it is verified offline (392 tests,
-real MCP tools) and has not been validated with a live model; the packaged benchmark and robustness runs pre-date it.
+Later changes make refund history point-in-time (see the "Refund history is point-in-time" row in the policy rules) and add the optional model
+fallback: 444 offline tests pass. Live, only the FIN_06 case (NVIDIA Nemotron, ₹321.00) and a tool-calling smoke test of the fallback model
+(Meta Muse Ember 1.1) were run on this code; automatic fallback has not been observed live. The packaged benchmark and robustness runs pre-date these changes.
 
 **Infrastructure failures** (model credit or HTTP 402, a model failure after its retry, a tool failure after
 its retry, MCP or configuration startup failure, internal error) are detected from the trace as an abstention

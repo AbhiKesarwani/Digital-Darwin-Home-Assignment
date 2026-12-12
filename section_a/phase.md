@@ -443,15 +443,27 @@ ends the case); configuration. Mutation checks (repeated on the final code): all
 
 Final review fixes: an upstream per-model daily limit was reported as account exhaustion (stopped the run); OpenAI's `insufficient_quota` switched
 models; a 402 sent as a string inside a 200 body was treated as a temporary outage and retried. All three reproduced first, then fixed and tested.
-Automatic live fallback and Gemma tool calling remain UNVERIFIED.
+Automatic live fallback remains UNVERIFIED (model configuration updated below).
 
 Verification (`.venv311`): `python -m pytest tests -q` **444 passed** (392 + 52); `pip check` clean; `scripts/smoke_test.py mcp` PASS; Mermaid 3/3 parse.
 
 Limits: free OpenRouter models share an account-level daily request quota; switching models does not reset or raise it, and availability of both example models is
-not guaranteed. NVIDIA Nemotron passed manual tool-calling tests; `google/gemma-4-31b-it:free` as a fallback has not been run, so its tool-calling compatibility is
-unverified. The quota detector reads the provider's error text, so a provider that words an account limit differently would be treated as a model-specific rate limit
+not guaranteed. The quota detector reads the provider's error text, so a provider that words an account limit differently would be treated as a model-specific rate limit
 (it then fails over, and fails again, costing one extra counted request). The GPT-4o-mini benchmark and robustness evidence is historical and unchanged; it does not
 validate this fallback or the current model configuration.
+
+## Final model configuration and release freeze
+
+Configured models: primary `nvidia/nemotron-3.5-super-vl:free`, fallback `meta/muse-ember-1.1:free`. Gemma returned HTTP 429 and was replaced.
+
+Live verification (run by the project owner, not repeated here):
+- `meta/muse-ember-1.1:free`: tool-calling smoke test PASS, "made a native tool call and used its result (2 requests)" (as reported).
+- `nvidia/nemotron-3.5-super-vl:free`: native tool calling and the FIN_06 end-to-end acceptance case. The saved local output (untracked
+  `manual_final_acceptance_out/`) shows: answered, ₹321.00, citations `orders:O1004` and three articles (no future refund), 10 of 10 requests,
+  no failed request, fallback not used.
+- NOT verified: a full multi-agent run on Meta Muse Ember; automatic fallback activation between live models (offline tests only).
+
+No runtime, financial, prompt, dataset or golden-answer change in this step: only model examples and status text.
 
 ## Phase 5: Documentation, audit, packaging. 5A COMPLETE; 5B COMPLETE except a full benchmark on `b4d2622` (API credit exhausted)
 
