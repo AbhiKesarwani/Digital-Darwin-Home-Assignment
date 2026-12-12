@@ -1,207 +1,266 @@
-# Section B — Hinglish Order Complaint Extraction (Small-LM Fine-Tuning)
+# Section B: Hinglish order-complaint extraction
 
-> **Status (2026-12-11): Section B complete and published.** Model: <https://huggingface.co/AbhiKesarwani/dd-hinglish-order-complaint-qwen3-1.7b-lora>
-> (public LoRA adapter, Apache-2.0, commit `4ed6493e…`). Results below are independently recomputed from saved predictions. Remaining: final audit/packaging (Phase 12).
+A LoRA fine-tune of `Qwen/Qwen3-1.7B` that reads a customer's order complaint in English or Hinglish (30–120 words) and
+returns one JSON object with `intent, sentiment, order_id, product_name, city, amount_inr` (`null` when the message does
+not contain a value).
 
-Digital Darwin home assignment, Section B: fine-tune a small language model (LoRA/QLoRA, free T4 GPU) to extract
-`intent, sentiment, order_id, product_name, city, amount_inr` from English/Hinglish order-complaint messages as JSON.
+**Model:** [AbhiKesarwani/dd-hinglish-order-complaint-qwen3-1.7b-lora](https://huggingface.co/AbhiKesarwani/dd-hinglish-order-complaint-qwen3-1.7b-lora)
+(public LoRA adapter, Apache-2.0)
 
-Planning and engineering documentation lives in [`docs/`](docs/). Start with [`docs/PROGRESS.md`](docs/PROGRESS.md).
+## Results at a glance
 
-Final sections to be completed before submission: install/run/test instructions, dataset methodology, results table
-(base vs fine-tuned), evaluation commands, Hugging Face testing, five failure examples, limitations.
+Frozen **synthetic** test set, 240 records, strict scoring. These are not measurements on real customer complaints.
 
-## Quick start
-**Model (Hugging Face):** [AbhiKesarwani/dd-hinglish-order-complaint-qwen3-1.7b-lora](https://huggingface.co/AbhiKesarwani/dd-hinglish-order-complaint-qwen3-1.7b-lora) — LoRA adapter on `Qwen/Qwen3-1.7B@70d244cc86cc…`, best checkpoint (step 200), adapter SHA-256 `8a932f61…c74`.
+| Metric | Base Qwen3-1.7B | Fine-tuned (LoRA) |
+|---|---:|---:|
+| Strict valid JSON | 100.00% | 100.00% |
+| Schema validity | 99.58% | 100.00% |
+| Field F1 (micro) | 82.09% | 97.99% |
+| Exact match | 33.33% | 91.67% |
+| Exact match, English (n = 144) | 36.81% | 93.75% |
+| Exact match, Hinglish (n = 96) | 28.12% | 88.54% |
+| Intent macro-F1 | 85.24% | 97.06% |
+| Sentiment macro-F1 | 52.41% | 97.00% |
+
+* Records that are not an exact match fell from **160 to 20** (an 87.5% relative reduction; exact match rose 58.33 percentage points).
+* Non-null entity values predicted where the gold value is `null` fell from **126 to 1**.
+* 17,432,576 trainable LoRA parameters; 300 optimizer steps in about 35 minutes on one T4; the published checkpoint is step 200, chosen by validation loss.
+
+## Quickstart
+
+Python 3.11. The first prediction downloads the base model and adapter (about **4.1 GB**). No Hugging Face token is needed.
+
 ```bash
-# install (Python 3.11)
-python -m venv .venv && source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt                           # exact pins; add -r requirements-dev.txt to run the tests
-# predict with the published model (downloads base + adapter; CUDA -> fp16, otherwise CPU fp32, slow)
+git clone https://github.com/AbhiKesarwani/Digital-Darwin-Home-Assignment.git
+cd Digital-Darwin-Home-Assignment/section_b
+
+python3.11 -m venv .venv                 # Windows: py -3.11 -m venv .venv
+source .venv/bin/activate                # Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt          # exact pins
+pip install -r requirements-dev.txt      # only needed to run the tests
+```
+
+**Predict** (the required interface is `python predict.py --model-dir <folder or Hugging Face repo> --input test.jsonl --output preds.jsonl`):
+
+```bash
+# 5 example complaints (quick check)
 python predict.py --model-dir AbhiKesarwani/dd-hinglish-order-complaint-qwen3-1.7b-lora --input examples/fresh_complaints.jsonl --output preds.jsonl
-# or with a local adapter folder
-python predict.py --model-dir path/to/best_adapter --input in.jsonl --output out.jsonl
-# tests / checks (CPU)
-python -m pytest tests -q                                  # full suite (356 tests, ~3-6 min)
-python -m pytest tests/test_scratch.py -q                  # attention from scratch (scratch.py)
-python scripts/verify_answers.py                           # re-derives every number in answers.md
-python scripts/evaluate.py --config configs/baseline.yaml --check-only   # frozen dataset hashes
+
+# the 240-record test set (use a GPU)
+python predict.py --model-dir AbhiKesarwani/dd-hinglish-order-complaint-qwen3-1.7b-lora --input data/test.jsonl --output preds.jsonl
 ```
-**How the models were tested:** the frozen test split (240 records) was run once for the base model and once for the fine-tuned model with identical prompt/decoding/parser/metrics
-(`scripts/evaluate.py`; GPU steps via `notebooks/kaggle_gpu_execution.ipynb`, see `docs/KAGGLE_RUNBOOK.md`); metrics were recomputed from the saved raw predictions
-(`scripts/phase07_analysis.py`). **Hugging Face check (Phase 11):** the published repo was resolved anonymously by `predict.py --model-dir AbhiKesarwani/dd-hinglish-order-complaint-qwen3-1.7b-lora`,
-which loaded the pinned base + remote adapter on CPU and produced 5/5 schema-valid records for `examples/fresh_complaints.jsonl`, byte-identical to the predictions made with the local adapter
-(`artifacts/phase11/`). Reproduce training: `notebooks/kaggle_gpu_execution.ipynb` (one T4, ≈1.5–2 h) or `scripts/train.py` (see "Fine-tuning" below). Math answers: [`answers.md`](answers.md).
 
-## Results (Phase 07 — verified from saved predictions)
+Predictions are written to the `--output` file, one line per input line, in the same order:
 
-Model: `Qwen/Qwen3-1.7B` (revision `70d244cc86cc…`) + LoRA r16/α32 on all 7 projections, fp16, 300 optimizer steps (3 epochs × 100, effective batch 16, lr 2e-4 cosine), trained on one Kaggle T4 (≈35 min).
-Best adapter = lowest **validation** loss (0.007209 at step 200); the test split was never used for training or selection and was generated once per model.
-Same prompt (`extract-v1`), greedy decoding, 128 new tokens, fp16 and parser for both models. Frozen **test** split, n = 240, strict scoring:
+```json
+input:  {"id": "demo-1", "input": "Hi, my order 7781203 of a steel water bottle was supposed to arrive on Monday but it is Friday and nothing yet. I paid Rs 649 and I am really annoyed. I live in Pune. Please tell me where it is."}
+output: {"id": "demo-1", "output": {"intent": "late_delivery", "sentiment": "negative", "order_id": "7781203", "product_name": "steel water bottle", "city": "Pune", "amount_inr": 649}}
+```
 
-| Metric (strict) | Base Qwen3-1.7B | Fine-tuned (LoRA) | Change |
+A gold `output` field in the input is optional and is never read.
+
+**Test and verify:**
+
+```bash
+python -m pytest tests/test_scratch.py tests/test_predict.py -q       # attention and prediction CLI, no model download
+python -m pytest tests -q                                             # full suite, 356 tests, several minutes
+python scripts/freeze_dataset.py --profile final --verify             # dataset files match their recorded SHA-256 hashes
+python scripts/evaluate.py --config configs/baseline.yaml --check-only
+python scripts/phase07_analysis.py --evidence artifacts/kaggle/evidence_20261211T074615Z --out tmp/phase07_check   # recompute metrics from saved predictions
+```
+
+### Hardware notes
+
+* **GPU recommended.** On CPU (float32), generation took about 19–20 s per complaint in a nine-input run, excluding model loading,
+  so 240 records take well over an hour. CUDA uses float16.
+* **The GPU path of `predict.py` has not been run.** Training and evaluation ran on T4 GPUs; `predict.py` was run on CPU only.
+* **Windows:** the pinned `torch==2.15.0` from PyPI is a CPU-only build. For a GPU, install the CUDA build of the same version from pytorch.org (not tested here).
+* **Linux:** the PyPI build is a CUDA build (CUDA 13.2 runtime on the T4 used here) and needs a recent NVIDIA driver. Check with
+  `python -c "import torch; print(torch.cuda.is_available())"`.
+* The dependency pins were verified on the T4 and in a local Windows environment. A clean install on a new machine has not been verified.
+
+### `predict.py` options
+
+* `--model-dir` accepts a Hugging Face repo id, a local LoRA adapter folder (with `adapter_config.json`), or a local merged model folder.
+  To use a local adapter: `hf download AbhiKesarwani/dd-hinglish-order-complaint-qwen3-1.7b-lora --revision 4ed6493ee59a21cebb9ccc82c795bbc3f2f4f798 --local-dir tmp/adapter`,
+  then pass `--model-dir tmp/adapter`. The base model is still downloaded from the Hub.
+* `--device auto|cuda|cpu`, `--batch-size` (default 8), `--skip-invalid`, `--diagnostics FILE`, `--fail-on-fallback`.
+* Prompt `extract-v1`, greedy decoding, Qwen3 thinking off, at most 128 new tokens (the same protocol as the evaluation).
+* If an answer is wrapped in prose or code fences, the JSON is extracted. If it still does not fit the schema, the record gets a fallback object
+  (`other` / `neutral` / all entities `null`), which is reported on stderr. Nothing is invented.
+* Invalid input exits with code 3 and writes nothing; model loading or generation failure exits with code 4. Output is written atomically.
+* `.env.example` lists the variables used only for publishing and training backup; prediction needs none of them.
+
+## Deliverables
+
+| Deliverable | Location |
+|---|---|
+| Training, validation, test data | [train](data/train.jsonl) · [validation](data/validation.jsonl) · [test](data/test.jsonl) |
+| Data method and manual review | [below](#dataset-and-methodology) · [audit report](docs/HUMAN_AUDIT_REPORT.md) · [audit sheet](data/audit/manual_audit_sheet.csv) · [labelling rules](docs/ANNOTATION_GUIDELINES.md) · [manifest](data/DATASET_MANIFEST.json) |
+| Training configuration and code | [configs/training.yaml](configs/training.yaml) · [src/training.py](src/training.py) · [scripts/train.py](scripts/train.py) · [Kaggle notebook](notebooks/kaggle_gpu_execution.ipynb) |
+| Loss curve | [loss_curve.png](artifacts/analysis/phase07/loss_curve.png) · [training log](artifacts/kaggle/training_run_20261211T074615Z/train_log.jsonl) |
+| Base-model results (test) | [metrics.json](artifacts/kaggle/evidence_20261211T074615Z/persist/baseline/test/metrics.json) · [predictions](artifacts/kaggle/evidence_20261211T074615Z/persist/baseline/test/raw_predictions.jsonl) |
+| Fine-tuned results (test) | [metrics.json](artifacts/kaggle/evidence_20261211T074615Z/persist/finetuned/test/metrics.json) · [predictions](artifacts/kaggle/evidence_20261211T074615Z/persist/finetuned/test/raw_predictions.jsonl) |
+| Error analysis (all 20 errors) | [PHASE07_ERROR_ANALYSIS.md](docs/PHASE07_ERROR_ANALYSIS.md) |
+| Prediction script | [predict.py](predict.py) |
+| Attention from scratch and its tests | [scratch.py](scratch.py) · [tests/test_scratch.py](tests/test_scratch.py) |
+| Written answers | [answers.md](answers.md) |
+| Published adapter | [Hugging Face](https://huggingface.co/AbhiKesarwani/dd-hinglish-order-complaint-qwen3-1.7b-lora) |
+
+## Dataset and methodology
+
+2,080 synthetic records: **1,600 train, 240 validation, 240 test**. The datasets are already generated, reviewed and frozen;
+**you do not need to regenerate them.**
+
+* Messages are 30–120 words; 40% of every split is Hinglish (640 / 96 / 96), the rest English.
+* Eight intents, balanced in every split; three sentiments; the six output fields above.
+* **How the data was made:** a seeded scenario catalogue fixed the labels first, then Claude Code (`claude-sonnet-5-5`, as recorded in the
+  [manifest](data/DATASET_MANIFEST.json) and for every batch in `data/batches/generation_manifest.json`) wrote the messages directly, with no
+  templates. `prompts/dataset_generation.md` describes an earlier Claude Web workflow that was not used for the final data.
+* **Checks:** schema and label validation, de-duplication, and a separate LLM-assisted [semantic review](docs/SEMANTIC_AUDIT.md) that rewrote 37 defective texts.
+* **Splits:** by scenario family, so no family appears in two splits. No exact duplicate messages were found.
+* **Manual review:** 121 records (about 40 per split) were reviewed by the developer with AI-suggested labels shown: 108 accepted, 13 corrected.
+  In 105 cases the suggestion was confirmed as shown. This is an AI-assisted check of a sample by one person, not independent annotation.
+
+**Known data limits.** The train, validation and test sets come from the same generator, so test scores do not show how the model handles
+other writing. Some sentiment and intent labels are judgement calls. A later audit found label errors that remain in the frozen data:
+`ddb-train-00302`, `-00872` and `-01430` give a warehouse or hub city as `city`, and `ddb-validation-00020` takes the product and amount from the
+item that did arrive. The labelling rules say messages whose only city is not the delivery city are not generated, but the data contains some.
+No labels were changed after the freeze.
+
+<details>
+<summary>Optional: rebuilding the splits (use a disposable clone)</summary>
+
+This is a development operation and overwrites files under `data/`. **Do not run it in the copy you are evaluating.**
+Both audit arguments are required; without them the 13 corrections are lost. With both, the rebuild reproduced the frozen files byte for byte.
+
+```bash
+python scripts/build_splits.py --profile final --overrides data/audit/overrides.jsonl --exclude data/audit/rejected_ids.txt
+python scripts/freeze_dataset.py --profile final --verify
+```
+
+`scripts/validate_dataset.py` repeats the semantic checks but rewrites a hashed report, after which the frozen-data verification
+(and therefore `evaluate.py`) fails in that copy. The hash verification above proves the files are unchanged; it does not repeat those checks.
+The other generation scripts are kept to show how the data was produced.
+</details>
+
+## Training approach
+
+| Setting | Value |
+|---|---|
+| Base model | `Qwen/Qwen3-1.7B`, revision `70d244cc86ccca08cf5af4e1e306ecf908b1ad5e` |
+| Method | LoRA, r = 16, alpha = 32, dropout 0.05, no bias, on `q, k, v, o, gate, up, down` |
+| Trainable parameters | 17,432,576 (about 1% of the model) |
+| Hardware and precision | One Kaggle T4; fp16 autocast with gradient scaling |
+| Optimizer | AdamW, learning rate 2e-4, cosine schedule, 5% warm-up |
+| Batch and length | Effective batch 16 (2 × 8), max length 768, seed 42 |
+| Duration | 3 epochs = 300 optimizer steps, about 35 minutes |
+| Loss | Computed on the response only (the JSON and end token) |
+| Selection | Lowest validation loss: **step 200**, 0.007209 |
+
+![Training and validation loss](artifacts/analysis/phase07/loss_curve.png)
+
+The run's `training_summary.json` records `epochs_completed: 2`, a reporting bug fixed afterwards; the log contains all 300 steps.
+The test set was not used for training or checkpoint selection.
+
+**Repeating the training** is a separate and much longer exercise than recomputing the results. It needs a T4, a base-model baseline produced
+first, and GPU memory evidence that `scripts/train.py` checks before it starts; see [docs/KAGGLE_RUNBOOK.md](docs/KAGGLE_RUNBOOK.md) and the notebook
+(which also needs a Hugging Face write token for backups). `python scripts/train.py --config configs/training.yaml --check-config` shows the gates without training.
+
+## Evaluation and reproducibility
+
+The base model was evaluated first (Colab T4), then the fine-tuned model (Kaggle T4), with the same prompt, greedy decoding, parser and metric code.
+The test split was generated once per model, under inference settings approved on validation results.
+
+### Metric definitions ([evaluation/metrics.py](evaluation/metrics.py))
+
+All rates use all 240 records; a malformed answer is never excluded. The headline numbers use the raw model text:
+**no repair or recovery is applied** (unlike `predict.py`).
+
+* **Strict valid JSON:** the whole answer parses as one JSON object.
+* **Schema validity:** additionally, exactly the six keys with valid types and labels.
+* **Field comparison:** strings must be identical (case and spacing included); `amount_inr` is compared as a number (450 equals 450.0); `null` matching `null` is correct.
+* **Field F1:** micro-average over all six fields and all records. A correct non-null value is a true positive; a wrong non-null prediction is a false
+  positive; a non-null gold value that is not matched is a false negative. A correct `null` counts as none of these. This is not an accuracy.
+* **Macro-F1 (intent, sentiment):** the unweighted mean of the per-label F1 scores.
+* **Exact match:** schema-valid and all six fields correct.
+
+### Recompute, re-run, retrain
+
+1. **Recompute the saved results (CPU, no model):** the `phase07_analysis.py` command in the quickstart. It writes to `tmp/`, leaving the saved evidence untouched.
+2. **Run inference again (CUDA GPU):** the commands below. They follow the commands used in the Colab and Kaggle notebooks, with a local output folder; they were not re-executed for this write-up.
+
+```bash
+# base model
+python scripts/evaluate.py --config configs/baseline.yaml --split validation --output-dir tmp/baseline_eval
+python scripts/evaluate.py --config configs/baseline.yaml --split test --confirm-test --approval artifacts/baseline/evidence_20261210/inference_approval.json --output-dir tmp/baseline_eval
+```
+
+For the fine-tuned model, download the adapter to `tmp/adapter` (command under [`predict.py` options](#predictpy-options)), copy
+`configs/baseline.yaml` to `tmp/finetuned.yaml`, and change only these keys:
+
+```yaml
+run_name: finetuned-qwen3-1.7b
+model:
+  adapter_dir: tmp/adapter        # keep the other model keys
+output_dir: tmp/finetuned_eval
+```
+
+```bash
+python scripts/evaluate.py --config tmp/finetuned.yaml --split validation
+python scripts/evaluate.py --config tmp/finetuned.yaml --split test --confirm-test --approval artifacts/baseline/evidence_20261210/inference_approval.json
+```
+
+(The notebook builds this config with `scripts/colab_support.py make-finetuned-config`, which additionally requires the integrity markers of the
+original training folder, so it does not accept a Hub download.)
+
+3. **Retrain:** see [Training approach](#training-approach).
+
+### How the published model was tested on Hugging Face
+
+`predict.py --model-dir AbhiKesarwani/dd-hinglish-order-complaint-qwen3-1.7b-lora` resolved the repository anonymously, loaded the pinned base plus
+the remote adapter on CPU, and produced 5/5 schema-valid records for `examples/fresh_complaints.jsonl`, byte-identical to the local adapter's
+([artifacts/phase11/](artifacts/phase11/)). A later check with nine new complaints (not included in the repository) gave 9/9 schema-valid outputs,
+6/9 exact matches and 50/54 correct fields. Nine cases are too few to estimate accuracy.
+
+**Adapter provenance.** Weights published at commit `4ed6493ee59a21cebb9ccc82c795bbc3f2f4f798`, SHA-256
+`8a932f6124acd0c28b1709fb704d74c0cf301c03235cc5cf5b3a1b40a26d8c74`, identical to the local best checkpoint. The evaluation run recorded the
+adapter's path rather than its hash. `predict.py` loads the repository's current `main`, which is now commit
+`3ced0b9ba3d61ee9cda07d494c715bf83db39705`: a later, documentation-only change to the model card with the same weights, configuration and tokenizer files.
+
+## Failure analysis and limitations
+
+Five of the 20 incorrect test records, taken unchanged from the saved predictions. The explanations are plausible readings of the text, not claims
+about the model's internals.
+
+| Case | Complaint excerpt | Expected → predicted | Likely mechanism |
 |---|---|---|---|
-| Valid JSON | 100.00% | 100.00% | +0.00 pts |
-| Schema validity | 99.5833% | 100.00% | +0.42 pts |
-| Field micro-F1 | 82.09% | 97.99% | +15.91 pts |
-| Exact match | 33.33% | 91.67% | +58.33 pts |
-| Intent macro-F1 | 85.24% | 97.06% | +11.82 pts |
-| Sentiment macro-F1 | 52.41% | 97.00% | +44.58 pts |
+| `ddb-test-00009` | "the other item, priced at 139.25 rupees, was fine. I paid ₹640 for the oil" | `amount_inr`: 640 → 139.25 | Took the other item's price, a distractor |
+| `ddb-test-00053` | "mujhe boAt Airdopes 141 mile hain aur ek earbud kaam hi nahi karta" | `product_name`: "boAt Airdopes 141" → "boAt Airdopes" | Dropped the model number of a name not seen in training |
+| `ddb-test-00094` | "mustard oil mangaya tha Rohtak ke liye, lekin cashew nuts aa gaye … mai pareshan nahi hu" | `product_name`: "mustard oil" → "cashew nuts"; `sentiment`: neutral → negative | Took the received item instead of the ordered one, and the situation over the stated tone |
+| `ddb-test-00153` | "board game uske andar tha hi nahi, sirf sports shoes the jo bilkul sahi hain" | `intent`: missing_item → wrong_item | The other item mentioned in the box reads like a wrong delivery |
+| `ddb-test-00231` | "wapas chala gaya … koi shikayat nahi hai bas jaankari ke liye" | `intent`: other → late_delivery | Feedback about a delivery agent mapped to a delivery problem, although no delay is stated |
 
-**Field micro-F1 vs exact match.** Field F1 pools the six fields over all records (a record with one wrong field still earns credit for the other five);
-exact match requires all six fields to equal the gold *and* a schema-valid output, so it is the stricter, per-record number. The fine-tuned model gets 97.99% F1 but 91.67% exact match
-(20 of 240 records have at least one wrong field; 18 have exactly one).
+**Patterns**
 
-By language (test):
+* All 6 product-name errors are on names never used as a training label. Among test records with a product, exact match is **82.2%** for unseen names (37 of 45) and **92.1%** for seen ones (105 of 114).
+* `missing_item` has the lowest intent F1 (0.93).
+* In 10 of the 20 errors the gold label is moderately or highly ambiguous.
 
-| Language | n | Exact match (base) | Exact match (fine-tuned) | Field F1 (base) | Field F1 (fine-tuned) |
-|---|---|---|---|---|---|
-| English | 144 | 36.81% | 93.75% | 85.22% | 98.72% |
-| Hinglish | 96 | 28.12% | 88.54% | 77.43% | 96.90% |
+**Limitations**
 
-Details: [`docs/PHASE07_ERROR_ANALYSIS.md`](docs/PHASE07_ERROR_ANALYSIS.md) (all 20 errors, statistics, verification), machine-readable
-[`artifacts/analysis/phase07/error_analysis.json`](artifacts/analysis/phase07/error_analysis.json) and `verified_evaluation.json`;
-loss curve: [`artifacts/analysis/phase07/loss_curve.png`](artifacts/analysis/phase07/loss_curve.png) (train loss per step, validation every 25 steps; validation loss bottoms at step 200 and rises slightly afterwards).
+* All data is synthetic and from one generation method; accuracy on real complaints is unknown.
+* The test set is small (the 95% interval for exact match is about 87.5–94.5%), with one training run and one seed.
+* The Hinglish–English gap is too small for this test set to establish.
+* Not intended for automated decisions without review, or for Devanagari or other languages.
 
-### Five real failures of the fine-tuned model (test split, unedited predictions)
-These five were picked from the 20 incorrect test records to cover different failure modes (distractor amount, ordered-vs-received product, non-delivery city, borderline sentiment, intent boundary). Explanations are hypotheses from the message and the prediction only; they are not claims about the model's internals.
+## Attention implementation and mathematical answers
 
-**ddb-test-00009** (english, subtype `leaking_spilled`, category `amount_distractor_selected`; base model exactly correct: no; gold ambiguity: none)
+[scratch.py](scratch.py) implements `sdpa(q, k, v, causal=False, key_padding_mask=None)` in plain PyTorch (23 lines; causal and padding masks,
+zero output rows for fully masked queries, autograd). Its tests compare against PyTorch's own attention:
 
-> Hello, order #38966973 for mustard oil arrived with the bottle leaking inside the carton and the other item, priced at 139.25 rupees, was fine. I paid ₹640 for the oil. The payment page was slow during checkout but that is not my complaint here, the leak is. Please send a replacement bottle in a sealed bag
-
-  - `amount_inr`: gold `640`, predicted `139.25` (wrong value)
-
-*Why (hypothesis from the text, not model internals):* The message states two prices: 139.25 for 'the other item' (explicitly described as fine) and 640 paid for the leaking oil. The prediction is the distractor price, so the model attached the amount to the wrong item. Guideline A-2 (prices of other items are not the amount) decides the gold.
-
-*Gold label:* The text unambiguously ties 640 to the oil that leaked; the gold is correct.
-
-**ddb-test-00094** (hinglish, subtype `different_product`, category `product_name_received_instead_of_ordered_and_sentiment_negated_emotion`; base model exactly correct: no; gold ambiguity: low)
-
-> hello, order OD155470941728 mein mustard oil mangaya tha Rohtak ke liye, lekin cashew nuts aa gaye, 8 December ko mila. mujhe pata hai ki ye galti se hota hai, isliye mai pareshan nahi hu. please sahi tel bhej do aur cashew nuts wapas le jane ka tareeka bata do
-
-  - `sentiment`: gold `"neutral"`, predicted `"negative"` (wrong value)
-  - `product_name`: gold `"mustard oil"`, predicted `"cashew nuts"` (wrong value)
-
-*Why (hypothesis from the text, not model internals):* Product: the customer ordered mustard oil and received cashew nuts; rule P-3 requires the ORDERED product, but the prediction is the received one (in test-00105, a similar case, the ordered product was extracted correctly, so the behaviour is not consistent). 'mustard oil' is not a train label. Sentiment: 'mai pareshan nahi hu' (I am not upset) is neutral under S-4; the prediction 'negative' reflects the wrong-item situation rather than the stated tone.
-
-*Gold label:* Product gold is unambiguous. Sentiment gold 'neutral' follows S-4, but a wrong-item delivery being read as negative is understandable.
-
-**ddb-test-00175** (english, subtype `broken_crushed`, category `city_spurious_non_delivery_city`; base model exactly correct: no; gold ambiguity: high)
-
-> Hi, the hoodie in order QL6-5277-YE arrived with the box torn and the hoodie crushed and dirty. I was in Thrissur last week and my brother received the parcel, he told me about the damage. I am frustrated, please send a fresh one
-
-  - `city`: gold `null`, predicted `"Thrissur"` (spurious value)
-
-*Why (hypothesis from the text, not model internals):* Thrissur appears only as where the customer was last week and where 'my brother received the parcel'. The gold is null (guideline C-2: travel / relative's city is not the city); the prediction extracted it. The text can be read as the parcel having been delivered in Thrissur, so the extraction is not unreasonable.
-
-*Gold label:* Gold depends on a subtle rule. Also, docs/ANNOTATION_GUIDELINES.md says such only-a-non-delivery-city cases are 'not generated', yet the generator has an only_other_city edge (26 train / 4 validation / 2 test records): documentation/data inconsistency to fix in the write-up.
-
-**ddb-test-00131** (hinglish, subtype `refund_not_received_after_return`, category `sentiment_positive_vs_neutral_courtesy_closing`; base model exactly correct: no; gold ambiguity: high)
-
-> namaste, aloe vera gel ka return Belagavi se 28 November ko kiya tha aur ₹749 ka refund abhi tak nahi aaya, 12 din ho gaye. bas status jaanna hai ki kab tak aayega, koi jaldi nahi hai. thanks aur dhanyavaad
-
-  - `sentiment`: gold `"positive"`, predicted `"neutral"` (wrong value)
-
-*Why (hypothesis from the text, not model internals):* A status query for a pending refund with 'koi jaldi nahi hai' (no hurry) and a closing 'thanks aur dhanyavaad'. Guideline S-3 says a sign-off 'thank you' does not make a message positive, and the prediction 'neutral' follows that rule. The gold 'positive' was set by the pre-freeze human audit (generator scenario said neutral; audit item A008 changed it to positive), so the model reproduced the original, pre-audit label.
-
-*Gold label:* Gold is a borderline human judgement that conflicts with the literal reading of S-3; this is the most clearly questionable label in the error set.
-
-**ddb-test-00074** (hinglish, subtype `delivery_agent_behaviour`, category `intent_other_vs_late_delivery_minor_remark`; base model exactly correct: no; gold ambiguity: moderate)
-
-> Namaste, aapki taraf se Rs.7,400/- ke cycling helmet ka order mila, delivery wale ne bahut achhe se baat ki aur helmet ko dhyan se diya. Bas ek chhoti si baat thi ki delivery ek din late thi, lekin koi baat nahi, aap logon ki service achhi hai. Thank you
-
-  - `intent`: gold `"other"`, predicted `"late_delivery"` (wrong value)
-
-*Why (hypothesis from the text, not model internals):* The message praises the delivery person and the service and only remarks that delivery was a day late, adding 'lekin koi baat nahi' (but no problem). The gold is 'other' (praise / agent feedback, rules I-4, I-7); the prediction 'late_delivery' follows the minor lateness remark.
-
-*Gold label:* A real lateness is stated, so a late_delivery reading is understandable; the customer explicitly waives it and asks for nothing.
-
-### Limitations
-* **Synthetic data:** all data is LLM-generated from a fixed scenario catalogue and audited by one reviewer (121 records, AI-assisted); scores measure this distribution, not real customer traffic. All 6 product-name errors are on product names never seen as a training label.
-* **Small test set** (240; ±~3.5 points at 91.7% exact match); one seed, one run; validation scores are optimistic because validation loss selected the checkpoint.
-* **Annotation ambiguity:** in 10 of the 20 errors I rate the gold label as moderately or highly ambiguous (e.g. two sentiments that a pre-freeze human audit flipped; labels were not changed after the fact).
-
-## Prediction CLI (`predict.py`, Phase 08)
 ```bash
-python predict.py --model-dir <folder | Hugging Face repo id> --input test.jsonl --output preds.jsonl
+python -m pytest tests/test_scratch.py -q
 ```
-* **Input:** JSONL, one object per line with string `id` and `input`. A gold `output` may be present or absent; it is never read.
-* **Output:** one line per input record, same order and ids: `{"id": "...", "output": {intent, sentiment, order_id, product_name, city, amount_inr}}`
-  (missing information is `null`, `amount_inr` is a JSON number).
-* **`--model-dir`** accepts (a) a local LoRA adapter folder (contains `adapter_config.json`; a parent folder holding `best_adapter/` also works) — the pinned base
-  `Qwen/Qwen3-1.7B@70d244cc86cc…` is downloaded from the Hub (no token needed) and the adapter applied; (b) a local merged/full model folder (`config.json`);
-  (c) a Hugging Face repo id `owner/name` holding either an adapter or a merged model (public repos need no key).
-* **Protocol** (identical to the evaluation): prompt `extract-v1`, greedy decoding, Qwen3 thinking off, ≤128 new tokens, only new tokens decoded, native layers (no Hub kernels).
-  `--device auto|cuda|cpu` (CUDA → float16, CPU → float32; a GPU is not required but CPU is slow), `--batch-size` (default 8), `--skip-invalid`, `--diagnostics FILE`, `--fail-on-fallback`.
-* **Malformed model output** (documented policy): a schema-valid answer is used as is; JSON wrapped in fences/prose is extracted and used (`model_recovered`);
-  anything else gets a **fallback object** (`other` / `neutral` / all entities `null` — nothing is invented). Fallback records are not model predictions: they are counted
-  and listed on stderr and, with `--diagnostics`, written with their raw model text. The strict evaluation metrics above never use this recovery.
-* **Failures:** invalid input (malformed JSON, missing `id`/`input`, duplicate ids) exits 3 with line numbers and writes nothing; model loading/generation failure exits 4;
-  the output file is written atomically, so a failed run never leaves a partial file (an existing output is kept).
-* Example: `python predict.py --model-dir artifacts/kaggle/best_adapter_20261211T074615Z/best_adapter --input examples/fresh_complaints.jsonl --output out.jsonl --device cpu`
-  (the adapter weights are not in Git; they are in the Kaggle archive and on Hugging Face).
-  Verified on CPU (float32, ≈4.5 min incl. model loading for 5 records): `examples/fresh_complaints.jsonl` → `artifacts/phase08/smoke_predictions.jsonl`. Loading from the published Hugging Face repo was verified in Phase 11 (identical output). The CUDA path of `predict.py` itself has not been run on this machine (CPU-only torch).
 
-## Attention from scratch (`scratch.py`, Phase 09) and written answers (`answers.md`, Phase 10)
-`scratch.py` implements `sdpa(q, k, v, causal=False, key_padding_mask=None)` in plain PyTorch (23 physical lines; masks, stable softmax, zero rows for fully masked queries, autograd).
-Tests (reference = PyTorch SDPA, test-only): `python -m pytest tests/test_scratch.py -q`. `answers.md` answers the four questions with derivations; every number is re-derived by
-`python scripts/verify_answers.py` (tests: `tests/test_answers.py`).
-
-## Dataset tooling (Phase 02; dataset generated in Phase 03)
-Design: [`docs/DATASET_SPEC.md`](docs/DATASET_SPEC.md), labels: [`docs/ANNOTATION_GUIDELINES.md`](docs/ANNOTATION_GUIDELINES.md).
-```bash
-python scripts/generate_scenarios.py generate --profile final     # seeded scenarios (labels fixed first)
-python scripts/generate_scenarios.py render --profile final       # Claude Web batch prompts
-python scripts/ingest_generated_batch.py --profile final --batch batch_0001 --response reply.txt
-python scripts/build_splits.py --profile final
-python scripts/validate_dataset.py --profile final
-python scripts/analyze_dataset.py --profile final
-python scripts/prepare_manual_audit.py sample --profile final --n 120
-python -m pytest tests -q
-```
-`data/pilot/` is a 32-record pipeline test (texts written by Claude Code) and is **not** part of the dataset.
-
-## Dataset status (Phase 03)
-The 2,080-record dataset (`data/{train,validation,test}.jsonl`, 1600/240/240) is generated and passes all automated checks (`validate_dataset.py`, `deduplicate_dataset.py`, family isolation; the full 356-test suite passes, see Quick start). Messages were written directly by Claude Code (no templates, no external API) from seeded label scenarios; a separate LLM-assisted semantic audit (`docs/SEMANTIC_AUDIT.md`) found and fixed 37 text defects. **An AI-assisted human verification of 121 records was completed (108 accept / 13 correct / 0 reject, `docs/HUMAN_AUDIT_REPORT.md`) and the splits are frozen (`data/DATASET_MANIFEST.json`; `python scripts/freeze_dataset.py --profile final --verify`).** To redo the audit: `python scripts/prepare_manual_audit.py summarize --profile final --sheet data/audit/manual_audit_sheet.csv`, rebuild with `--overrides data/audit/overrides.jsonl --exclude data/audit/rejected_ids.txt`, then validate, deduplicate and freeze.
-
-### Human audit page (Phase 03, v2 with AI suggestions)
-Build (only needed if the sheet or `data/audit/ai_suggestions.json` changes): `python scripts/build_review_ui.py` → `data/audit/review_ui.html`.
-Launch: double-click `data/audit/review_ui.html` (Chrome/Edge/Firefox; offline). Enter your name once. Each record shows the message, the **original expected** annotations, the **AI-suggested** annotations (differences highlighted) and your answer. Press **Verified** to confirm the AI-suggested values are correct (recorded as `accept` if they equal the original, otherwise as `correct` with an error category), or **Not Verified** to unlock the six fields, edit them and **Save**, or **Reject record**. After each saved decision the page jumps to the next undecided record. The AI suggestions are not a review: `reviewed_*` stays blank until you press a decision button. Progress autosaves in the browser (same browser, same file path); *Backup JSON* / *Import…* move it elsewhere. **Export CSV** downloads `manual_audit_sheet_reviewed.csv`; save it over `data/audit/manual_audit_sheet.csv`, then run `python scripts/prepare_manual_audit.py summarize --profile final --sheet data/audit/manual_audit_sheet.csv`.
-
-### Final dataset (frozen 2026-12-10)
-`data/{train,validation,test}.jsonl` = 1600/240/240. Rebuild only with `python scripts/build_splits.py --profile final --overrides data/audit/overrides.jsonl --exclude data/audit/rejected_ids.txt`. The audit is *AI-assisted verification of a 121-record sample by one reviewer*, not independent annotation; its 89 % acceptance rate is not model accuracy.
-
-## Evaluation (Phase 04 — infrastructure; real baseline and fine-tuned results: see Results above)
-`python scripts/evaluate.py --config configs/baseline.yaml --check-only` verifies the frozen dataset hashes. The real baseline needs a GPU (Colab T4): see the Colab commands in `docs/EVALUATION_SPEC.md` §10. Code: `src/prompts.py`, `src/parsing.py`, `src/model_loader.py`, `src/generation.py`, `evaluation/metrics.py`, `scripts/evaluate.py`. Strict scoring is the headline; normalized/recovered views are secondary. Test split requires `--confirm-test`. Verified baseline and fine-tuned results are in `artifacts/baseline/evidence_20261210/` and `artifacts/kaggle/evidence_20261211T074615Z/` (summarised in `artifacts/analysis/phase07/verified_evaluation.json`).
-
-## Fine-tuning (Phase 05 pipeline; trained in Phase 06 on a Kaggle T4)
-`python scripts/train.py --config configs/training.yaml --check-config` validates config, dataset hashes, split leakage and reports the production gates. Production training refuses to start without Phase 01B GPU evidence and a complete baseline for the same model/revision/data/prompt; `--diagnostic --tiny-model` runs the whole pipeline on a tiny random CPU model (non-production, not evidence). Method: LoRA r16/α32 on all 7 projections, fp16 autocast + GradScaler (fp32 adapters), response-only loss on JSON + `<|im_end|>`, max_seq_len 768 (measured: examples are 528–709 tokens), best adapter by validation loss. Colab commands:
-```
-# 0. setup (same for every Colab session)
-!git clone https://github.com/AbhiKesarwani/Digital-Darwin-Home-Assignment.git
-%cd Digital-Darwin-Home-Assignment/section_b
-!pip install -q -r requirements.txt          # provisional pins; record `pip freeze`
-from google.colab import drive; drive.mount('/content/drive')
-# 1. config + data + leakage + gate report (no model)
-!python scripts/train.py --config configs/training.yaml --check-config
-!python scripts/train.py --config configs/training.yaml --token-stats          # real tokenizer; must report n_over_max_seq_len 0
-# 2. Phase 01B GPU evidence at the TRAINING shape (micro-batch 2 x 768)
-!python scripts/gpu_smoke_test.py --model-id Qwen/Qwen3-1.7B --revision 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e --out-dir artifacts/phase01 --max-len 768 --micro-batch 2 --grad-accum 8
-#    if it OOMs: --micro-batch 1 --grad-accum 16 (and set training.micro_batch_size 1, gradient_accumulation_steps 16 in the yaml) and/or --grad-ckpt (and training.gradient_checkpointing true); the gate compares them all
-# 3. baseline FIRST (Phase 04): validation, then test once
-!python scripts/evaluate.py --config configs/baseline.yaml --split validation
-!python scripts/evaluate.py --config configs/baseline.yaml --split test --confirm-test
-# 4. production training (Phase 06) -> refuses unless every gate passes
-!python scripts/train.py --config configs/training.yaml --gpu-evidence artifacts/phase01/runs/<RUN>/smoke_test.json --output-dir /content/drive/MyDrive/dd_sectionb/training
-# 5. after a disconnect: same command + --resume (refuses if config/data/prompt/tokenizer fingerprint changed)
-!python scripts/train.py --config configs/training.yaml --gpu-evidence artifacts/phase01/runs/<RUN>/smoke_test.json --output-dir /content/drive/MyDrive/dd_sectionb/training --resume
-```
-Outputs (`<output-dir>/qwen3-1.7b-lora-r16/`): `run_metadata.json`, `trainable_parameters.json`, `schedule.json`, `train_log.jsonl`, `loss_history.json` (train/val/lr), `loss_curve.png`, `training_summary.json` (duration, throughput, peak GPU memory, reload check), `best_adapter/` (adapter + tokenizer + metadata), `checkpoints/step-N/` (resume only; never committed). Copy everything except weights/checkpoints into `artifacts/training/` in the repo; publish `best_adapter` to Hugging Face (Phase 11).
-
-## Colab execution
-`notebooks/master_gpu_execution.ipynb` orchestrates the GPU smoke test, baseline and training; follow `docs/COLAB_RUNBOOK.md`.
-Verified on a Colab T4 (archived evidence in `artifacts/`): the Phase 01B smoke test (2×768, fp16) and the Phase 04 base-model
-baseline (test, strict: valid JSON 1.0, schema 0.996, field-F1 0.821, exact match 0.333). The first fine-tuning run finished
-its optimization but was lost before finalization (see Phase 06 recovery in `docs/IMPLEMENTATION_PLAN.md`); the Colab run was lost; training was
-re-run on **Kaggle** (`notebooks/kaggle_gpu_execution.ipynb`, `docs/KAGGLE_RUNBOOK.md`) with a verified private Hugging Face backup, adapter reload check (max logit diff 0.0) and fine-tuned evaluation in the same session. Archived evidence: `artifacts/kaggle/`.
+[answers.md](answers.md) answers the four questions with working; `python scripts/verify_answers.py` re-derives the numbers.

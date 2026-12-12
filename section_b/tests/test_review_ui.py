@@ -4,6 +4,7 @@ import csv
 import json
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -12,7 +13,7 @@ from scripts import build_review_ui as B
 from scripts.prepare_manual_audit import COLUMNS
 
 ROOT = Path(__file__).resolve().parents[1]
-PY = str(ROOT / ".venv" / "Scripts" / "python.exe") if (ROOT / ".venv" / "Scripts").exists() else "python"
+PY = sys.executable
 
 
 def _sheet(tmp_path, n=4):

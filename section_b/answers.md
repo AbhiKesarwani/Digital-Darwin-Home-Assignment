@@ -29,10 +29,10 @@ If k and v were not grouped (16 heads, 2048 outputs) each would cost 65,536 and 
 ## Q2. LoRA scaling
 
 The adapted layer computes `h = W x + s · B A x`.
-* **Standard LoRA:** `s = alpha / r = 32 / 16 =` **2**. Dividing by `r` keeps the update magnitude roughly independent of the rank when
-  `alpha` is fixed.
-* **rsLoRA (rank-stabilized):** `s = alpha / √r = 32 / 4 =` **8**. With `s ∝ 1/r` the update shrinks as the rank grows, so learning
-  slows for large `r`; `1/√r` keeps the update (and gradient) scale stable across ranks. Here it is 4× larger than the standard factor.
+* **Standard LoRA:** `s = alpha / r = 32 / 16 =` **2**. The original LoRA paper's motivation for dividing by `r` is that it reduces the
+  need to retune hyper-parameters (such as the learning rate) when the rank is changed.
+* **rsLoRA (rank-stabilized):** `s = alpha / √r = 32 / 4 =` **8**. The rsLoRA paper argues that at higher ranks `1/r` scales the update
+  down too much, so learning is suppressed, and that `1/√r` keeps its scale stable across ranks. Here it is 4× larger than the standard factor.
 
 This project uses the standard factor (`use_rslora=False`), i.e. `s = 2`.
 
@@ -60,7 +60,8 @@ perturbed one, and no early noise is added to the base model's behaviour.
 
 **Why `A ≠ 0`.** Let `h = Wx + s·B A x` and `g = ∂L/∂h`. Then
 `∂L/∂B = s · g (A x)ᵀ` and `∂L/∂A = s · Bᵀ g xᵀ`.
-At initialisation `A` is random (PEFT uses Kaiming-uniform), so `∂L/∂B ≠ 0` and `B` moves immediately; `∂L/∂A = 0` because `B = 0`
+At initialisation `A` is random (PEFT uses Kaiming-uniform), so `∂L/∂B` is generally non-zero (it vanishes only in degenerate cases such as
+`g = 0` or `A x = 0`) and `B` moves on the first step; `∂L/∂A = 0` because `B = 0`
 (measured: max |grad B| = 10.3, max |grad A| = 0.0). After the first update `B ≠ 0`, and `A` receives gradients too (measured 192.7).
 If both were zero, both gradients would vanish and training would never start (a saddle point); if `A` were zero and `B` random, the roles
 swap but the symmetry argument is the same. Only one factor needs to be zero to keep `ΔW = 0`, and the random one breaks symmetry.
@@ -70,8 +71,9 @@ LoRA wrapper by the plain `nn.Linear` carrying `W_merged`, and returns the under
 (verified: weights equal `W + s·B A` and outputs match the adapter model). Consequences:
 * **Inference cost:** no extra matmuls — the merged model is as fast as the base model and loadable without PEFT.
 * **Precision:** `ΔW` is small relative to `W`; adding it in float16 rounds away low-order bits (the merge is lossy in fp16, and worse
-  for a 4-/8-bit-quantised base, where the merge needs dequantisation or is unsupported/lossy). Merge in float32 or bfloat16 and cast,
-  and re-evaluate the merged model rather than assuming it equals the adapter model.
+  for a 4-/8-bit-quantised base, where the merge needs dequantisation or is unsupported/lossy). To minimise rounding error, merge in
+  float32 and cast afterwards. bfloat16 has a greater dynamic range than float16 but lower significand precision, so it does not help here.
+  Re-evaluate the merged model rather than assuming it equals the adapter model.
 * **Adapter management:** after `merge_and_unload()` the adapter cannot be removed or swapped (use `merge_adapter()`/`unmerge_adapter()`
   to keep that option), a merged checkpoint is full-model size (~3.4 GB in fp16) instead of ~70 MB, and a single base can no longer serve
   several task adapters. That is why this project ships the small adapter on top of the pinned base revision.
