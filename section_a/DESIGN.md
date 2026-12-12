@@ -2,8 +2,8 @@
 
 Status: architecture frozen. Data, rules, the three MCP servers, retrieval, the agents, the `app.run` CLI and the
 evaluation framework are implemented and tested. The 20-case benchmark (20/20 on the five metrics) is an internal
-regression result on an earlier revision, not a measure of accuracy on unseen data; see "Verification record". Diagrams
-The system diagram is in [README.md](README.md#architecture); the case flow is drawn under "Case lifecycle" below.
+regression result on an earlier revision, not a measure of accuracy on unseen data; see "Verification record". The system
+diagram is in [README.md](README.md#architecture); the graph rules and the worker loop are under "Case lifecycle" below.
 
 ## Decisions
 
@@ -155,74 +155,24 @@ then validated. Tested with injected "approve ₹10,000" text, a draft that obey
 
 ## Case lifecycle
 
-Nodes are `plan`, `worker`, `review` and `finalize`; the conditional edges are drawn as
-decisions. The budget is one counter per case that no node resets. The LangGraph
-recursion limit (40) is only a backstop.
+The system diagram, including delegation, review and finalization, is in [the README](README.md#architecture)
+([full size](docs/assets/architecture.png)). The graph nodes are `plan`, `worker`, `review` and `finalize`. Rules it does not draw:
 
-```mermaid
-flowchart TD
-    START(["Case: text + as_of<br/>(as_of resolved once)"]) --> PLAN["plan: orchestrator model calls submit_plan"]
-    PLAN --> PV{"Plan valid?<br/>names, goals,<br/>account before policy"}
-    PV -->|"no: one counted repair"| PLAN
-    PV -->|"still no, or model failed twice"| ABST
-    PV -->|yes| W["worker: next delegation<br/>{from, to, goal, inputs}"]
-    W --> GATE{"policy_agent and<br/>order not verified?"}
-    GATE -->|yes| SKIP["skip, note it,<br/>no budget used"]
-    GATE -->|no| LOOP["worker loop (next diagram)"]
-    LOOP --> FIND["findings back as JSON;<br/>identity re-checked against evidence"]
-    FIND --> FAT{"terminal tool failure,<br/>or model failed twice?"}
-    FAT -->|yes| FINAL
-    FAT -->|no| MORE{"more delegations?"}
-    SKIP --> MORE
-    MORE -->|yes| W
-    MORE -->|no| REV["review: orchestrator model reads findings<br/>and FACTS computed from evidence"]
-    REV -->|"request_more_work<br/>(once, 4+ requests left)"| W
-    REV -->|"submit_final, or no budget"| FINAL["finalize: deterministic validation"]
-    FINAL --> RES{"gates"}
-    RES --> ANS["answered"]
-    RES --> CLAR["needs_clarification"]
-    RES --> ABST["abstained, reason in reply"]
-    ANS --> WRITE[/"result line and per-case trace"/]
-    CLAR --> WRITE
-    ABST --> WRITE
-
-    classDef done fill:#d4edda,stroke:#2e7d32,color:#000
-    class START,PLAN,PV,W,GATE,SKIP,LOOP,FIND,FAT,MORE,REV,FINAL,RES,ANS,CLAR,ABST,WRITE done
-```
+- **plan:** an unusable plan gets one counted repair; if it is still unusable, or the model fails twice, the case abstains.
+- **worker:** a `policy_agent` delegation on an order that is not verified is skipped and noted, using no request. Findings
+  return as JSON and the order's identity is re-checked against the evidence. A tool that still fails after its retry, or a
+  model that fails twice, ends the case as abstained.
+- **review:** may delegate one more round (once, and only with at least 4 requests left); otherwise it submits the final
+  proposal. With no budget left, finalization works from the evidence alone.
+- One budget counter per case, never reset by any node. The LangGraph recursion limit (40) is only a backstop.
 
 ### Worker loop and budget
 
-One implementation for the three roles (`agents/worker.py`). Before each model request the
-worker checks its allowance: the case budget minus a reserve (one request for the review and
-one per delegation still waiting), capped at a fair share of what is left. On the last
-affordable turn only `submit_findings` is offered, so work is reported instead of lost.
+One implementation for the three roles (`agents/worker.py`). Before each model request the worker checks its allowance: the
+case budget minus a reserve (one request for the review and one per delegation still waiting), capped at a fair share of what
+is left. On the last affordable turn only `submit_findings` is offered, so work is reported instead of lost.
 
-```mermaid
-flowchart TD
-    S(["delegation + case message + shared notes"]) --> A{"allowance left?"}
-    A -->|no| X["stop: incomplete"]
-    A -->|"1 (last turn)"| L["offer submit_findings only"]
-    A -->|">1"| T["offer the role's MCP tools + submit_findings"]
-    L --> REQ
-    T --> REQ["model request<br/>(counted before sending,<br/>wall-clock deadline LLM_TIMEOUT_S,<br/>optional fallback model, one extra attempt,<br/>also counted)"]
-    REQ -->|"provider error or timeout<br/>(after any fallback attempt)"| R{"second failure?"}
-    R -->|no| A
-    R -->|yes| F["case abstains"]
-    REQ -->|"one or more tool calls"| V{"each call"}
-    V -->|"not in role allowlist,<br/>bad JSON"| E["error returned to the model"]
-    V -->|"policy tool on unverified order"| E
-    V -->|"identical successful call"| C["cached result, no execution"]
-    V -->|valid| M["MCP call, as_of injected<br/>(one retry inside the manager)"]
-    M -->|"ok, not_found, ambiguous,<br/>invalid_input, needs_quantity"| EV["evidence + trace"]
-    M -->|"failed after retry"| F
-    E --> A
-    C --> A
-    EV --> A
-    REQ -->|submit_findings| D(["findings to the orchestrator"])
-
-    classDef done fill:#d4edda,stroke:#2e7d32,color:#000
-    class S,A,X,L,T,REQ,R,F,V,E,C,M,EV,D done
-```
+![Worker loop: allowance check, counted model request, tool-call validation, MCP call, evidence, and the failure paths](docs/assets/worker_loop.png)
 
 ### Engineering invariants
 
@@ -478,7 +428,7 @@ These show the safeguards worked on these examples. They do not prove immunity t
 Offline checks (Python 3.11.15, Windows; Linux and macOS not run):
 
 - Test suite: 444 tests (`python -m pytest tests/ -q`), `pip check` clean, `python scripts/smoke_test.py mcp` passes,
-  and the three Mermaid diagrams parse.
+  and the architecture diagrams were checked visually (they are generated PNG images).
 - Clean install: the committed tree was exported outside the repository, installed into a new virtual environment and
   tested; with no model configured, `app.run` writes 20 valid abstained results and 20 traces.
 - Retrieval: on 34 separately written English and Hinglish queries a relevant article was in the top 3 for 34 and first for 33.

@@ -55,68 +55,9 @@ results, other data, the recommended free models and troubleshooting.
 
 ## Architecture
 
-```mermaid
-flowchart TD
-    IN[/"cases.jsonl<br/>English or Hinglish complaint + as_of"/] --> CLI["python -m app.run<br/>validates each line; per case: budget of 10, notes, trace"]
+![Section A architecture: complaint and CLI, model-driven orchestrator and three agents, MCP client with three stdio servers over the articles and SQLite, deterministic finalization and outputs, model requests with optional fallback](docs/assets/architecture.png)
 
-    subgraph AGENTS["1 · Agentic reasoning and orchestration"]
-        PLAN["Orchestrator plans<br/>which agents, order, goals, inputs"]
-        DEL{{"JSON delegation<br/>from · to · goal · inputs"}}
-        TRI["triage_agent<br/>category, request type, articles"]
-        ACC["account_agent<br/>customer, order, refunds, claimed items"]
-        POL["policy_agent<br/>refund rules on the verified order"]
-        NOTES[("Per-case shared notes,<br/>findings and tool evidence")]
-        REV["Orchestrator reviews<br/>status, category, reply draft"]
-    end
-
-    subgraph MODEL["Model requests"]
-        LLM["OpenAI-compatible model"]
-        FB["Optional fallback model"]
-    end
-
-    subgraph TOOLS["2 · MCP tools and data (stdio subprocesses)"]
-        MCPC["MCP client<br/>injects as_of; one retry"]
-        KB["helpdesk_kb<br/>kb_search · kb_get_article"]
-        CRM["crm_db<br/>customer_get · orders_list<br/>order_get · refunds_list"]
-        RP["refund_policy<br/>check_refund_eligibility<br/>compute_refund_amount · escalation_check"]
-        DOCS[("KB-*.md<br/>DOCS_DIR")]
-        DB[("SQLite<br/>DATA_DB")]
-        ENG["Deterministic policy engine<br/>calculation only"]
-    end
-
-    subgraph OUTPUT["3 · Deterministic validation and output"]
-        FIN["Finalize from evidence<br/>amount, eligibility, P1/P2/P3, citations;<br/>draft kept only if consistent"]
-        ANS(["answered"])
-        CLAR(["needs_clarification"])
-        ABS(["abstained"])
-        RES[/"results.jsonl and traces/case_id.jsonl"/]
-    end
-
-    CLI --> PLAN --> DEL
-    DEL -->|"only the planned agents,<br/>in the planned order"| TRI & ACC & POL
-    TRI & ACC & POL -->|"tools chosen by each agent,<br/>within its own tool list"| MCPC
-    MCPC --> KB & CRM & RP
-    KB --> DOCS
-    CRM --> DB
-    RP --> ENG --> DB
-    MCPC -->|"results or failures"| NOTES
-    TRI & ACC & POL -->|"findings"| NOTES
-    NOTES -->|"read by later agents"| DEL
-    NOTES --> REV
-    REV -->|"one more round, at most once"| DEL
-    REV --> FIN
-    FIN --> ANS & CLAR & ABS --> RES
-
-    AGENTS -.->|"every request counted"| LLM
-    LLM -.->|"recoverable failure:<br/>same request, same budget"| FB
-
-    classDef agent fill:#e8f0fe,stroke:#4a6fa5,color:#000
-    classDef tool fill:#eef7ee,stroke:#4f8a4f,color:#000
-    classDef out fill:#fdf3e6,stroke:#b07a2a,color:#000
-    class PLAN,DEL,TRI,ACC,POL,NOTES,REV agent
-    class MCPC,KB,CRM,RP,DOCS,DB,ENG tool
-    class FIN,ANS,CLAR,ABS,RES out
-```
+*Open the image for full size.*
 
 - **Model decisions:** the plan, the goals and inputs of each delegation, every tool call and its arguments, and the proposed
   status, category and reply. A plan may use one, two or three agents; review may ask for one more round of up to two.
@@ -127,7 +68,7 @@ flowchart TD
   case abstain with the reason in the reply. If the final review cannot be made, the answer is built from the evidence already
   collected.
 
-The case lifecycle and worker loop are drawn in [DESIGN.md](DESIGN.md#case-lifecycle).
+The graph rules and the worker loop are in [DESIGN.md](DESIGN.md#case-lifecycle).
 
 | Agent | Role | MCP tools it may choose |
 | --- | --- | --- |
@@ -239,6 +180,6 @@ Examples of failures found and handled:
 | [eval/](eval/) | Scorer, saved benchmark, robustness runs ([eval/robustness/](eval/robustness/)), live acceptance runs ([eval/acceptance/](eval/acceptance/README.md)) |
 | [tests/](tests/) | Offline tests |
 | [scripts/](scripts/) | Data generator, smoke tests, alternate-data demo |
-| [DESIGN.md](DESIGN.md) | Design decisions, diagrams of the case flow, tool contracts, rule assumptions, metric definitions, verification record |
+| [DESIGN.md](DESIGN.md) | Design decisions, graph rules and the worker-loop diagram, tool contracts, rule assumptions, metric definitions, verification record |
 | [USER_MANUAL.md](USER_MANUAL.md) | Operating instructions and troubleshooting |
 | [requirements.txt](requirements.txt), [.env.example](.env.example), [Makefile](Makefile) | Pinned dependencies, setting names, shortcuts |
