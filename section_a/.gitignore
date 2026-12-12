@@ -7,3 +7,5 @@ __pycache__/
 .pytest_cache/
 out/
 # data/ (including the SQLite file) is part of the submission: do not ignore it.
+# Robustness run outputs are submission evidence; other out/ folders stay ignored.
+!eval/robustness/*/out/

@@ -294,7 +294,7 @@ it was not configurable.
 None remaining. The earlier OpenRouter HTTP 402 blocker (previous account) is resolved by the new key; all live checks that were pending here
 (G07, G09, G16-G20, the alternate-data cases and the injection cases) were completed in Phase 4B on the final revision.
 
-## Phase 4: Evaluation and robustness. 4A COMPLETE (`e860747`); 4B COMPLETE (uncommitted, pending your review)
+## Phase 4: Evaluation and robustness. 4A COMPLETE (`e860747`); 4B COMPLETE (committed by you as `c1afeac`)
 
 Baseline: Phase 3 and the token-limit fix are committed locally as `871750a` (not pushed). No secrets in the commit
 (`.env`, venv, caches ignored; key-pattern scan clean).
@@ -360,7 +360,8 @@ and golden answers are unchanged.
 
 Final code verification: `python -m pytest tests -q`: **359 passed, 0 failed** (354 baseline + 5 regression tests); `pip check` clean.
 Maximum 10 model requests in any case in every run; no budget violations.
-`eval/results.json` records `git_commit: e860747` and `working_tree_dirty: true` because Phase 4B changes are not committed yet.
+`eval/results.json` records `git_commit: e860747` and `working_tree_dirty: true` because the Phase 4B changes were not committed
+when it ran. This metadata is left as recorded. Provenance of the benchmarked source is established in Phase 5A below.
 
 Honest scope: this is an internal regression benchmark. The prompts were corrected using failures on these 20 cases, so 20/20 is optimistic for
 unseen messages (not measured). One run per revision. See README for limitations.
@@ -375,10 +376,44 @@ not looser; scores on the incomplete run are unchanged. Tests: +3 in `tests/test
 Phase 4B acceptance: `eval/results.json` comes from a real run on all 20 cases, `evaluation_complete: true`, then failure analysis. MET.
 Verify: `make eval` (or `python -m eval.evaluate`); about 165 model requests, about 6 minutes, needs OpenRouter credit.
 
-## Phase 5: Documentation, audit, packaging. NOT STARTED (2 h)
+## Phase 5: Documentation, audit, packaging. 5A AUDIT COMPLETE; 5B NOT STARTED
+
+### 5A: independent audit (offline, no model calls)
+
+Provenance of the final benchmark. `eval/results.json` truthfully records `e860747` + dirty tree. The benchmarked source equals
+commit `c1afeac`:
+- Every file under `app/ core/ agents/ mcp_servers/ services/ data/` and `eval/metrics.py`, `eval/evaluate.py`,
+  `eval/reply_rules.json` was last written by 06:55 IST (latest: `agents/replies.py`). The benchmark ran 07:00:47 to 07:05:18 and
+  the robustness runs 07:06 to 07:07. `c1afeac` was committed at 09:49. Tests and docs changed after the run; production code did not.
+- Working tree vs `c1afeac` for those paths: no difference. Tree hashes at `c1afeac`: `agents` 06ac2ef4da0c (changed from
+  e860747's ab6b7b671dac), `app` f7ecd9f6432b, `core` abb22f837422, `mcp_servers` 6782dfcc8c75, `services` b6fc4c116953,
+  `data` cf8faac16bea (all four unchanged since e860747); `eval/metrics.py` 63988f6b7695, `eval/evaluate.py` 59bc232c5704.
+- This is file-timestamp evidence, not a cryptographic record taken at run time.
+
+Checks done:
+- [x] Secret scan: the `.env` key (length 73) is in no file at HEAD and in no commit in history; `.env` ignored; key-pattern grep clean
+- [x] Requirement matrix against the assignment text (reported in the audit; no FAIL, items marked PARTIAL are listed below)
+- [x] Independent re-score (scratch script that imports no project code): fields 20/20, agents 20/20, citations 20/20,
+      requests 165 (max 10, min 5), replies at most 44 words. Tool choice is **18/20 by literal tool name**; G12 and G14 pass
+      only through the case-aware `refunds_list` alternatives (G12 via `escalation_check`, G14 via `order_get`)
+- [x] Traces: 20 files, every line has all 7 fields; 108 delegations, each with `from, to, goal, inputs`
+- [x] `python -m pytest tests -q`: **359 passed**; `pip check` clean; Mermaid 3/3 parse and match `agents/graph.py`
+- [x] Robustness evidence preserved: `eval/robustness/*/out/` un-ignored; the INJ3 hostile article (previously only in a temp folder)
+      copied to `eval/robustness/injection_article/KB-A99.md`
+
+Findings (no production code changed in 5A; fixes proposed, awaiting approval):
+- MAJOR: `LLM_TIMEOUT_S` is not a total deadline. It is the HTTP client's per-read timeout, so a provider that keeps the connection
+  alive (as in the 716 s hang in `eval/diagnostics/network_outage_run_final_revision/`) can hold a request open indefinitely. README
+  says it "bounds each model request". Proposed fix: wrap `LLMClient._send` in `asyncio.timeout(timeout_s)`, plus one test.
+- MINOR: the production reply check verifies amounts, payment method and no "already paid" claims, but not which product an amount
+  is attached to (only the eval checks that). Not observed in the 25 live final-revision replies.
+- MINOR: citations can include an irrelevant article alongside a relevant one (G13 KB-037 late delivery; INJ3 hostile KB-A99); the
+  citation metric checks existence, provenance and that at least one acceptable article is present, not the relevance of every article.
+- MINOR: `requirements.txt` pins direct dependencies only; transitive versions are not locked.
+- MINOR: G04 reply "no action needed" is not supported by KB-009 (not contradicted either).
 
 - [ ] Diagrams and docs match the code; real example input, output, trace
-- [ ] Requirement audit, clean install, full tests, secret scan
+- [ ] Clean install from the unzipped package
 - [ ] `YourName_code.zip` (`section_a/` and `section_b/`), GitHub link, email items
 
 Acceptance: unzipped copy installs and runs; no secrets; repository opens when signed out.
