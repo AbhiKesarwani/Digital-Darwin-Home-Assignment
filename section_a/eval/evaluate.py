@@ -92,11 +92,19 @@ def tree_dirty() -> bool | None:
         return None
 
 
+def _portable(path: Path) -> str:
+    """Path relative to the project when inside it, so results.json holds no machine-specific path."""
+    try:
+        return Path(path).resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        return str(path)
+
+
 def write_results(summary: dict[str, Any], path: Path, *, mode: str, model: str | None, run_dir: Path) -> None:
     document = {
         "mode": mode,  # live_run: produced by this command's own application run; score_only: scored an existing run
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "model": model, "git_commit": git_commit(), "working_tree_dirty": tree_dirty(), "run_dir": str(run_dir),
+        "model": model, "git_commit": git_commit(), "working_tree_dirty": tree_dirty(), "run_dir": _portable(run_dir),
         "cases_scored": len(summary["cases"]),
         "definitions": DEFINITIONS,
         **summary,

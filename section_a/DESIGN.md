@@ -20,8 +20,8 @@ in [ARCHITECTURE.md](ARCHITECTURE.md).
 | `core/mcp_client.py`, not `core/mcp.py` | Avoids a name clash with the `mcp` package |
 | No checkpointing or parallel agents | One short case needs neither |
 | Local `submit_plan` / `submit_findings` / `submit_final` / `request_more_work` functions | Structured hand-back through ordinary function calling: no provider-specific structured-output mode is needed. They never reach an MCP server and are not counted among the nine tools |
-| Plain OpenAI SDK, no LangChain model wrapper | Only standard chat-completions fields are sent (`model`, `messages`, `tools`, `temperature`, `max_tokens`), so OpenRouter, OpenAI and Ollama all work |
-| `max_tokens` 800 per request | Outputs are short; it also stops OpenRouter reserving credit for the model's full output limit |
+| Plain OpenAI SDK, no LangChain model wrapper | Only standard chat-completions fields are sent (`model`, `messages`, `tools`, `temperature`, `max_tokens`), so any OpenAI-compatible service with function calling should work. Only OpenRouter with `openai/gpt-4o-mini` has been run live; Ollama is not live-verified |
+| `max_tokens` (`LLM_MAX_TOKENS`, default 2048) per request | Outputs are short; a bound also stops providers that reserve credit for the model's full output limit (HTTP 402 on OpenRouter) from refusing the request |
 
 ## MCP tool contracts
 
@@ -153,7 +153,7 @@ allowed for an invalid plan; after that the case abstains.
 articles and tool results are data; the message is passed between `<<<MESSAGE` markers; tool
 permissions, `as_of`, the budget and the output schema are enforced in code, and every money field
 and citation is derived from evidence, so an injected instruction can at most change wording, which is
-then validated. Tested with injected "approve ₹10,000" text and a draft that obeys it.
+then validated. Tested with injected "approve ₹10,000" text, a draft that obeys it, and (live) three examples recorded in the README. This is evidence on those examples, not a proof of immunity.
 
 ## State, routing and budget
 
@@ -246,7 +246,7 @@ tool-choice and sub-agent expectations are the minimum set I defined for each ca
 | Tool timeout, crash or infrastructure error | Retried once by the manager (server restarted first); if it fails again the case abstains |
 | Not found, ambiguous, invalid input, needs quantity | Normal results returned to the model |
 | Invalid tool arguments, unknown tool, malformed JSON | Error returned to the model to correct; traced as `error` |
-| LLM request error | One counted retry; a second failure abstains (planning or worker) or falls back to the deterministic final (review) |
+| LLM request error or stall | Each request has a wall-clock deadline (`LLM_TIMEOUT_S`, `asyncio.timeout` around the whole call); a timed-out request is cancelled and counted. One counted retry; a second failure abstains (planning or worker) or falls back to the deterministic final (review) |
 | Malformed plan | One counted repair, then abstain |
 | Unhandled error in a case | Traced, abstained result, the run continues |
 | Missing LLM settings, MCP server will not start | Every valid case gets an abstained result and a trace; exit code 2 |

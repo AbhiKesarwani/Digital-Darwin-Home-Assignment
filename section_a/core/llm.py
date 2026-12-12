@@ -5,12 +5,16 @@
   that fails is still counted. When the budget is spent, `chat` raises
   BudgetExhausted without sending anything, so an eleventh request is impossible.
 * SDK retries are disabled (max_retries=0); any retry is an explicit, counted call.
+* Each request has a wall-clock deadline (timeout_s, LLM_TIMEOUT_S) around the whole awaited call, so a
+  provider that keeps the connection alive but never finishes cannot hold a case open. A timed-out request
+  is counted like any other failed request.
 * Only standard chat-completions fields are sent (model, messages, tools,
   temperature), so OpenRouter, OpenAI, Ollama and similar servers all work.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
 import time
 from dataclasses import dataclass, field
@@ -85,6 +89,7 @@ class LLMClient:
                  max_tokens: int = 2048, transport: Transport | None = None) -> None:
         self.model = model
         self.max_tokens = max_tokens
+        self.timeout_s = timeout_s
         self.credit_problem: str | None = None  # once set, no further request is sent in this run
         self._transport = transport
         self._client = None if transport else AsyncOpenAI(
@@ -123,10 +128,17 @@ class LLMClient:
         return reply
 
     async def _send(self, payload: dict[str, Any]) -> dict[str, Any]:
-        if self._transport is not None:
-            return await self._transport(payload)
-        response = await self._client.chat.completions.create(**payload)  # type: ignore[union-attr]
-        return response.model_dump(exclude_none=True)
+        # asyncio.timeout bounds the whole call; the SDK's own timeout only limits each network wait. On expiry it
+        # cancels the pending request and raises TimeoutError, which chat() records as a failed, counted request.
+        # A cancellation that does not come from this deadline (CancelledError) is never caught here or in chat().
+        try:
+            async with asyncio.timeout(self.timeout_s):
+                if self._transport is not None:
+                    return await self._transport(payload)
+                response = await self._client.chat.completions.create(**payload)  # type: ignore[union-attr]
+                return response.model_dump(exclude_none=True)
+        except TimeoutError:
+            raise LLMError(f"no complete response within {self.timeout_s:g}s") from None
 
 
 def _parse(raw: dict[str, Any], number: int) -> LLMReply:

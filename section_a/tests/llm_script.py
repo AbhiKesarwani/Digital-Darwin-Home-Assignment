@@ -64,9 +64,9 @@ def findings(**fields: Any) -> dict:
 
 
 async def run_case(mcp: McpClientManager | Any, script: Script, text: str, *, as_of: str = AS_OF,
-                   case_id: str = "T1", limit: int = 10) -> tuple[dict, Trace, Budget, dict]:
+                   case_id: str = "T1", limit: int = 10, timeout_s: float = 60.0) -> tuple[dict, Trace, Budget, dict]:
     budget, trace = Budget(limit), Trace()
-    llm = LLMClient("http://unused", "sk-test-secret-key", "scripted", transport=script)
+    llm = LLMClient("http://unused", "sk-test-secret-key", "scripted", transport=script, timeout_s=timeout_s)
     rt = CaseRuntime(case_id, as_of, llm, budget, mcp, trace)
     state = {"case_id": case_id, "message": text, "as_of": as_of, "pending": [], "completed": [], "notes": [],
              "findings": {}, "context": {}, "evidence": [], "errors": [], "extra_rounds": 0, "review": None,

@@ -1,12 +1,15 @@
 """Output-token limit, truncated replies and HTTP 402 handling (regression tests)."""
 
+import asyncio
+import time
+
 import pytest
 import pytest_asyncio
 
 from app.config import ConfigError, DEFAULT_MAX_TOKENS, parse_max_tokens
-from core.llm import Budget, LLMClient, LLMCreditError, LLMTruncated
+from core.llm import Budget, LLMClient, LLMCreditError, LLMError, LLMTruncated
 from core.mcp_client import McpClientManager
-from llm_script import Script, call, final, plan, reply, run_case
+from llm_script import Script, call, final, findings, plan, reply, run_case
 
 
 class PaymentRequired(Exception):
@@ -100,3 +103,65 @@ async def test_truncated_plan_gets_one_counted_retry_asking_for_less(mcp):
     retry_messages = script.payloads[1]["messages"]
     assert retry_messages[-1]["role"] == "user" and "cut off" in retry_messages[-1]["content"]
     assert budget.records[0].status == "error" and budget.records[1].status == "ok"
+
+
+# ---- wall-clock deadline on each model request (Phase 5B) ----------------------------------------------------
+
+async def stalled(_payload):
+    """A provider that accepts the request and never answers (keep-alive bytes would not end it either)."""
+    await asyncio.sleep(3600)
+
+
+async def test_normal_response_is_unchanged_by_the_deadline():
+    budget = Budget()
+    result = await chat(client_with(Script([reply(content="hi")]), timeout_s=5), budget)
+    assert result.content == "hi" and budget.used == 1 and budget.records[0].status == "ok"
+
+
+async def test_stalled_request_ends_at_the_deadline_and_counts():
+    budget = Budget()
+    started = time.perf_counter()
+    with pytest.raises(LLMError, match="no complete response within 0.2s"):
+        await chat(LLMClient("http://unused", "k", "m", transport=stalled, timeout_s=0.2), budget)
+    assert time.perf_counter() - started < 2
+    assert budget.used == 1 and budget.records[0].status == "error" and "0.2s" in budget.records[0].error
+
+
+async def test_timeout_then_retry_succeeds_and_both_requests_count():
+    calls = []
+
+    async def transport(payload):
+        calls.append(1)
+        if len(calls) == 1:
+            await asyncio.sleep(3600)
+        return reply(content="ok")
+
+    budget, client = Budget(), LLMClient("http://unused", "k", "m", transport=transport, timeout_s=0.2)
+    with pytest.raises(LLMError):
+        await chat(client, budget)
+    assert (await chat(client, budget)).content == "ok"
+    assert budget.used == 2 and [r.status for r in budget.records] == ["error", "ok"]
+
+
+async def test_outside_cancellation_is_not_swallowed_as_a_timeout():
+    budget = Budget()
+    task = asyncio.create_task(chat(LLMClient("http://unused", "k", "m", transport=stalled, timeout_s=30), budget))
+    await asyncio.sleep(0.05)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+
+async def test_a_stalled_case_abstains_within_budget_and_the_next_case_is_unaffected(mcp):
+    # Both planning requests stall: the case abstains after the one counted retry.
+    result, _t, budget, _s = await run_case(mcp, stalled, "Order O1201 paneer was spoiled", timeout_s=0.2)
+    assert result["status"] == "abstained" and budget.used == 2 and budget.used <= 10
+    # A following case in the same process, with a working model, still answers.
+    ok = Script([
+        plan(("triage_agent", "answer the policy question", {})),
+        reply(call("kb_search", {"query": "refund window perishable items 48 hours"})),
+        findings(category="other", request_type="information", supporting_article_ids=["KB-002"]),
+        final("answered", "other", "information", "Spoiled milk can be reported within 48 hours of delivery.", ["KB-002"]),
+    ])
+    result, _t, budget, _s = await run_case(mcp, ok, "How long do I have to report spoiled milk?", case_id="T2")
+    assert result["status"] == "answered" and budget.used == 4

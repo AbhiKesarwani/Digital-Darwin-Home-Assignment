@@ -36,8 +36,8 @@ cp .env.example .env      # then fill in the values
 
 | Variable | Meaning |
 | --- | --- |
-| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | Any OpenAI-compatible service, including Ollama |
-| `LLM_MAX_TOKENS` | Optional. Output-token limit per model request, 256 to 16384; empty means 2048. Invalid values stop the run with a configuration error. Keep it low on pay-per-token providers: OpenRouter reserves credit for the full limit and answers HTTP 402 if the account cannot cover it |
+| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | Any OpenAI-compatible chat-completions service with native function (tool) calling, hosted or local. Verified live only with `openai/gpt-4o-mini` through OpenRouter. A local Ollama endpoint (`LLM_BASE_URL=http://localhost:11434/v1`, any non-empty key) is supported by configuration but has **not** been run live; the model must support tool calling. Other models may need prompt changes |
+| `LLM_MAX_TOKENS` | Optional. Output-token limit per model request, 256 to 16384; empty means 2048. Invalid values stop the run with a configuration error. Keep it modest on pay-per-token providers: some (OpenRouter, for example) reserve credit for the full limit and answer HTTP 402 if the account cannot cover it |
 | `DATA_DB` | SQLite file; empty means `data/saathi_mart.db` |
 | `DOCS_DIR` | Folder of `KB-*.md` files; empty means `data/docs` |
 
@@ -61,7 +61,8 @@ and `out/traces/<case_id>.jsonl` (`step`, `agent`, `event`, `tool`, `args`, `sta
 * Each case may use at most 10 model requests. One failing case never stops the run. If the model
   settings are missing or an MCP server cannot start, every case is written as abstained (exit code 2).
 * Settings come from the environment, then `.env` (never overriding the environment).
-  `LLM_TIMEOUT_S` (default 60) bounds each model request.
+  `LLM_TIMEOUT_S` (default 60) is a wall-clock deadline on each model request (the whole call, not just each network read): a stalled request is cancelled,
+  counted against the 10-request budget, and treated like any failed request (one counted retry, then the case abstains). The SDK's own retries are disabled.
 * A reply cut off by `LLM_MAX_TOKENS` is never used (even if its JSON happens to parse); it gets one counted retry with a request to be shorter. HTTP 402 is not retried: that case abstains, and the remaining cases are written as abstained without sending more requests (stderr says why).
 
 Example: a real result from the development model (`openai/gpt-4o-mini` via OpenRouter),
@@ -177,8 +178,14 @@ These show the safeguards worked on these examples. They do not prove immunity t
 - Requests per case are 5-10 (mean 8.25); two cases used all 10, leaving no headroom for another round.
 - Scoring of replies is word-based; the expected tool and agent sets are the minimum I defined; the citation metric allows extra relevant-looking articles.
 - A hostile article can still be cited; identity checking is a support check, not authentication.
+- **Two tool-choice figures.** The headline `tool_choice_accuracy` accepts evidence-equivalent tools for `refunds_list` (G12 via `escalation_check`, which returned the three earlier refunds; G14 via `order_get`, which returned the order's own refund). Requiring the literal tool names would score 2 cases lower.
+- **Citation provenance is not semantic relevance.** The metric checks that every citation exists, was returned by a tool in the case, belongs to the customer's order, and that at least one acceptable article is present. An additional, irrelevant article can still pass.
+- **One expected-abstention case** (G15) among the 20, plus two expected clarifications: the abstention metric rests on a single case.
+- **Model-written replies**: production code checks amounts, payment method and "already paid" claims in the model's draft, but not which product an amount is next to; only the evaluation does that. The deterministic fallback replies are template-built and name only refundable items beside the amount.
+- **Provider**: tested with one model (`openai/gpt-4o-mini` via OpenRouter). Ollama and other providers are supported by configuration only.
+- **Prompt injection**: resistance is demonstrated only on the three tested examples above; it is not proven in general.
 
-Reproduce: `make eval` or `python -m eval.evaluate` (calls the model, about 165 requests, about 6 minutes). Needs real OpenRouter credit.
+Reproduce: `make eval` or `python -m eval.evaluate` (calls the configured model, about 165 requests, about 6 minutes; it needs a working `LLM_*` configuration and, for pay-per-token providers, credit).
 
 ## Data and rules (Phase 1)
 
