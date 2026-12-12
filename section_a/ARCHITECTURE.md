@@ -1,6 +1,6 @@
 # Saathi Mart — System Architecture
 
-> **Green nodes are implemented and tested (Phases 1-4A).** The scoring code exists; the paid 20-case run is Phase 4B.
+> **Green nodes are implemented and tested.** Live verification status is recorded in [README.md](README.md).
 > The diagrams describe the code as it is: `agents/graph.py`, `agents/worker.py`, `agents/finalize.py`,
 > `core/llm.py`, `core/mcp_client.py`, `app/run.py`.
 
@@ -128,4 +128,4 @@ flowchart TD
 - Cases are isolated: their own budget, cache, evidence and trace. One failure never stops the run.
 - Expected answers (`data/expected.jsonl`) are never read by the application or its prompts; `eval/` reads them only after the run, and an infrastructure failure is never credited.
 
-See [DESIGN.md](DESIGN.md) for contracts, rules and assumptions, and [phase.md](phase.md) for verification status.
+See [DESIGN.md](DESIGN.md) for contracts, rules, assumptions and the verification record.

@@ -4,16 +4,16 @@ A multi-agent system that reads a grocery customer's complaint (English or
 Hinglish), checks orders and refunds over MCP, applies the refund rules and
 drafts a short reply, asks a question, or abstains.
 
-> **Status: Phases 0-3 implemented.** The multi-agent application runs end to end:
-> orchestrator and three sub-agents on a LangGraph graph, the three MCP servers (nine
-> tools), deterministic refund rules, per-case traces, and the evaluation scorer (`eval/`).
-> **Internal regression benchmark: 20/20 on all five metrics** (`eval/results.json`, details below). That is
-> a score on the 20 cases the system was developed against, **not** a measure of accuracy on unseen data.
-> See [phase.md](phase.md) for verified results.
+An orchestrator and three sub-agents on a LangGraph graph, three MCP servers (nine tools) over stdio,
+deterministic refund rules, per-case traces and an evaluation scorer.
 
-Documents: [ARCHITECTURE.md](ARCHITECTURE.md) (diagrams and invariants),
-[DESIGN.md](DESIGN.md) (decisions, tool contracts, assumptions, compliance map),
-[phase.md](phase.md) (verified progress).
+> **Internal regression benchmark: 20/20 on all five metrics** (`eval/results.json`, details below). That is a score on the
+> 20 cases the system was developed against, produced by an earlier revision and another model. It is **not** a measure of
+> accuracy on unseen data, of the current revision or of the current free models.
+
+Documents: [USER_MANUAL.md](USER_MANUAL.md) (setup, running, reading results, troubleshooting),
+[ARCHITECTURE.md](ARCHITECTURE.md) (diagrams and invariants),
+[DESIGN.md](DESIGN.md) (decisions, tool contracts, assumptions, compliance map, verification record).
 
 ## Responsibilities
 
@@ -29,10 +29,12 @@ Documents: [ARCHITECTURE.md](ARCHITECTURE.md) (diagrams and invariants),
 Python 3.11.
 
 ```bash
-python3.11 -m venv .venv311 && source .venv311/bin/activate   # Windows: .venv311\Scripts\activate
-make install              # inside the venv; never the Anaconda base interpreter
+python3.11 -m venv .venv311 && source .venv311/bin/activate   # Windows: py -3.11 -m venv .venv311; .venv311\Scripts\activate
+python -m pip install -r requirements.txt                    # or: make install. Inside the venv
 cp .env.example .env      # then fill in the values
 ```
+
+[USER_MANUAL.md](USER_MANUAL.md) has the full PowerShell and Linux/macOS steps.
 
 | Variable | Meaning |
 | --- | --- |
@@ -105,8 +107,9 @@ make eval                                  # same as the next line
 python -m eval.evaluate                    # Windows or anywhere without make
 ```
 
-This **calls the configured model** for all 20 golden cases (about 9-10 requests each), writes the
-application output to `eval/run/` and the scores to `eval/results.json`. Scoring uses `data/expected.jsonl`
+This **calls the configured model** for all 20 golden cases (up to 10 requests each), writes the
+application output to `eval/run/` and the scores to `eval/results.json`, **overwriting the shipped evidence**. To keep it, add
+`--run-dir out/benchmark --results out/benchmark/results.json`. Scoring uses `data/expected.jsonl`
 only after the run. Without any model call you can score an existing run:
 
 ```bash
@@ -159,7 +162,8 @@ that one model, never as account exhaustion.
 | Re-run of the 20-case benchmark on `b4d2622` | `b4d2622` | **Incomplete.** G01-G12 all scored correct on the four case-level metrics (8-10 requests each, three of them 10), then HTTP 402 (the account had no credit) stopped the run before G13 finished. G13-G20 were not run. These partial results are kept outside the package and are not a benchmark |
 | Point-in-time refund history fix (refunds created at or after `as_of` are ignored; `crm_db.order_get` and `refunds_list` take an optional runtime-injected `as_of`) | The commit after `5099f9d` | **Offline only**: 392 automated tests pass (28 new), real-MCP reproduction of two manual-test failures (₹249.55 became ₹321.00; ₹48.00 became ₹120.00). **Not live-validated** and not covered by the packaged benchmark or robustness runs, which pre-date it. None of the 20 benchmark cases mentions an order with a refund at or after its `as_of` |
 | Optional model fallback (`core/llm.py`) | `9d0cef1` (current application code) | 444 automated tests pass (52 for the fallback); mutation checks fail as expected. Offline only for the fallback itself |
-| Live checks after those changes | `9d0cef1` | FIN_06 end to end on Nemotron passed (with the point-in-time fix); a Meta Muse Ember tool-calling smoke test passed. No benchmark run on this code |
+| Live checks after those changes | `9d0cef1` | FIN_06 end to end on Nemotron passed (with the point-in-time fix), saved in `eval/acceptance/fin_06/`; a Meta Muse Ember tool-calling smoke test passed. No benchmark run on this code |
+| 20 additional manual cases: `data/manual_cases.jsonl`, `data/expected_ans.md` | Written after `9d0cef1` | Expected values derived from the raw database and the rules. **Not run against any live model**; not part of the benchmark |
 
 So the packaged 20/20 is **not a benchmark of the current revision or of the current models**. Since the benchmarked source, the application
 gained a per-request deadline, point-in-time refund history and the optional fallback, and the configured models changed from `openai/gpt-4o-mini`
@@ -229,6 +233,9 @@ These show the safeguards worked on these examples. They do not prove immunity t
 - **Two tool-choice figures.** The headline `tool_choice_accuracy` accepts evidence-equivalent tools for `refunds_list` (G12 via `escalation_check`, which returned the three earlier refunds; G14 via `order_get`, which returned the order's own refund). Requiring the literal tool names would score 2 cases lower.
 - **Citation provenance is not semantic relevance.** The metric checks that every citation exists, was returned by a tool in the case, belongs to the customer's order, and that at least one acceptable article is present. An additional, irrelevant article can still pass.
 - **One expected-abstention case** (G15) among the 20, plus two expected clarifications: the abstention metric rests on a single case.
+  The manual set adds two unanswerable and two unclear cases, but they are unscored and have not been run.
+- **Priority is set by code** from the policy tools' results (P1 escalate, P2 refund due, P3 information), not by `triage_agent`,
+  which reports category and an urgency level.
 - **Model-written replies**: production code checks amounts, payment method and "already paid" claims in the model's draft, but not which product an amount is next to; only the evaluation does that. The deterministic fallback replies are template-built and name only refundable items beside the amount.
 - **Provider**: only OpenRouter has been used live. The benchmark used `openai/gpt-4o-mini`; the current models have the limited live checks listed under "Model fallback". Ollama and other providers are supported by configuration only.
 - **Prompt injection**: resistance is demonstrated only on the three tested examples above; it is not proven in general.
@@ -248,6 +255,7 @@ make test    # python -m pytest tests/ -q
 | `data/docs/KB-001.md` .. `KB-037.md` | 37 help articles: 25 English, 12 Hinglish |
 | `data/cases.jsonl` | 20 golden inputs, in the assignment's input format |
 | `data/expected.jsonl` | Hand-derived expected answers, with a derivation for each. Never read by the application |
+| `data/manual_cases.jsonl`, `data/expected_ans.md` | 20 further manual cases (M01-M20) and their expected answers; not part of `make eval` |
 | `services/policy.py` | Deterministic refund engine (Decimal, no I/O) |
 | `services/db.py` | Schema and parameterized read-only access; honours `DATA_DB` and `DOCS_DIR` |
 | `services/retrieval.py` | BM25 index and English/Hinglish normalization |

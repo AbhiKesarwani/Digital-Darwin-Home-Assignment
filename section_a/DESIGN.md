@@ -1,11 +1,9 @@
 # Design
 
-Status: architecture frozen at Phase 0. Phases 1-3 are implemented and tested: data,
-rules, the three MCP servers, retrieval, the client manager, the agents, the LangGraph
-runtime and the `app.run` CLI. The evaluation framework (`eval/`) is implemented; the
-paid 20-case benchmark has been run: 20/20 on the five metrics on the final revision (an internal regression
-benchmark, see README and phase.md; not a measure of accuracy on unseen data). Diagrams are
-in [ARCHITECTURE.md](ARCHITECTURE.md).
+Status: architecture frozen. Data, rules, the three MCP servers, retrieval, the agents, the `app.run` CLI and the
+evaluation framework are implemented and tested. The 20-case benchmark (20/20 on the five metrics) is an internal
+regression result on an earlier revision, not a measure of accuracy on unseen data; see "Verification record". Diagrams
+are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Decisions
 
@@ -325,7 +323,7 @@ unless marked "planned".
 - `tests/test_alternate_data.py` runs the data and policy layers on an untyped
   database with unfamiliar IDs, paise prices and a bare membership date.
 
-## Alternate-data acceptance criteria (Phase 2): met
+## Alternate-data acceptance criteria: met
 
 - A fresh BM25 index is built from the configured `DOCS_DIR` at startup; none is shipped.
 - Only the configured `DATA_DB` is queried, through `services/db.py` (read-only).
@@ -334,7 +332,8 @@ unless marked "planned".
 - Any `KB-*.md` file works without front matter or metadata; the article ID is the file name.
 - No embeddings or vector stores.
 - `tests/test_mcp_integration.py` replaces both the database and the documents and calls
-  the tools over stdio (ten checks listed in `phase.md`).
+  the tools over stdio: all reads and calculations on unfamiliar IDs and untyped columns, boundary cases, inconsistent rows,
+  no bundled record or article leaking through, index rebuild for a second article folder, and no write to either input.
 
 ## Compliance map
 
@@ -350,3 +349,39 @@ unless marked "planned".
 | CLI, output schema, traces | `app/`, `core/trace.py` | `tests/test_cli.py` | done |
 | 20 cases with expected answers | `data/cases.jsonl`, `data/expected.jsonl` | `tests/test_data.py` | done |
 | `make eval`, five metrics | `eval/evaluate.py`, `eval/metrics.py` | `tests/test_eval.py` (53), `tests/test_cli.py` | done; 20/20 live (internal benchmark) |
+
+Partial against the assignment's wording: `triage_agent` reports the category and an urgency level, while the P1/P2/P3
+priority is computed in code from the policy results; the benchmark has one unanswerable case (two more are in the unscored
+manual set); `requirements.txt` pins direct dependencies only and does not list `langchain-core`, which
+`agents/graph.py` imports and which is installed by `langgraph`.
+
+## Verification record
+
+Offline checks (Python 3.11.15, Windows; Linux and macOS not run):
+
+- Test suite: 444 tests (`python -m pytest tests/ -q`), `pip check` clean, `python scripts/smoke_test.py mcp` passes,
+  and the three Mermaid diagrams parse.
+- Clean install: the committed tree was exported outside the repository, installed into a new virtual environment and
+  tested; with no model configured, `app.run` writes 20 valid abstained results and 20 traces.
+- Retrieval: on 34 separately written English and Hinglish queries a relevant article was in the top 3 for 34 and first for 33.
+- Data: the same seed reproduces the database; the 13 refund cases agree by hand derivation, the engine and an independent
+  exact-fraction recomputation from SQL.
+- Mutation checks on window edges, limits, Gold expiry, credential forwarding, retry rules, scoring rules and the fallback
+  made tests fail, as intended.
+- Secret scan: the API key is in no tracked file and no commit.
+
+Benchmark provenance:
+
+- `eval/results.json` records `git_commit: e860747` with `working_tree_dirty: true` and the absolute `run_dir` of the machine
+  that produced it. Both are left as recorded.
+- Its source equals commit `c1afeac`: every production file under `app/`, `core/`, `agents/`, `mcp_servers/`, `services/`,
+  `data/` and the scorer was last written by 06:55 IST on 12 Dec 2026, the benchmark ran from 07:00 to 07:05, the robustness
+  runs 07:06 to 07:07, and only tests and documents changed before the commit. This rests on file timestamps.
+- An independent re-score that imported no project code agreed: fields, agents and citations 20/20, 165 model requests
+  (maximum 10), replies at most 44 words. By literal tool name, tool choice is 18/20 (G12 and G14 pass through the
+  evidence-equivalent alternatives described under "Evaluation").
+- Earlier incomplete or invalid runs (no credit, network outage) are kept outside the package and are not benchmarks.
+
+Live checks on the current application code (`9d0cef1`): the FIN_06 case on `nvidia/nemotron-3.5-super-vl:free`
+(`eval/acceptance/fin_06/`) and a tool-calling smoke test of `meta/muse-ember-1.1:free`, as reported by the project owner.
+Not verified: a full case on the fallback model, live fallback activation, Ollama.

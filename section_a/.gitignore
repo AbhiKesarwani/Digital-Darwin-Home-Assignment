@@ -7,9 +7,11 @@ __pycache__/
 .pytest_cache/
 out/
 # data/ (including the SQLite file) is part of the submission: do not ignore it.
-# Robustness run outputs are submission evidence; other out/ folders stay ignored.
+# Robustness and acceptance run outputs are submission evidence; other out/ folders stay ignored.
 !eval/robustness/*/out/
+!eval/acceptance/*/out/
 # Development-only files, kept locally and not part of the submission.
 .vscode/
 Digital_Darwin_-_Home_Assignment_1.docx
 eval/diagnostics/
+phase.md
