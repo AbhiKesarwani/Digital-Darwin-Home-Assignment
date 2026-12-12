@@ -465,6 +465,14 @@ Live verification (run by the project owner, not repeated here):
 
 No runtime, financial, prompt, dataset or golden-answer change in this step: only model examples and status text.
 
+### Final release staging (frozen)
+- [x] `D:\DD_B_staging\section_a` rebuilt with `git archive` of the committed tree: 133 files, 990.2 KiB raw, 304.7 KiB compressed (measured in memory;
+      no ZIP written). The previous release copy of `5099f9d` is kept at `D:\DD_B_staging_5099f9d\`.
+- [x] Verified in that directory with a new Python 3.11.15 venv: `pip check` clean, **444 passed**, MCP smoke PASS, `python -m app.run --input data/cases.jsonl
+      --output ...` with no model configured writes 20 result lines and 20 traces.
+- [x] API key and key-shaped strings: 0 hits. No `.env`, venv, cache, IDE file, `.docx`, diagnostics, `.git` or manual-test file. `.env.example` assigns no values.
+- Known: the retained `eval/results.json` still holds the absolute path of the machine that produced it (`run_dir`); left unchanged as evidence.
+
 ## Phase 5: Documentation, audit, packaging. 5A COMPLETE; 5B COMPLETE except a full benchmark on `b4d2622` (API credit exhausted)
 
 ### 5A: independent audit (offline, no model calls)
