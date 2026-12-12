@@ -376,7 +376,7 @@ not looser; scores on the incomplete run are unchanged. Tests: +3 in `tests/test
 Phase 4B acceptance: `eval/results.json` comes from a real run on all 20 cases, `evaluation_complete: true`, then failure analysis. MET.
 Verify: `make eval` (or `python -m eval.evaluate`); about 165 model requests, about 6 minutes, needs OpenRouter credit.
 
-## Phase 5: Documentation, audit, packaging. 5A COMPLETE; 5B PARTIAL (final live benchmark BLOCKED by exhausted API credit)
+## Phase 5: Documentation, audit, packaging. 5A COMPLETE; 5B COMPLETE except a full benchmark on `b4d2622` (API credit exhausted)
 
 ### 5A: independent audit (offline, no model calls)
 
@@ -439,6 +439,21 @@ BLOCKED: the final 20-case benchmark on `b4d2622`.
   were restored to the Phase 4B benchmark (run on the same source as `c1afeac`, metadata `e860747` dirty). Its provenance is stated in 5A.
 - The alternate-data and three adversarial re-runs were not done (they need paid requests).
 - To resume: add credit (or another key), `python -m eval.evaluate`, then the four robustness runs, manual reply check, doc numbers, diagnostics cleanup.
+
+### 5C: release preparation (no model calls; application code frozen at `b4d2622`)
+- [x] Local archive verified against the committed files (69 diagnostic files: 66 byte-identical, 3 `results.json` identical except line endings), then
+      `eval/diagnostics/`, `.vscode/` and the assignment `.docx` were untracked (`git rm --cached`) and added to `.gitignore`. Archive:
+      `D:\DD_B_local_archive\section_a_phase5b\` (outside the repository, not deleted).
+- [x] Evidence provenance documented (README "Verification status..."): the packaged 20/20 benchmark and the four robustness runs come from source identical to
+      `c1afeac`; `b4d2622` is not benchmarked completely (G01-G12 correct, then HTTP 402). The 20/20 is not presented as a benchmark of the current revision.
+- [x] ARCHITECTURE diagram 3 shows the request deadline; Mermaid 3/3 parse.
+- [x] Credits re-checked once (free account endpoint, not a model request): still `total_credits: 0`, so no benchmark or robustness re-run was attempted.
+- [x] Staging directory `D:\DD_B_staging\section_a\` built with `git archive` of the committed tree (131 files, 920.1 KiB raw, 283.1 KiB compressed in memory; no ZIP written).
+      Verified in place with a clean Python 3.11.15 venv: `pip check` clean, **364 passed**, MCP smoke PASS, `python -m app.run --input data/cases.jsonl --output ...`
+      writes 20 valid abstained lines and traces when no model is configured. No `.env`, venv, cache, IDE file, `.docx` or diagnostics; key and key-pattern scans: 0 hits.
+- Known remaining: `eval/results.json` (the retained Phase 4B file) still contains the absolute path of the machine it ran on (`run_dir`); left unmodified as evidence.
+- Resume when credit is available: `python -m eval.evaluate`, the four runs in `eval/robustness/`, read the replies, replace `eval/results.json`, `eval/run/`
+  and `eval/robustness/*/out/`, then update the provenance table in README and the verdict here.
 
 - [ ] Diagrams and docs match the code; real example input, output, trace
 - [ ] Clean install from the unzipped package
