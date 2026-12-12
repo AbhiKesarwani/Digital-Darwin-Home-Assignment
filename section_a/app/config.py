@@ -47,6 +47,7 @@ class Settings:
     docs_dir: Path
     llm_timeout_s: float = 60.0
     llm_max_tokens: int = DEFAULT_MAX_TOKENS
+    llm_fallback_model: str | None = None
     tool_timeout_s: float = 30.0
     max_llm_calls: int = 10
 
@@ -56,6 +57,10 @@ def load_settings(env_file: Path | None = None) -> Settings:
     missing = [name for name in ("LLM_BASE_URL", "LLM_MODEL") if not os.environ.get(name, "").strip()]
     if missing:
         raise ConfigError(f"missing settings: {', '.join(missing)} (see .env.example)")
+    model = os.environ["LLM_MODEL"].strip()
+    fallback = os.environ.get("LLM_FALLBACK_MODEL", "").strip() or None
+    if fallback == model:
+        raise ConfigError("LLM_FALLBACK_MODEL must differ from LLM_MODEL (leave it empty for no fallback)")
     # Local servers such as Ollama accept any key; an empty one is sent as a placeholder.
     return Settings(
         llm_base_url=os.environ["LLM_BASE_URL"].strip(),
@@ -65,4 +70,5 @@ def load_settings(env_file: Path | None = None) -> Settings:
         docs_dir=docs_dir().resolve(),
         llm_timeout_s=float(os.environ.get("LLM_TIMEOUT_S", "60")),
         llm_max_tokens=parse_max_tokens(os.environ.get("LLM_MAX_TOKENS")),
+        llm_fallback_model=fallback,
     )

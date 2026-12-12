@@ -20,7 +20,7 @@ in [ARCHITECTURE.md](ARCHITECTURE.md).
 | `core/mcp_client.py`, not `core/mcp.py` | Avoids a name clash with the `mcp` package |
 | No checkpointing or parallel agents | One short case needs neither |
 | Local `submit_plan` / `submit_findings` / `submit_final` / `request_more_work` functions | Structured hand-back through ordinary function calling: no provider-specific structured-output mode is needed. They never reach an MCP server and are not counted among the nine tools |
-| Plain OpenAI SDK, no LangChain model wrapper | Only standard chat-completions fields are sent (`model`, `messages`, `tools`, `temperature`, `max_tokens`), so any OpenAI-compatible service with function calling should work. Only OpenRouter with `openai/gpt-4o-mini` has been run live; Ollama is not live-verified |
+| Plain OpenAI SDK, no LangChain model wrapper | Only standard chat-completions fields are sent (`model`, `messages`, `tools`, `temperature`, `max_tokens`), so any OpenAI-compatible service with function calling should work. Only OpenRouter with `openai/gpt-4o-mini` (benchmark) and NVIDIA Nemotron (manual test) have been run live; Ollama, the example fallback model and automatic live fallback are not verified. An optional `LLM_FALLBACK_MODEL` (same endpoint and key) is handled inside `core/llm.py::LLMClient`, which keeps the model name out of the agent logic |
 | `max_tokens` (`LLM_MAX_TOKENS`, default 2048) per request | Outputs are short; a bound also stops providers that reserve credit for the model's full output limit (HTTP 402 on OpenRouter) from refusing the request |
 
 ## MCP tool contracts
@@ -255,6 +255,7 @@ tool-choice and sub-agent expectations are the minimum set I defined for each ca
 | Tool timeout, crash or infrastructure error | Retried once by the manager (server restarted first); if it fails again the case abstains |
 | Not found, ambiguous, invalid input, needs quantity | Normal results returned to the model |
 | Invalid tool arguments, unknown tool, malformed JSON | Error returned to the model to correct; traced as `error` |
+| Primary model fails (recoverable: model rate limit, 5xx, connection, timeout, 402) and `LLM_FALLBACK_MODEL` is set | The same request is sent once to the fallback; both attempts count toward the 10 requests. The failed model is skipped for 120 s (a 402: for the run), so a call never bounces between models. An account quota (claimed only on clear wording; any unclear 429 is a model rate limit), a shared `free-models` per-minute limit, bad credentials, invalid requests and truncated replies never switch; the account quota stops the run (cases abstain), the per-minute one is an ordinary failed request. Both models cooling down: one of them is probed per call. Both failing: the worker's normal one counted retry, then abstain |
 | LLM request error or stall | Each request has a wall-clock deadline (`LLM_TIMEOUT_S`, `asyncio.timeout` around the whole call); a timed-out request is cancelled and counted. One counted retry; a second failure abstains (planning or worker) or falls back to the deterministic final (review) |
 | Malformed plan | One counted repair, then abstain |
 | Unhandled error in a case | Traced, abstained result, the run continues |

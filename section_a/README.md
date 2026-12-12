@@ -37,6 +37,7 @@ cp .env.example .env      # then fill in the values
 | Variable | Meaning |
 | --- | --- |
 | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | Any OpenAI-compatible chat-completions service with native function (tool) calling, hosted or local. Verified live only with `openai/gpt-4o-mini` through OpenRouter. A local Ollama endpoint (`LLM_BASE_URL=http://localhost:11434/v1`, any non-empty key) is supported by configuration but has **not** been run live; the model must support tool calling. Other models may need prompt changes |
+| `LLM_FALLBACK_MODEL` | Optional second model on the same `LLM_BASE_URL` and key. Empty means no fallback (previous behaviour). Must differ from `LLM_MODEL`. See "Model fallback" below |
 | `LLM_MAX_TOKENS` | Optional. Output-token limit per model request, 256 to 16384; empty means 2048. Invalid values stop the run with a configuration error. Keep it modest on pay-per-token providers: some (OpenRouter, for example) reserve credit for the full limit and answer HTTP 402 if the account cannot cover it |
 | `DATA_DB` | SQLite file; empty means `data/saathi_mart.db` |
 | `DOCS_DIR` | Folder of `KB-*.md` files; empty means `data/docs` |
@@ -117,6 +118,30 @@ python -m eval.evaluate --score-only eval/run --results scored.json
 per-case outcomes with failure reasons, LLM request counts, latency, schema violations and a separate
 `infrastructure` section. Infrastructure failures (for example HTTP 402) count as failures, are never credited as
 correct abstentions, and make the run `evaluation_complete: false`. Exact definitions: [DESIGN.md](DESIGN.md).
+
+### Model fallback (optional)
+
+Example (both are free OpenRouter models; availability is **not guaranteed** and can change):
+
+```
+LLM_MODEL=nvidia/nemotron-3.5-super-vl:free
+LLM_FALLBACK_MODEL=google/gemma-4-31b-it:free
+```
+
+If the primary fails with a recoverable, provider-side error (a rate limit on that model, HTTP 5xx, a connection failure, the request deadline, or
+HTTP 402), the same messages, tools and conversation history are sent once to the fallback. **Every attempt, primary or fallback, counts toward the
+10-request limit of the case**; a call makes at most two attempts and never switches back and forth. A model that just failed is not called again
+for 120 s (a circuit breaker; after a 402, for the rest of the run). It does **not** switch for a daily or credit limit of the account (the run stops
+and the cases abstain), a per-minute limit shared by all free models, invalid credentials, an invalid request, or a truncated or malformed reply.
+If both models are cooling down, one of them is still tried once per call. If both
+models fail, the case abstains with a reason. Each trace records, per request, the requested `model`, the `actual_model` the provider reports, whether
+it was a `fallback`, and the `failure_kind`; the moment of a switch is also an `error` event with status `llm_fallback`.
+
+Limits to know: free models on OpenRouter share one **account-level daily request quota**, so switching models does **not** reset or raise it.
+Only the primary model of the current benchmark evidence (`openai/gpt-4o-mini`) and, in a separate manual test, NVIDIA Nemotron were run live;
+`google/gemma-4-31b-it:free` has **not** been verified for tool calling, and **automatic fallback between live models is unverified**: the fallback code is
+tested offline only (scripted provider failures). Rate-limit types are told apart by the provider's message text; an unclear 429 is treated as a limit on
+that one model, never as account exhaustion.
 
 ### Verification status and the revision behind each piece of evidence
 

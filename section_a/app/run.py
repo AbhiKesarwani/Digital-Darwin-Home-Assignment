@@ -105,7 +105,8 @@ async def run(input_path: Path, output_dir: Path, *, settings: Settings | None =
         abstain_all("the language model is not configured")
         return summary
     llm = llm or LLMClient(settings.llm_base_url, settings.llm_api_key, settings.llm_model,
-                           timeout_s=settings.llm_timeout_s, max_tokens=settings.llm_max_tokens)
+                           timeout_s=settings.llm_timeout_s, max_tokens=settings.llm_max_tokens,
+                           fallback_model=settings.llm_fallback_model)
     graph = build_graph()
     try:
         async with McpClientManager(settings.data_db, settings.docs_dir, call_timeout=settings.tool_timeout_s) as mcp:

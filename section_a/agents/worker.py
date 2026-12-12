@@ -40,6 +40,16 @@ class CaseRuntime:
     fatal: str | None = None
 
 
+def trace_model_switch(rt: "CaseRuntime", agent: str, reply: Any) -> None:
+    """Record, as an error-event line with status llm_fallback, that a reply came from the fallback model."""
+    if getattr(reply, "switch_reason", None):
+        failed = [r for r in rt.budget.records if r.failure_kind]
+        rt.trace.add(agent, "error", args={"llm_request": reply.request_number, "model": reply.model,
+                                           "reason": reply.switch_reason,
+                                           "failure": failed[-1].error if failed else None},
+                     status="llm_fallback")
+
+
 @dataclass
 class WorkerResult:
     findings: dict[str, Any]
@@ -99,13 +109,14 @@ async def run_worker(rt: CaseRuntime, delegation: dict[str, Any], message: str, 
             if isinstance(exc, LLMTruncated):  # resending the same request would be cut off again
                 messages.append({"role": "user", "content": "Your last reply was cut off. Reply again, much shorter."})
             rt.trace.add(role.name, "error", args={"llm_request": rt.budget.used, "error": str(exc)},
-                         status="llm_error", latency_ms=rt.budget.records[-1].latency_ms)
+                         status="llm_error", latency_ms=rt.budget.records[-1].latency_ms if rt.budget.records else 0.0)
             if llm_failures >= 2:
                 # The model failed after its retry: the investigation cannot be trusted as
                 # complete, so the case abstains rather than guessing what is missing.
                 rt.fatal = f"the language model failed twice during {role.name}"
                 return WorkerResult({}, False, "LLM request failed twice")
             continue  # one explicit, counted retry
+        trace_model_switch(rt, role.name, reply)
         messages.append(reply.message)
 
         if not reply.tool_calls:

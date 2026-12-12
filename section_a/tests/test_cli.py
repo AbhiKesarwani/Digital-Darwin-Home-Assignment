@@ -78,7 +78,9 @@ def fake_llm():
 
 def run_cli(input_path: Path, out: Path, **env: str) -> subprocess.CompletedProcess:
     full_env = {**os.environ, "LLM_API_KEY": SECRET, "LLM_MODEL": "fake-model", "DATA_DB": str(DEFAULT_DB),
-                "DOCS_DIR": str(DEFAULT_DOCS), "PYTHONIOENCODING": "utf-8", **env}
+                "DOCS_DIR": str(DEFAULT_DOCS), "PYTHONIOENCODING": "utf-8",
+                "LLM_FALLBACK_MODEL": "",  # tests never inherit a fallback from a developer's .env
+                **env}
     return subprocess.run([sys.executable, "-m", "app.run", "--input", str(input_path), "--output", str(out)],
                           cwd=PROJECT_ROOT, env=full_env, capture_output=True, text=True, timeout=300, encoding="utf-8")
 
@@ -199,7 +201,7 @@ def test_eval_command_runs_the_application_and_writes_results(tmp_path, fake_llm
     lines = (PROJECT_ROOT / "data" / "cases.jsonl").read_text(encoding="utf-8").splitlines()
     subset.write_text("\n".join(l for l in lines if '"G16"' in l or '"G17"' in l) + "\n", encoding="utf-8")
     env = {**os.environ, "LLM_BASE_URL": fake_llm, "LLM_API_KEY": SECRET, "LLM_MODEL": "fake-model",
-           "DATA_DB": str(DEFAULT_DB), "DOCS_DIR": str(DEFAULT_DOCS), "PYTHONIOENCODING": "utf-8"}
+           "DATA_DB": str(DEFAULT_DB), "DOCS_DIR": str(DEFAULT_DOCS), "PYTHONIOENCODING": "utf-8", "LLM_FALLBACK_MODEL": ""}
     proc = subprocess.run([sys.executable, "-m", "eval.evaluate", "--cases", str(subset), "--run-dir", str(tmp_path / "run"),
                            "--results", str(tmp_path / "results.json")],
                           cwd=PROJECT_ROOT, env=env, capture_output=True, text=True, timeout=300, encoding="utf-8")

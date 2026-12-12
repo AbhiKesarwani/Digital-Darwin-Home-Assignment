@@ -26,7 +26,7 @@ from agents.evidence import policy_decision, refund_records, retrieved_articles,
 from agents.finalize import finalize
 from agents.roles import (AGENTS, FINAL_SPEC, MORE_WORK_SPEC, ORCHESTRATOR, PLAN_INSTRUCTIONS, PLAN_SPEC,
                           REVIEW_INSTRUCTIONS)
-from agents.worker import CaseRuntime, run_worker
+from agents.worker import CaseRuntime, run_worker, trace_model_switch
 from app.schemas import build_result
 from core.llm import BudgetExhausted, LLMCreditError, LLMError, LLMTruncated
 
@@ -96,6 +96,7 @@ async def plan_node(state: CaseState, config: RunnableConfig) -> dict:
             rt.trace.add(ORCHESTRATOR, "error", args={"llm_request": rt.budget.used, "error": str(exc)},
                          status="llm_error", latency_ms=_ms(started))
             continue
+        trace_model_switch(rt, ORCHESTRATOR, reply)
         raw = _function_args(reply, "submit_plan")
         plan, problem = validate_plan(raw)
         if plan:
@@ -214,6 +215,7 @@ async def review_node(state: CaseState, config: RunnableConfig) -> dict:
         rt.trace.add(ORCHESTRATOR, "error", args={"reason": f"review failed: {exc}", "llm_request": rt.budget.used},
                      status="llm_error", latency_ms=_ms(started))
         return {"review": None}
+    trace_model_switch(rt, ORCHESTRATOR, reply)
     more = _function_args(reply, "request_more_work") if can_delegate else None
     if more:
         verified = state.get("context", {}).get("identity") == "verified"

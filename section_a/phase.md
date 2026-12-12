@@ -414,6 +414,45 @@ unaffected by this change. But `eval/results.json`, `eval/run/` and `eval/robust
 copy) do not contain this fix. No model call was made for this fix; it is NOT live-validated, and the FIN_05-FIN_08 manual outputs were produced before it.
 Limitation: a timestamp exactly equal to `as_of` is treated as not yet existing (same half-open rule as the 30-day window).
 
+## Optional model fallback (`LLM_FALLBACK_MODEL`): committed locally, not pushed, offline-verified only
+
+Starting point: commit `d8c3adb`, 392 tests. No live model call was made for this change.
+
+Behaviour (`core/llm.py::LLMClient`; agents and prompts are untouched, no model identifier appears in runtime code):
+- No `LLM_FALLBACK_MODEL`: exactly the previous behaviour (one model, a 402 stops the run, nothing is skipped).
+- With it: a recoverable provider failure of the primary (429 without account-quota wording, 5xx, connection error, the per-request deadline, HTTP 402, or an
+  error carried in an HTTP 200 body) sends the same messages, tools and history once to the fallback. At most two attempts per `chat()` call, each counted in the
+  10-request budget (no second attempt if the budget is spent). A failing model is skipped for 120 s (circuit breaker; a 402 keeps it closed for the run) so the
+  primary is not called repeatedly and calls cannot bounce between models. Both cooling down: exactly one is probed (counted), so a brief outage of both does not
+  fail later cases untried; the worker's single counted retry then the abstention rules apply.
+- Never switches: an account-wide quota (429 saying `free-models-per-day`, `insufficient_quota`/exceeded current quota, or a daily limit that names the
+  account and is not relayed from an upstream provider; any other 429 is a model rate limit; with a fallback configured it raises `LLMQuotaError`, a
+  `LLMCreditError`, so the run stops sending and cases abstain), a shared `free-models` per-minute limit (ordinary failed request), invalid credentials (401/403), invalid requests (400/404/405/413/422), truncated replies, unclassified errors.
+- Trace: `llm_requests` on the final event now carries `model`, `actual_model` (as reported by the provider), `fallback`, `failure_kind`; a switch is also an
+  `error`-event line with status `llm_fallback` (not an infrastructure status for the evaluator).
+
+Files changed: `core/llm.py`, `agents/worker.py` (trace helper, empty-record guard), `agents/graph.py` (trace calls), `app/config.py` (`LLM_FALLBACK_MODEL`;
+equal to the primary is a configuration error), `app/run.py`, `.env.example`, `README.md`, `DESIGN.md`, `ARCHITECTURE.md`; tests: `tests/test_llm_fallback.py` (new, 52),
+`tests/llm_script.py` (custom client hook), `tests/test_cli.py` (the CLI harness pins `LLM_FALLBACK_MODEL=` empty so tests never inherit a developer's `.env`).
+
+Offline tests cover: primary success untouched; eight recoverable failures activate the fallback; timeout; history, tools and limits identical on both attempts; seven
+non-recoverable failures and truncation never switch; a daily quota stops the run (primary or fallback side) while a per-minute one does not; both failing; circuit breaker, cooldown, probe and no
+bouncing; a 402 closing the primary for the run and 402 on both stopping it; the strict 10 requests (every attempt counted, the 11th never sent, no fallback attempt
+with an empty budget); no-fallback behaviour unchanged; whole cases through the graph (outage survived, trace fields, both failing then a later case answered, quota
+ends the case); configuration. Mutation checks (repeated on the final code): allowing auth/invalid errors to switch fails 5 tests; removing the circuit breaker fails 12.
+
+Final review fixes: an upstream per-model daily limit was reported as account exhaustion (stopped the run); OpenAI's `insufficient_quota` switched
+models; a 402 sent as a string inside a 200 body was treated as a temporary outage and retried. All three reproduced first, then fixed and tested.
+Automatic live fallback and Gemma tool calling remain UNVERIFIED.
+
+Verification (`.venv311`): `python -m pytest tests -q` **444 passed** (392 + 52); `pip check` clean; `scripts/smoke_test.py mcp` PASS; Mermaid 3/3 parse.
+
+Limits: free OpenRouter models share an account-level daily request quota; switching models does not reset or raise it, and availability of both example models is
+not guaranteed. NVIDIA Nemotron passed manual tool-calling tests; `google/gemma-4-31b-it:free` as a fallback has not been run, so its tool-calling compatibility is
+unverified. The quota detector reads the provider's error text, so a provider that words an account limit differently would be treated as a model-specific rate limit
+(it then fails over, and fails again, costing one extra counted request). The GPT-4o-mini benchmark and robustness evidence is historical and unchanged; it does not
+validate this fallback or the current model configuration.
+
 ## Phase 5: Documentation, audit, packaging. 5A COMPLETE; 5B COMPLETE except a full benchmark on `b4d2622` (API credit exhausted)
 
 ### 5A: independent audit (offline, no model calls)
