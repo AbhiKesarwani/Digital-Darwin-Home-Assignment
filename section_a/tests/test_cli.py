@@ -3,7 +3,7 @@
 A tiny local OpenAI-compatible HTTP server stands in for the model (it searches the
 knowledge base once and answers from the article), so these tests are deterministic
 and offline. They check the command, files, schema, isolation and failure handling;
-model quality is checked with live runs (phase.md).
+model quality is checked with live runs (README.md).
 """
 
 import json

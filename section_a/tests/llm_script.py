@@ -2,7 +2,7 @@
 
 These scripts test the runtime's handling of model output (budget, parsing, guards,
 validation). They say nothing about how well a real model reasons; that is checked
-with live runs recorded in phase.md.
+with live runs recorded in README.md.
 """
 
 import json

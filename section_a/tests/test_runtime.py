@@ -2,7 +2,7 @@
 
 The scripted replies stand in for the model, so these tests check what the runtime does
 with model output: budget, tool-call handling, guards, evidence, final validation,
-traces. They are not evidence of model quality (see the live runs in phase.md).
+traces. They are not evidence of model quality (see the live runs in README.md).
 """
 
 import json

@@ -2,7 +2,7 @@
 
 Everything here is offline: a scripted transport stands in for the provider, so these tests show how the
 runtime reacts to provider failures. They say nothing about how any real model behaves; compatibility of a
-particular fallback model is a live question (see phase.md).
+particular fallback model is a live question (see README.md).
 """
 
 import asyncio
