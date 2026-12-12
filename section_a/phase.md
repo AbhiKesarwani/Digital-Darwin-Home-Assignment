@@ -376,7 +376,7 @@ not looser; scores on the incomplete run are unchanged. Tests: +3 in `tests/test
 Phase 4B acceptance: `eval/results.json` comes from a real run on all 20 cases, `evaluation_complete: true`, then failure analysis. MET.
 Verify: `make eval` (or `python -m eval.evaluate`); about 165 model requests, about 6 minutes, needs OpenRouter credit.
 
-## Phase 5: Documentation, audit, packaging. 5A AUDIT COMPLETE; 5B NOT STARTED
+## Phase 5: Documentation, audit, packaging. 5A COMPLETE; 5B PARTIAL (final live benchmark BLOCKED by exhausted API credit)
 
 ### 5A: independent audit (offline, no model calls)
 
@@ -411,6 +411,35 @@ Findings (no production code changed in 5A; fixes proposed, awaiting approval):
   citation metric checks existence, provenance and that at least one acceptable article is present, not the relevance of every article.
 - MINOR: `requirements.txt` pins direct dependencies only; transitive versions are not locked.
 - MINOR: G04 reply "no action needed" is not supported by KB-009 (not contradicted either).
+
+
+### 5B: reliability correction and release checks
+
+Done and verified (commit `b4d2622`, clean tree, not pushed):
+- [x] `core/llm.py`: each model request is wrapped in `asyncio.timeout(LLM_TIMEOUT_S)`; expiry cancels the request, raises a counted `LLMError`
+      (one counted retry, then abstain); outside `CancelledError` is not swallowed; SDK retries still disabled.
+- [x] 5 regression tests (`tests/test_llm_limits.py`): normal response unchanged; stalled request ends at the deadline and counts; timeout then
+      retry accounting; outside cancellation propagates; a stalled case abstains within budget and the next case answers.
+      Not mutation-tested (removing the fix makes the stall tests wait on a one-hour sleep, so no run was done).
+- [x] `eval/results.json` now records a project-relative `run_dir` (was an absolute Windows path).
+- [x] README/DESIGN: real timeout behaviour, provider-neutral wording, Ollama not live-verified, G15 as the single expected abstention, literal vs
+      evidence-equivalent tool-choice, provenance is not relevance, model-written reply limits, injection shown only on three examples.
+- [x] `pytest`: **364 passed** (359 + 5); `pip check` clean; Mermaid 3/3 parse; live smoke test PASS (2 requests, `openai/gpt-4o-mini`).
+- [x] Clean install: `git archive` copy outside the repo, new Python 3.11.15 venv, `pip install -r requirements.txt`, `pip check` clean, 364 passed
+      with no `LLM_*` variables set, `smoke_test.py mcp` PASS, `python -m app.run --input data/cases.jsonl --output out/` with no LLM configured
+      writes 20 abstained results and 20 traces (configuration error shown, every case still answered with a valid line).
+- [x] Secret scan: key (length 73) in no file at HEAD, no commit, and not in the local archive.
+
+BLOCKED: the final 20-case benchmark on `b4d2622`.
+- The run (07:40 to 10:14 IST wall clock, `eval/run` at `b4d2622`, clean tree) completed G01-G12, then HTTP 402 during G13 (3 requests); the client stopped
+  sending, G14-G20 were not sent. Scored result: 12/20 with 8 infrastructure failures, `evaluation_complete: false`. This is an infrastructure
+  failure, not an application result. `/credits` reports `total_credits: 0`; total usage on the key is about 0.16 USD.
+- G01-G12 on `b4d2622`: all 12 reached an answer with 8-10 requests, none over the limit (not a substitute for the full benchmark).
+- Preserved outside the repo at `D:\DD_B_local_archive\section_a_phase5b\infra_failure_402_b4d2622\`. The tracked `eval/results.json` and `eval/run`
+  were restored to the Phase 4B benchmark (run on the same source as `c1afeac`, metadata `e860747` dirty). Its provenance is stated in 5A.
+- The alternate-data and three adversarial re-runs were not done (they need paid requests).
+- Not done: diagnostics removal from the submission tree and the staging archive (they depend on the final benchmark and docs).
+- To resume: add credit (or another key), `python -m eval.evaluate`, then the four robustness runs, manual reply check, doc numbers, diagnostics cleanup.
 
 - [ ] Diagrams and docs match the code; real example input, output, trace
 - [ ] Clean install from the unzipped package
