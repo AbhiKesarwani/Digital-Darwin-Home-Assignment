@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from eval.evaluate import DEFINITIONS, main as eval_main, score_run, write_results
-from eval.metrics import Reference, aggregate, amounts_in, load_jsonl, ratio, score_case
+from eval.metrics import Reference, aggregate, alternatives_for, amounts_in, load_jsonl, ratio, score_case
 from services.db import DEFAULT_DB, DEFAULT_DOCS, PROJECT_ROOT
 
 REF = Reference(DEFAULT_DB, DEFAULT_DOCS)
@@ -261,6 +261,43 @@ def test_listed_alternative_satisfies_a_required_tool():
                     agents=["triage_agent", "account_agent"]))
     assert s.tools["passed"] and s.tools["satisfied_by_alternative"] == {"refunds_list": "order_get"}
     assert s.answer_correct  # the recorded 120 is an allowed amount for a status reply
+
+
+G12_IDS = ["orders:O1215", "refunds:R0901", "refunds:R0902", "refunds:R0903", "KB-018"]
+G12_REPLY = "Your mushroom refund of ₹180 is sent to a senior team for review."
+
+
+def g12_result():
+    return result("G12", "answered", "damaged_item", "P1", True, 180.0, G12_REPLY, G12_IDS, kb=["KB-018"])
+
+
+def test_order_get_is_not_equivalent_to_refunds_list_for_customer_level_history():
+    """G12 hinges on 3 refunds on OTHER orders; order_get shows only the claimed order's refunds."""
+    base = [t for t in G01_TOOLS]  # order_get, three policy tools, kb_search; no refunds_list, but escalation_check is present
+    without_escalation = [t for t in base if t[1] != "escalation_check"]
+    s = score("G12", g12_result(), trace(without_escalation, ids=G12_IDS))
+    assert set(s.tools["missing"]) == {"refunds_list", "escalation_check"} and s.tools["satisfied_by_alternative"] == {}
+    via_escalation = score("G12", g12_result(), trace(base, ids=G12_IDS))
+    assert via_escalation.tools["satisfied_by_alternative"] == {"refunds_list": "escalation_check"}
+    assert via_escalation.tools["passed"]
+    direct = score("G12", g12_result(), trace(base + [("account_agent", "refunds_list")], ids=G12_IDS))
+    assert direct.tools["satisfied_by_alternative"] == {} and direct.tools["passed"]
+
+
+def test_for_a_status_question_only_order_get_is_equivalent():
+    status = result("G14", "answered", "refund_status", "P3", False, None,
+                    "Order O1220 has a recorded refund of ₹120.00 on 2026-11-29.", ["orders:O1220", "refunds:R0907", "KB-019"],
+                    kb=["KB-019"])
+    ids = ["orders:O1220", "refunds:R0907", "KB-019"]
+    assert score("G14", status, trace([("triage_agent", "kb_search"), ("account_agent", "order_get")], ids=ids)).tools["passed"]
+    # escalation_check needs a claim and is a forbidden tool for a status question: never an equivalent here.
+    wrong = score("G14", status, trace([("triage_agent", "kb_search"), ("policy_agent", "escalation_check")], ids=ids))
+    assert not wrong.tools["passed"] and wrong.tools["forbidden_called"] == ["escalation_check"]
+
+
+def test_no_alternative_is_accepted_when_no_refund_record_is_required():
+    s = alternatives_for({"expected_tools": ["refunds_list"], "required_citations": ["orders:O1201"]}, REF)
+    assert s == {}
 
 
 def test_cache_hits_do_not_count_as_calls_but_the_original_call_does():

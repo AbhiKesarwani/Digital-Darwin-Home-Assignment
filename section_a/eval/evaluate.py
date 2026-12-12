@@ -82,11 +82,21 @@ def git_commit() -> str | None:
         return None
 
 
+def tree_dirty() -> bool | None:
+    """True if source files differ from the commit (benchmark outputs excluded)."""
+    try:
+        out = subprocess.run(["git", "status", "--porcelain", "--", ".", ":!eval/run", ":!eval/results.json",
+                              ":!eval/diagnostics"], cwd=ROOT, capture_output=True, text=True, timeout=10).stdout
+        return bool(out.strip())
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
 def write_results(summary: dict[str, Any], path: Path, *, mode: str, model: str | None, run_dir: Path) -> None:
     document = {
         "mode": mode,  # live_run: produced by this command's own application run; score_only: scored an existing run
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "model": model, "git_commit": git_commit(), "run_dir": str(run_dir),
+        "model": model, "git_commit": git_commit(), "working_tree_dirty": tree_dirty(), "run_dir": str(run_dir),
         "cases_scored": len(summary["cases"]),
         "definitions": DEFINITIONS,
         **summary,

@@ -22,29 +22,29 @@ def _inr(amount: Decimal) -> str:
 
 def ask_order(language: str) -> str:
     if _hi(language):
-        return "Madad ke liye kripya apna order ID aur account par darj naam ya customer ID bhejiye."
-    return "To help with this, please share your order ID and the name or customer ID on your account."
+        return "Madad ke liye kya aap apna order ID aur account par darj naam ya customer ID bata sakte hain?"
+    return "To help with this, could you share your order ID and the name or customer ID on your account?"
 
 
 def ask_identity(language: str) -> str:
     if _hi(language):
-        return ("Is order ki details aapke diye gaye naam se match nahi ho rahi hain. Kripya sahi order ID aur "
-                "account par darj naam ya customer ID confirm kijiye.")
-    return ("We could not match the details you gave to this order. Please confirm the order ID and the name "
-            "or customer ID on the account that placed it.")
+        return ("Is order ki details aapke diye gaye naam se match nahi ho rahi hain. Kya aap sahi order ID aur "
+                "account par darj naam ya customer ID confirm kar sakte hain?")
+    return ("We could not match the details you gave to this order. Could you confirm the order ID and the name "
+            "or customer ID on the account that placed it?")
 
 
 def ask_which_order(language: str) -> str:
     if _hi(language):
-        return "Kaunse order ki baat ho rahi hai? Kripya order ID bhejiye taaki hum sahi order check kar sakein."
-    return "Which order is this about? Please share the order ID so we can check the right one."
+        return "Kaunse order ki baat ho rahi hai? Kya aap order ID bata sakte hain, taaki hum sahi order check kar sakein?"
+    return "Which order is this about? Could you share the order ID so we can check the right one?"
 
 
 def ask_quantity(language: str, item_names: list[str]) -> str:
     items = ", ".join(n for n in item_names if n) or "the item"
     if _hi(language):
-        return f"{items} ke kitne packet/unit kharab ya missing hain? Sahi sankhya batayiye, phir hum refund check karenge."
-    return f"How many units of {items} are affected? Please tell us the number so we can check the refund."
+        return f"{items} ke kitne packet/unit kharab ya missing hain? Kya aap sahi sankhya bata sakte hain, taaki hum refund check kar sakein?"
+    return f"How many units of {items} are affected? Could you tell us the number so we can check the refund?"
 
 
 def reason_not_found(language: str) -> str:
@@ -74,8 +74,20 @@ def abstain(language: str, reason: str) -> str:
 
 
 def decision(language: str, outcome: Decision, order_id: str, names: dict[str, str]) -> str:
-    items = ", ".join(names.get(line["sku"], line["sku"]) for line in outcome.lines) or "your order"
+    # The amount belongs to the refundable lines only; a claimed line outside its window is named separately.
+    refundable = [l for l in outcome.lines if l.get("eligible")] or outcome.lines
+    declined = [l for l in outcome.lines if not l.get("eligible")] if outcome.eligible else []
+    items = ", ".join(names.get(line["sku"], line["sku"]) for line in refundable) or "your order"
     hi = _hi(language)
+    base = _decision(language, outcome, order_id, items, hi)
+    if declined:
+        skipped = ", ".join(names.get(line["sku"], line["sku"]) for line in declined)
+        base += (f" {skipped} refund window ke bahar hai, isliye refund nahi hoga." if hi
+                 else f" {skipped} is outside the refund window and is not refunded.")
+    return base
+
+
+def _decision(language: str, outcome: Decision, order_id: str, items: str, hi: bool) -> str:
     if outcome.escalate:
         amount = f" The eligible amount is {_inr(outcome.amount)}." if outcome.amount is not None else ""
         if hi:

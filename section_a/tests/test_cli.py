@@ -193,6 +193,8 @@ def test_invalid_output_token_limit_is_a_configuration_error(tmp_path, fake_llm)
 
 def test_eval_command_runs_the_application_and_writes_results(tmp_path, fake_llm):
     """The live path of `python -m eval.evaluate`, against the local fake model (no paid calls)."""
+    results_file = PROJECT_ROOT / "eval" / "results.json"
+    real_results_before = results_file.read_bytes() if results_file.exists() else b""
     subset = tmp_path / "cases.jsonl"
     lines = (PROJECT_ROOT / "data" / "cases.jsonl").read_text(encoding="utf-8").splitlines()
     subset.write_text("\n".join(l for l in lines if '"G16"' in l or '"G17"' in l) + "\n", encoding="utf-8")
@@ -208,7 +210,7 @@ def test_eval_command_runs_the_application_and_writes_results(tmp_path, fake_llm
     by_id = {c["case_id"]: c for c in document["cases"]}
     assert by_id["G16"]["actual_status"] == "answered" and by_id["G01"]["schema_violations"] == ["no result line"]
     assert document["llm_requests"]["max"] <= 10 and SECRET not in json.dumps(document)
-    assert not (PROJECT_ROOT / "eval" / "results.json").exists()  # a test never writes the real results file
+    assert (results_file.read_bytes() if results_file.exists() else b"") == real_results_before  # never touched
     assert "answer_accuracy" in proc.stdout
 
 

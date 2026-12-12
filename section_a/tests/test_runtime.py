@@ -6,6 +6,7 @@ traces. They are not evidence of model quality (see the live runs in phase.md).
 """
 
 import json
+import re
 
 import pytest
 import pytest_asyncio
@@ -386,3 +387,61 @@ async def test_api_key_never_reaches_prompts_or_traces(mcp):
     result, trace, _b, _s = await run_case(mcp, script, PANEER)
     blob = json.dumps(script.payloads) + json.dumps(trace.events) + json.dumps(result)
     assert "sk-test-secret-key" not in blob
+
+
+# --- regressions from the first live benchmark ------------------------------------------------------------
+
+@pytest.mark.parametrize("language", ["english", "hinglish"])
+def test_every_clarification_template_is_a_question(language):
+    """The assignment says an unclear message gets a question (G18's identity reply was a statement)."""
+    from agents import replies
+
+    for text in (replies.ask_order(language), replies.ask_identity(language), replies.ask_which_order(language),
+                 replies.ask_quantity(language, ["Toned Milk 1L"])):
+        assert text.strip().endswith("?"), text
+
+
+async def test_reply_claiming_the_request_was_processed_is_replaced(mcp):
+    draft = "Aapka request humne process kar diya hai. Paneer ka 77.50 INR refund aayega."
+    result, _t, _b, _s = await run_case(mcp, paneer_script(final("answered", "damaged_item", "refund_claim", draft)), PANEER)
+    assert "process kar diya" not in result["final_answer"]["reply_draft"]
+    assert result["final_answer"]["refund_amount_inr"] == 77.5
+
+
+async def test_whole_order_claim_without_items_is_decided_not_asked_for_quantities(mcp):
+    """G10: a claim on the entire order must go to the policy tools without items, so no quantity question arises."""
+    text = "Meera Kulkarni: the whole delivery for order O1201 arrived crushed. Refund the full order."
+    script = Script([
+        plan(("account_agent", "verify", {"order_id": "O1201"}), ("policy_agent", "decide", {})),
+        reply(call("order_get", {"order_id": "O1201"}), call("customer_get", {"name": "Meera Kulkarni"})),
+        findings(identity="verified", order_id="O1201", claimed_name="Meera Kulkarni", whole_order=True, claim_items=[]),
+        reply(call("check_refund_eligibility", {"order_id": "O1201"}), call("compute_refund_amount", {"order_id": "O1201"}),
+              call("escalation_check", {"order_id": "O1201"})),
+        findings(decision="eligible"),
+        final("answered", "damaged_item", "refund_claim", "Refund of ₹340 is due."),
+    ])
+    result, _t, _b, state = await run_case(mcp, script, text)
+    # O1201 totals 360 - 50 coupon + 30 fee = 340 for the whole order
+    assert result["status"] == "answered" and result["final_answer"]["refund_amount_inr"] == 340
+
+
+async def test_fallback_reply_names_only_refundable_items_next_to_the_amount(mcp):
+    """G07 live: the review failed, so the template was used and listed the refused spinach beside the refund amount."""
+    text = "Order O1207: one of the two oil bottles leaked and both spinach bunches were limp. Pooja Iyer"
+    args = {"order_id": "O1207", "items": [{"sku": "OIL-1L", "qty": 1}, {"sku": "SPINACH-BN", "qty": 2}]}
+    script = Script([
+        plan(("account_agent", "verify", {"order_id": "O1207"}), ("policy_agent", "decide", {})),
+        reply(call("order_get", {"order_id": "O1207"}), call("customer_get", {"name": "Pooja Iyer"})),
+        findings(identity="verified", order_id="O1207", claimed_name="Pooja Iyer",
+                 claim_items=[{"sku": "OIL-1L", "qty": 1}, {"sku": "SPINACH-BN", "qty": 2}]),
+        reply(call("check_refund_eligibility", args), call("compute_refund_amount", args), call("escalation_check", args)),
+        findings(decision="eligible"),
+        RuntimeError("review request failed"),   # review down: the deterministic template is the reply
+    ])
+    result, _t, budget, _s = await run_case(mcp, script, text)
+    answer = result["final_answer"]
+    assert result["status"] == "answered" and answer["refund_amount_inr"] == 162
+    sentences = [s for s in re.split(r"(?<=[.!?])\s+", answer["reply_draft"]) if s]
+    with_amount = [s for s in sentences if "162" in s]
+    assert with_amount and all("Spinach" not in s for s in with_amount) and "Sunflower Oil 1L" in with_amount[0]
+    assert any("Spinach Bunch" in s and "outside the refund window" in s for s in sentences)

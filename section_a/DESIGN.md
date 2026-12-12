@@ -3,7 +3,8 @@
 Status: architecture frozen at Phase 0. Phases 1-3 are implemented and tested: data,
 rules, the three MCP servers, retrieval, the client manager, the agents, the LangGraph
 runtime and the `app.run` CLI. The evaluation framework (`eval/`) is implemented; the
-paid 20-case run that produces `eval/results.json` has not been executed yet (Phase 4B). Diagrams are
+paid 20-case benchmark has been run: 20/20 on the five metrics on the final revision (an internal regression
+benchmark, see README and phase.md; not a measure of accuracy on unseen data). Diagrams are
 in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Decisions
@@ -210,7 +211,7 @@ Cases are never dropped: every metric states its numerator and denominator, and 
 | `answer_accuracy` | Cases fully correct / all cases. Correct means: output schema valid; `status` equal; every field present in the expected `final_answer` (category, priority, refund_eligible, refund_amount_inr to the paisa) equal; reply at most 100 words; every rupee amount in the reply is the expected refund (or a listed recorded amount, or the 5,000 threshold); an amount never shares a sentence with a product the customer did not claim; no payment-method claim contradicts the expected method; no claim that a payment was completed; the claimed item is named when the refund is for named items; escalation is conveyed when expected; a clarification or abstention states no amount |
 | `correct_abstained` | Expected-abstained cases correctly abstained (status abstained, no infrastructure failure, answer checks pass) / expected-abstained cases. Also reported: `false_abstentions` (abstained although an answer or clarification was expected, excluding infrastructure) and `abstention_precision` |
 | `sub_agent_accuracy` | Cases where every expected sub-agent **executed** / cases that expect sub-agents. Executed means at least one successful model request attributed to it in the trace, or a tool call by it. A planned delegation, or one skipped by the identity gate, does not count. The expected list is a minimum: extra agents are not penalised. `micro_recall` (agents found / agents expected) is also given |
-| `tool_choice_accuracy` | Cases where every expected tool was called and no forbidden tool was called / cases with expected or forbidden tools. "Called" is an actual `tool_call` trace event. `refunds_list` may be satisfied by `order_get` (it lists the order's refunds) or `escalation_check` (it lists the customer's counted refunds): the only alternatives |
+| `tool_choice_accuracy` | Cases where every expected tool was called and no forbidden tool was called / cases with expected or forbidden tools. "Called" is an actual `tool_call` trace event. A required `refunds_list` may be satisfied by an alternative only when that tool's result carries the same evidence for the case: for a refund-status question (the required refund records are on the case's own order) `order_get`, which lists exactly those records; for a repeat-refund case (required refund records on other orders of the customer) `escalation_check`, which lists the customer's refunds counted in the 30-day window, but **not** `order_get`, which shows only the claimed order's refunds. No alternative otherwise |
 | `citation_accuracy` | Cases where every cited ID was returned by a tool during that case (recorded in the trace), exists in the data, and (for `orders:` / `refunds:`) belongs to the case's order and customer; every required citation is present; and, when an answer was expected, at least one cited article is in the acceptable list / all cases. Any acceptable article is a valid alternative |
 | `clarification_accuracy` | Expected-clarification cases with the right status and category, a reply that is a question, no amount, no other customer's name and no record ID that was not in the message / expected-clarification cases |
 
@@ -227,6 +228,12 @@ even if its only constraint is "do not call tool X".
 checks (kept out of `expected.jsonl`, which is unchanged). `results.json` also records, per case: expected and
 actual status, failures with reasons, executed and missing agents, called, missing and forbidden tools, citation
 problems, schema violations, trace problems, LLM requests, and LLM, tool and total latency.
+
+Prompt and template choices that came out of the live benchmark (all general, none case-specific): the triage agent
+searches with the customer's own problem words and prefers the article that names the situation; account_agent lists only
+the products complained about and leaves `claim_items` empty for a whole-order claim; policy_agent batches the three policy
+tools in one turn and omits `items` for a whole order; the planner always includes policy_agent for a refund claim; every
+clarification template is a question; the fallback reply names only refundable lines next to the amount.
 
 Limits of this scoring: reply checks are lexical (a product named in an unusual way, or a payment method
 described in unusual words, can be misjudged in either direction); category, priority and amount are exact; the
@@ -330,4 +337,4 @@ unless marked "planned".
 | Retry once, abstain, isolation, 10 calls | `core/mcp_client.py`, `core/llm.py`, `agents/` | `tests/test_mcp_integration.py`, `tests/test_runtime.py`, `tests/test_cli.py` | done |
 | CLI, output schema, traces | `app/`, `core/trace.py` | `tests/test_cli.py` | done |
 | 20 cases with expected answers | `data/cases.jsonl`, `data/expected.jsonl` | `tests/test_data.py` | done |
-| `make eval`, five metrics | `eval/evaluate.py`, `eval/metrics.py` | `tests/test_eval.py` (53), `tests/test_cli.py` | framework done; live run pending |
+| `make eval`, five metrics | `eval/evaluate.py`, `eval/metrics.py` | `tests/test_eval.py` (53), `tests/test_cli.py` | done; 20/20 live (internal benchmark) |

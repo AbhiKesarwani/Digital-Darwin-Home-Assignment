@@ -67,10 +67,15 @@ INFRA_STATUSES = {"llm_error", "llm_credit", "failed", "tool_error", "timeout", 
 LLM_LIMIT = 10
 THRESHOLD = Decimal("5000")
 
-# A required tool may be satisfied by a listed alternative that returns the same evidence.
-TOOL_ALTERNATIVES: dict[str, tuple[str, ...]] = {
-    "refunds_list": ("order_get", "escalation_check"),  # order_get lists the order's refunds; escalation_check the customer's recent ones
-}
+# A required tool may be satisfied by an alternative only if its result carries the same evidence for the case.
+# refunds_list returns refund records. The case decides which alternative is equivalent:
+#   * the required refund citations are all on the case's own order (a status question): order_get lists exactly
+#     those records, so it is equivalent;
+#   * some required refund is on another order of the customer (repeat-refund history): order_get shows only
+#     this order's refunds, so it is NOT equivalent; escalation_check lists the customer's refunds counted in
+#     the 30-day window, so it is.
+ORDER_LEVEL_ALTERNATIVES = {"refunds_list": ("order_get",)}
+CUSTOMER_LEVEL_ALTERNATIVES = {"refunds_list": ("escalation_check",)}
 
 _CURRENCY = re.compile(r"(?:₹|\brs\.?\s*|\binr\s*)\s*(\d[\d,]*(?:\.\d+)?)|(\d[\d,]*(?:\.\d+)?)\s*(?:rupees?|rupaye|inr|rs\b)", re.I)
 _DECIMAL2 = re.compile(r"(?<![\w.])(\d{1,3}(?:,\d{3})+|\d+)\.\d{2}(?!\d)")
@@ -79,7 +84,8 @@ _INSTANT = re.compile(r"\b(instant(ly)?|turant|wallet|immediately|right away)\b"
 _NEGATED = re.compile(r"\b(not|no|nahi|nahin|isn't|cannot|can't|expired|without|instead|bajaye)\b", re.I)
 _ESCALATED = re.compile(r"\b(review|escalat\w*|senior|check karegi|jaanch)\b", re.I)
 _PAID = re.compile(r"\b(has|have|was|were|is) been (credited|refunded|paid|transferred|processed)\b|\bcredited to your\b|"
-                   r"\brefund (is|was) (done|complete|completed|processed)\b|\b(paisa|paise|refund) (aa gaya|aa gaye|bhej diya|ho gaya)\b", re.I)
+                   r"\brefund (is|was) (done|complete|completed|processed)\b|\b(paisa|paise|refund) (aa gaya|aa gaye|bhej diya|ho gaya)\b|"
+                   r"\bprocess kar diya\b|\bhave processed\b", re.I)
 _ID = re.compile(r"\b[A-Z]{1,3}-?\d{3,}\b")
 
 
@@ -307,7 +313,18 @@ def agent_check(expected: dict[str, Any], facts: TraceFacts) -> dict[str, Any]:
             "found": len(wanted) - len(missing)}
 
 
-def tool_check(expected: dict[str, Any], facts: TraceFacts) -> dict[str, Any]:
+def alternatives_for(expected: dict[str, Any], ref: Reference | None) -> dict[str, tuple[str, ...]]:
+    """Which tools may stand in for a required one in this case (see the note above)."""
+    cited = [r.split(":", 1)[1] for r in expected.get("required_citations") or [] if r.startswith("refunds:")]
+    orders = {r.split(":", 1)[1] for r in expected.get("required_citations") or [] if r.startswith("orders:")}
+    if not cited or ref is None:
+        return {}  # no refund record is required as evidence: nothing is known to be equivalent
+    on_other_orders = any(ref.refund_owner(r)[0] not in orders for r in cited)
+    return CUSTOMER_LEVEL_ALTERNATIVES if on_other_orders else ORDER_LEVEL_ALTERNATIVES
+
+
+def tool_check(expected: dict[str, Any], facts: TraceFacts, ref: Reference | None = None) -> dict[str, Any]:
+    alternatives = alternatives_for(expected, ref)
     required = list(expected.get("expected_tools") or [])
     forbidden = list(expected.get("forbidden_tools") or [])
     called = set(facts.called_tools)
@@ -315,7 +332,7 @@ def tool_check(expected: dict[str, Any], facts: TraceFacts) -> dict[str, Any]:
     for tool in required:
         if tool in called:
             continue
-        substitute = next((a for a in TOOL_ALTERNATIVES.get(tool, ()) if a in called), None)
+        substitute = next((a for a in alternatives.get(tool, ()) if a in called), None)
         if substitute:
             via_alternative[tool] = substitute
         else:
@@ -428,7 +445,7 @@ def score_case(expected: dict[str, Any], result: dict[str, Any] | None, trace: l
     # agent or tool cannot pass a sub-agent, tool or citation check just because nothing wrong was done
     # (for example, a "forbidden tool" constraint satisfied by an empty run).
     did_work = result is not None and not infra and bool(facts.executed_agents or facts.called_tools)
-    agents, tools, citations = agent_check(expected, facts), tool_check(expected, facts), citation_check(
+    agents, tools, citations = agent_check(expected, facts), tool_check(expected, facts, ref), citation_check(
         expected, result, facts, ref)
     for check in (agents, tools, citations):
         if not did_work and check["passed"]:

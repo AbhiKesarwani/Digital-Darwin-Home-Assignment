@@ -19,7 +19,8 @@ from agents import replies
 
 PAST_PAYMENT = re.compile(
     r"\b(has|have|was|were|is) been (credited|refunded|paid|transferred|processed)\b|\bcredited to your\b|"
-    r"\brefund (is|was) (done|complete|completed|processed)\b|\b(paisa|paise|refund) (aa gaya|aa gaye|bhej diya|ho gaya)\b",
+    r"\brefund (is|was) (done|complete|completed|processed)\b|\b(paisa|paise|refund) (aa gaya|aa gaye|bhej diya|ho gaya)\b|"
+    r"\bprocess kar diya\b|\bhave processed\b",
     re.IGNORECASE)
 INSTANT = re.compile(r"\b(instant(ly)?|turant|immediately|right away)\b", re.IGNORECASE)
 ID_LIKE = re.compile(r"\b[A-Z]{1,4}-?\d{2,}\b")

@@ -193,7 +193,7 @@ Limitations and blockers: none blocking. Windows is the only platform exercised;
 Servers load articles once at startup (no file watching, as specified). Names match exactly (case and spacing folded); no fuzzy
 name search. The LLM has not yet been given the tool specs: that is Phase 3.
 
-## Phase 3: Agents and CLI. IMPLEMENTED; live verification PARTIAL (blocked by OpenRouter credit)
+## Phase 3: Agents and CLI. COMPLETE (live verification finished in Phase 4B; pending your review)
 
 Baseline: Phase 2 was already committed by you as `9b25dbf`; no extra commit was made. Phase 3 is uncommitted.
 
@@ -208,7 +208,7 @@ Baseline: Phase 2 was already committed by you as `9b25dbf`; no extra commit was
 - [x] Per-case JSONL traces with the assignment's fields and six events only (`core/trace.py`)
 - [x] Tests: runtime (scripted model + real MCP) and CLI (real subprocess, real MCP, local fake model server)
 - [x] Live run with the development model on a representative subset and on alternate data (results below)
-- [ ] Live re-run of 7 inputs on the final code (G16-G20, two injection cases): blocked, see Blockers
+- [x] Live re-run on the final code: G07, G09, G16-G20, both alternate-data cases and the injection cases (Phase 4B, all passed)
 
 Acceptance: exact CLI runs; agents and delegation model-driven; no case over 10 requests; money deterministic;
 citations validated; clarification and abstention; failures isolated; schema-exact results and traces; English and
@@ -291,14 +291,10 @@ it was not configurable.
 - The deterministic review fallback (no budget left) writes template replies.
 
 ### Blockers
-- **OpenRouter credit not confirmed.** `GET /api/v1/credits` still reports `total_credits: 0` (usage 0.185). The 2048-token
-  smoke test passes, but earlier batch runs hit HTTP 402 "in-flight requests" even with `max_tokens` 800, so the balance may
-  be too small for a full run. The full 20-case run has NOT been started; it waits for confirmed credit. Live runs stopped mid-batch twice; those cases abstained correctly (counted, retried once, run continued).
-  Remaining live checks on the final code: G16-G20 and the two prompt-injection inputs. Add credit (about USD 1 is
-  plenty: a case costs well under a cent with gpt-4o-mini) and run
-  `python -m app.run --input data/cases.jsonl --output out/` (Phase 4 will do the full evaluation).
+None remaining. The earlier OpenRouter HTTP 402 blocker (previous account) is resolved by the new key; all live checks that were pending here
+(G07, G09, G16-G20, the alternate-data cases and the injection cases) were completed in Phase 4B on the final revision.
 
-## Phase 4: Evaluation and robustness. 4A IMPLEMENTED; 4B (paid run) NOT STARTED
+## Phase 4: Evaluation and robustness. 4A COMPLETE (`e860747`); 4B COMPLETE (uncommitted, pending your review)
 
 Baseline: Phase 3 and the token-limit fix are committed locally as `871750a` (not pushed). No secrets in the commit
 (`.env`, venv, caches ignored; key-pattern scan clean).
@@ -311,7 +307,7 @@ Baseline: Phase 3 and the token-limit fix are committed locally as `871750a` (no
 - [x] Infrastructure failures (HTTP 402, model/tool failure after retry, startup) reported separately, never credited, never dropped from denominators
 - [x] Trace now records the IDs each tool result returned (`tool_result.args.ids`) so citation provenance is checked from the trace alone
 - [x] Controlled-fixture tests (`tests/test_eval.py`, 53): wrong amounts, statuses, priorities; missing agents (planned-only and skipped do not count); missing and forbidden tools; alternative evidence; fabricated, unretrieved, foreign-customer and nonexistent citations; valid alternative articles; zero denominators (null); infrastructure and all-402 runs; schema and trace violations; more than 10 requests; reply with the correct amount but the wrong product or payment method; clarification leaks; results-file structure; production code never reads expected answers
-- [ ] 4B: run `make eval` on all 20 cases with the paid model and record the real scores (NOT done: instructed not to run it yet)
+- [x] 4B: `make eval` run on all 20 cases with the paid model; real scores recorded (see below)
 
 Verification (`.venv311`, Python 3.11.15):
 - `python -m pytest tests -q`: **351 passed, 0 failed** (about 115 s): the existing 296 unchanged, plus 53 in `test_eval.py` and 2 in `test_cli.py`
@@ -330,8 +326,54 @@ Limitations: reply checks are lexical, so unusual product names or payment wordi
 agents and tools are the minimum sets I defined per case, not the only valid way to solve it; `refunds_list` is the only tool
 with accepted alternatives; the 20 golden cases are the only cases scored (no held-out set).
 
-Phase 4B acceptance: `eval/results.json` comes from a real run on all 20 cases, `evaluation_complete: true`, then failure analysis.
-Verify: `make eval` (or `python -m eval.evaluate`). Needs OpenRouter credit (see Phase 3 blockers); about 200 model requests.
+### 4B: live benchmark (real model, real MCP servers)
+
+New OpenRouter key checked: loaded from `.env` only (no process or Windows `LLM_*` / `OPENROUTER_*` overrides; a fingerprint compare confirmed the
+application used the `.env` key; `Settings.__repr__` does not leak it; a scan of 193 files found the key nowhere). `/credits` still reports
+`total_credits: 0` and `is_free_tier: true` for this account, but requests were served and no HTTP 402 occurred in any run.
+
+Runs, in order (outputs preserved):
+1. `eval/diagnostics/infra_failure_402_run1_e860747/`: previous account, HTTP 402 after G01. Infrastructure diagnostic only.
+2. `eval/diagnostics/initial_benchmark_e860747/`: **initial complete benchmark**, 0 infrastructure failures.
+3. `eval/diagnostics/network_outage_run_final_revision/`: an interrupted run (one 716 s hang, then connection errors for 13 cases, the host most likely slept). Invalid as a benchmark; it did expose the G07 fallback-template defect.
+4. `eval/results.json` + `eval/run/`: **final benchmark** on the corrected revision, 0 infrastructure failures. (Two tool-environment accidents lost partial runs before it: a killed background shell, and a 25-second wrapper test; both discarded, neither used.)
+
+| Metric | Initial run (`e860747` prompts) | Final run (this revision) |
+| --- | --- | --- |
+| `answer_accuracy` | 17/20 | **20/20** |
+| `correct_abstained` | 1/1 | **1/1** |
+| `sub_agent_accuracy` | 20/20 | **20/20** |
+| `tool_choice_accuracy` | 19/20 | **20/20** |
+| `citation_accuracy` | 16/20 | **20/20** |
+| `clarification_accuracy` (extra) | 0/2 | **2/2** |
+| Infrastructure failures | 0 | 0 |
+| Model requests (total / mean / max) | 171 / 8.55 / 10 | 165 / 8.25 / 10 (min 5) |
+| Cases over the 10-request limit | 0 | 0 |
+| Schema or trace violations | 0 | 0 |
+| Mean latency per case (model + tools) | 18.0 s | 14.4 s |
+
+Failure analysis of the initial run, fixes, manual review of all 20 replies, alternate-data and prompt-injection results, and limitations:
+see README "Benchmark results (verified)". Classes of the initial failures: policy evidence (G08, G10), planning (G19), reply generation
+(G18, G19), retrieval/citation (G12, G13); plus reply generation (G07 fallback template) and evaluation logic (`refunds_list` equivalence)
+found along the way. No infrastructure failures in either complete run. Changes were prompts and templates only; architecture, model, dataset
+and golden answers are unchanged.
+
+Final code verification: `python -m pytest tests -q`: **359 passed, 0 failed** (354 baseline + 5 regression tests); `pip check` clean.
+Maximum 10 model requests in any case in every run; no budget violations.
+`eval/results.json` records `git_commit: e860747` and `working_tree_dirty: true` because Phase 4B changes are not committed yet.
+
+Honest scope: this is an internal regression benchmark. The prompts were corrected using failures on these 20 cases, so 20/20 is optimistic for
+unseen messages (not measured). One run per revision. See README for limitations.
+
+### Evaluation-logic correction found during 4B (no model call needed)
+Metric definition fixed, justified, and tested: the `refunds_list` equivalence was too generous. `order_get` returns only the claimed
+order's refunds, which supports a refund-status answer (G14) but not a repeat-refund decision (G12), whose evidence is three refunds on
+other orders. Now `order_get` is accepted for `refunds_list` only when the required refund records are on the case's own order, and
+`escalation_check` (which lists the customer's counted refunds) only when they are on other orders. This makes the metric stricter,
+not looser; scores on the incomplete run are unchanged. Tests: +3 in `tests/test_eval.py`. Full suite after the change: 354 passed, 0 failed (`pip check` clean); one CLI test was also fixed so it asserts the real `eval/results.json` is left untouched instead of absent.
+
+Phase 4B acceptance: `eval/results.json` comes from a real run on all 20 cases, `evaluation_complete: true`, then failure analysis. MET.
+Verify: `make eval` (or `python -m eval.evaluate`); about 165 model requests, about 6 minutes, needs OpenRouter credit.
 
 ## Phase 5: Documentation, audit, packaging. NOT STARTED (2 h)
 
